@@ -101,7 +101,8 @@ export function makePlayer(camera) {
     if (mz > .1 && !p.auto) sp *= .8;
     if (G.interact?.carrying) sp *= .8;
     const s = Math.sin(p.yaw), c = Math.cos(p.yaw);
-    const wx = p.auto ? mx * sp : (mx * c + mz * s) * sp, wz = p.auto ? mz * sp : (-mx * s + mz * c) * sp;
+    let wx = p.auto ? mx * sp : (mx * c + mz * s) * sp, wz = p.auto ? mz * sp : (-mx * s + mz * c) * sp;
+    if (p.give) { if (!len) { wx = p.give.x * .9; wz = p.give.z * .9; } p.give = null; }       // 站太近時，順著打開的門扇退一步
     const k = p.grounded ? (len ? 11 : 14) : 2.2;
     p.vel.x = damp(p.vel.x, wx, k, dt); p.vel.z = damp(p.vel.z, wz, k, dt);
     p.vel.y = p.grounded && p.vel.y <= 0 ? -1.2 : p.vel.y - 9.81 * dt;

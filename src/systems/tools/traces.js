@@ -109,8 +109,9 @@ export function makeTraces(T) {
   function onPlane(t, o, d, max) { const k = d.dot(t.normal); if (Math.abs(k) < .03) return null; const s = w.subVectors(t.pos, o).dot(t.normal) / k; if (s < .05 || s > max) return null; LP.copy(o).addScaledVector(d, s); return { s, p: t.node.obj.worldToLocal(LP) }; }
   const clear = (t, slack = .06) => !G.physics.blocked(G.player.ray.origin, w.copy(t.pos).addScaledVector(t.normal, .02), { slack, predicate: m => m.target !== t.target && !m.see && m.node !== t.node && m.node !== t.o.parent });
 
+  const word = x => typeof x === 'function' ? x() : x, tell = t => { t.saidAt = shared.time.value; const s = word(t.o.desc) || word(t.o.label); if (s) G.ui.caption(s); };
   function reveal(t) {
-    if (t.found) return; G.state.obj('tr:' + t.id, 1); delete G.state.S.obj['trm:' + t.id]; const o = t.o; G.audio?.sfx?.('clue'); if (o.label) G.ui.caption(typeof o.label === 'function' ? o.label() : o.label);
+    if (t.found) return; const o = t.o, again = !o.desc && [...list.values()].some(x => x !== t && x.found && x.zone === t.zone && word(x.o.label) === word(o.label)); G.state.obj('tr:' + t.id, 1); delete G.state.S.obj['trm:' + t.id]; if (!again) { G.audio?.sfx?.('clue'); tell(t); }      // 一整排同樣的鞋印，只說一次
     if (o.evidence) G.story.addEvidence(o.evidence, { where: G.world.zone(t.zone)?.name, how: KIND_TOOL[t.by || t.kinds[0]] }); if (o.item) G.story.giveItem(o.item); o.onReveal?.(t); G.bus.emit('trace', { id: t.id, kind: t.by || t.kinds[0] });
   }
   /* 用透明膠片採下指印 */
@@ -150,7 +151,7 @@ export function makeTraces(T) {
           t.uni.dark.value = t.dark; if (t.kinds.includes('uv') && uv && t.dark > .55 && dist < 3.4 && face > .1 && ang < .12 + rad * .7) { ok = true; t.by = 'uv'; } if (t.kinds.includes('torch') && tor && dist < 3.6 && face < .52 && ang < .16 + rad * .7) { ok = true; t.by = 'torch'; }
         }
         if (t.lm && T.lensUp > .9 && T.lensSharp && dist < 1.25 && ang < .10 + rad * .6) { ok = true; t.by = 'magnifier'; }
-        if (ok && !t.found) { if (t.hold <= 0 && !clear(t)) continue; t.hold += dt; if (t.hold > (t.o.holdFor || 1)) { t.hold = 0; if (t.o.decoy) { if (!t.said) { t.said = true; if (t.o.label) G.ui.caption(t.o.label); t.o.onReveal?.(t); } } else reveal(t); } } else t.hold = Math.max(0, t.hold - dt * .7);
+        if (ok && !t.found) { if (t.hold <= 0 && !clear(t)) continue; t.hold += dt; if (t.hold > (t.o.holdFor || 1)) { t.hold = 0; if (t.o.decoy) { if (!t.said) { t.said = true; if (t.o.label) G.ui.caption(t.o.label); t.o.onReveal?.(t); } } else reveal(t); } } else if (ok && t.o.desc && !t.o.decoy) { t.hold += dt; if (t.hold > 1.2) { t.hold = 0; if (shared.time.value - (t.saidAt ?? -99) > 14 && clear(t)) tell(t); } } else t.hold = Math.max(0, t.hold - dt * .7);
       }
       T.lensTrace = act === 'magnifier' ? near.find(t => t.by === 'magnifier' && t.hold > 0) : null;
     },

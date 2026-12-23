@@ -160,7 +160,7 @@ function phoneNook(z) {
 }
 
 function posters(z) {
-  G.puzzles.posterPeel(z, { at: [4.75, .82, IN.s], rot: PI });
+  G.puzzles.posterPeel(z, { at: [4.75, 1.34, IN.s], rot: PI });
   const P = [['yaksha', -9.9, '《夜叉渡》', ['一九六二年。高啟明的名字印得比片名還大。', '海報右下角寫著：場記　葉晴。字小得要貼近看。']], ['nightcar', -6.9, '《夜車》', ['夜車、雨窗、沒有臉的乘客。導演欄是空白的。']], ['redumb', -5.1, '《紅傘》', ['一把紅傘。沈月白第一次當女主角。', '她的臉被傘遮住一半，像在躲什麼人。']], ['swallow', 6.75, '《海燕》', ['一九六五年。海燕旅社出借外景，換了二十張票。']], ['reef', 9.6, '《暗礁》', ['觀眾說看不懂。葉晴說，那場戲被剪掉了四分鐘。']]];
   const n0 = z.lights.length;
   for (const [film, x, label, text] of P) { X.posterFrame(z, { film, at: [x, 1.95, IN.s], rot: PI, w: .78, h: 1.12, lit: true, circuit: 'front' }); z.look({ id: 'lobby.poster.' + film, at: [x, 1.95, IN.s - .06], size: [.8, 1.14, .06], rot: PI, label, text }); }

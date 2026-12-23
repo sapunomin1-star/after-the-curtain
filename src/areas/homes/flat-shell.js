@@ -17,8 +17,8 @@ export function flatShell() {
   // 一樓：收了的裁縫店與雜貨倉
   X.shopfront(z, { at: [-31.2, 0, -6.85], w: 4.6, h: 3.2, style: 'shutter', name: '福記雜貨', seed: 11 }); X.shopfront(z, { at: [-25.4, 0, -6.85], w: 5, h: 3.2, style: 'window', name: '錦繡裁縫', goods: 'tailor', lit: false, seed: 6 });
   // 街門
-  z.door({ id: 'flat.front', at: [-20, 0, -7], w: 1, h: 2.2, style: 'plain', mat: ['planks', { color: '#3f5a52' }], trim: ['wood', { color: '#34463f' }], depth: .34, label: '公寓的門', swing: 1 });
-  z.box({ at: [-20, 2.62, -6.55], size: [1.8, .1, .7], mat: 'concrete', solid: true }); z.roof(-20.9, -7, -19.1, -6.2, 2.6); z.box({ at: [-20, 0, -6.72], size: [1.3, .03, .26], mat: 'concrete' });
+  z.door({ id: 'flat.front', at: [-20, 0, -7], w: 1, h: 2.2, style: 'plain', mat: ['planks', { color: '#3f5a52' }], trim: ['wood', { color: '#34463f' }], depth: .34, label: '公寓的門' });
+  z.box({ at: [-20, 2.62, -6.55], size: [1.8, .1, .7], mat: 'concrete', solid: true }); z.roof(-20.9, -7, -19.1, -6.2, 2.6); z.box({ at: [-20, 0, -6.72], size: [1.3, .008, .26], mat: 'concrete' });
   const lm = z.glowMat('#ffd9a0', 2.1); z.cyl({ c: [-19.2, 2.32, -6.74], r: .02, h: .2, axis: 'z', seg: 8, mat: 'rust' }); z.cyl({ c: [-19.2, 2.31, -6.62], r: .12, r2: .04, h: .08, seg: 18, open: true, mat: ['metal', { color: '#3c4a46', side: 2 }] }); z.sphere({ c: [-19.2, 2.25, -6.62], r: .045, seg: 14, mat: lm }); z.light({ at: [-19.2, 2.15, -6.5], intensity: 8, distance: 7, circuit: 'flat.porch', mats: [lm], flicker: .15 });
   z.plane({ c: [-20.86, 1.62, -6.842], size: [.24, .34], mat: paint('hm:flatno', 240, 340, (x, w, h) => { x.fillStyle = '#23483f'; x.fillRect(0, 0, w, h); frame(x, 8, 8, w - 16, h - 16, '#d8cfae', 5); print(x, '銀星街', w / 2, 82, 46, { c: '#e6ddbe' }); print(x, '廿三', w / 2, 190, 88, { c: '#e6ddbe', w: 800 }); print(x, '號', w / 2, 292, 44, { c: '#e6ddbe' }); }) });
   z.reading({ id: 'flat.shell.rent', title: '門邊的紅紙', label: '門邊的紅紙', style: 'slip', at: [-20.87, 1.16, -6.838], size: [.3, .36, .05], pages: ['<h3>吉屋出租</h3><p>二樓後間，光線佳，可炊事。</p><p>限正當職業。</p><p class="hand">（劃掉）已有兩位小姐住了。</p><p class="sub">紅紙褪成粉紅色，沒有人把它撕下來。</p>'] });

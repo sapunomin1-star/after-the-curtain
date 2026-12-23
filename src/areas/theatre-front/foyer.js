@@ -86,7 +86,7 @@ function sofas(z) {
   I.tableLamp(z, { id: 'foyer.lampW', at: [-8.55, Y + .6, -8.25], style: 'silk', circuit: 'front', intensity: 7 }); I.sideTable(z, { at: [-8.55, Y, -8.25] });
   // 椅子底下
   z.item({ id: 'foyer.flashbulb', name: '燒過的閃光燈泡', desc: '玻璃裡面一片焦藍。只能用一次的那種。', take: false, at: [-5.0, Y + .022, -8.62], rot: [0, .5, PI / 2], build: b => { b.sphere({ c: [0, .014, 0], r: .017, seg: 20, scale: [1, 1.2, 1], mat: ['glass', { color: '#6f86a8', opacity: .6 }] }); b.sphere({ c: [0, .012, 0], r: .011, seg: 12, mat: K.flat('#46566c', .5) }); b.cyl({ c: [0, -.014, 0], r: .0075, h: .02, seg: 16, mat: K.chrome }); } });
-  X.reelRack && 0; I.plant(z, { at: [-11.05, Y, -13.85], kind: 'palm' });
+  I.plant(z, { at: [-7.05, Y, -13.85], kind: 'palm' });
 }
 
 function east(z) {

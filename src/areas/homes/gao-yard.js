@@ -55,7 +55,7 @@ export function gaoYard() {
   z.tube({ points: [[41.2, 2.1, 26.8], [44.4, 1.98, 26.2], [47.6, 2.1, 26.8]], r: .004, seg: 5, steps: 20, mat: clay('#8a8470') }); for (let i = 0; i < 5; i++) z.box({ c: [43 + i * .5, 1.96, 26.3 + Math.abs(i - 2) * .03], size: [.02, .06, .012], mat: 'wood' });
   X.puddle(z, { at: [36, 0, 24.7], w: 1.3, d: .8, seed: 3 }); X.puddle(z, { at: [44.6, 0, 24.75], w: 1.6, d: .7, seed: 7 });
   for (const [x, zz, r, h, s] of [[47, 26.6, .4, .7, 31], [49.5, 25.4, .4, .9, 32], [43.6, 26.65, .4, .6, 33], [38.7, 26.6, .25, .5, 35]]) bush(z, { at: [x, 0, zz], r, h, n: 150, seed: s });
-  z.look({ id: 'gaogarden.up', at: [44.4, 4.4, 24], size: [2.4, .8, .8], range: 6, label: '二樓的陽台', enabled: () => G.player.pos.y < 1, text: ['花架一路搭到陽台。上面幾根橫木，磨得比較亮。'] });
+  z.look({ id: 'gaogarden.up', at: [44.4, 3.95, 24.5], size: [2.2, .9, .16], range: 6, label: '二樓的陽台', enabled: () => G.player.pos.y < 1, text: ['花架一路搭到陽台。上面幾根橫木，磨得比較亮。'] });
 
   z.nav({ 'gaogarden.back': [47, 0, 24.3], 'gaogarden.mid': [42, 0, 24.7], 'gaogarden.side': [35.4, 0, 25], 'gaogarden.gate': [42, 0, 8] }, [['p.gaoGate', 'gaogarden.gate', 'gao.gate'], ['gaogarden.gate', 'gao.garden'], ['gao.garden', 'p.gaoFront', 'gao.front'], ['street.gao', 'p.gaoGate'], ['gaogarden.back', 'gaogarden.mid'], ['gaogarden.mid', 'gaogarden.side']]);
   z.finish(); return z;

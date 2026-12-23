@@ -66,7 +66,7 @@ export function gaoShell() {
   z.toggle({ id: 'gao.bell', at: [43.06, 1.32, 6.838], rot: PI, style: 'button', label: '門鈴', verb: '按', on: false, onChange: (on, first) => { if (!first) ring(); } });
   z.toggle({ id: 'gao.bell2', at: [42.82, 1.3, 10.848], rot: PI, style: 'button', label: '門鈴', verb: '按', on: false, onChange: (on, first) => { if (!first) ring(); } });
   G.updaters.add(dt => { // 屋主應門：走到客廳、開鎖，請妳進去
-    const n = guest.until > G.state.S.time && G.npcs?.get?.('gao'); if (!n) return; const zid = n.zone?.id || n.zone, cur = G.world.current?.id; if (['gao1', 'gaogarden', 'gao2'].includes(cur) && zid === cur) n.welcome = cur;
+    const n = guest.until > G.state.S.time && G.npcs?.get?.('gao'); if (!n) return; const zid = n.zone?.id || n.zone, cur = G.world.current?.id; if (cur === 'gaogarden' || cur === 'gao1' || (cur === 'gao2' && zid === cur)) n.welcome = cur;
     if (guest.wait > 0 && (guest.wait -= dt) <= 0) { G.npcs.override?.('gao', { at: 'gao.living', activity: '見客', until: G.state.S.time + 600 }); G.npcs.goto?.('gao', 'gao.living', { then: () => { front.unlock(); front.go(1); G.npcs.say?.('gao', '這麼晚了……妳進來吧。別踩到地毯。', 4); } }); }
   });
   // 名牌、信箱（牆外投信口、牆內小門）

@@ -6,13 +6,13 @@ import { Zone, Node, M } from './kit.js';
 import { SEALS } from './sight.js';
 import { ownMat } from '../engine/materials.js';
 
-const T3 = new THREE.Vector3(), IM = new THREE.Matrix4();
+const T3 = new THREE.Vector3(), IP = new THREE.Vector3(), IM = new THREE.Matrix4();
 const saved = (id, d) => { const v = G.state.S.obj[id]; return v === undefined ? d : v; };
 /** 節點碰撞盒是否碰到玩家（避免門板把人卡進牆） */
-function touchesPlayer(node, grow = .3) {
+function touchesPlayer(node, grow = .3, give = false) {
   if (!G.player || !node.boxes) return false;
   node.obj.updateWorldMatrix(true, false); IM.copy(node.obj.matrixWorld).invert();
-  for (const y of [.3, .9, 1.4]) { if (y > G.player.height) break; T3.copy(G.player.pos).setY(G.player.pos.y + y).applyMatrix4(IM); for (const [c, h] of node.boxes) { const dx = Math.max(0, Math.abs(T3.x - c[0]) - h[0]), dy = Math.max(0, Math.abs(T3.y - c[1]) - h[1]), dz = Math.max(0, Math.abs(T3.z - c[2]) - h[2]); if (Math.hypot(dx, dy, dz) < grow) return true; } }
+  for (const y of [.3, .9, 1.4]) { if (y > G.player.height) break; T3.copy(G.player.pos).setY(G.player.pos.y + y).applyMatrix4(IM); for (const [c, h] of node.boxes) { const dx = Math.max(0, Math.abs(T3.x - c[0]) - h[0]), dy = Math.max(0, Math.abs(T3.y - c[1]) - h[1]), dz = Math.max(0, Math.abs(T3.z - c[2]) - h[2]); if (Math.hypot(dx, dy, dz) < grow) { if (give) { T3.set(Math.sign(T3.x - c[0]) * dx, 0, Math.sign(T3.z - c[2]) * dz); if (T3.lengthSq() < 1e-6) T3.set(0, 0, Math.sign(node.obj.worldToLocal(IP.copy(G.player.pos)).z - c[2]) || 1); T3.transformDirection(node.obj.matrixWorld).setY(0); if (T3.lengthSq() > .01) G.player.give = { x: T3.x, z: T3.z }; } return true; } } }
   return false;
 }
 const pos = n => n.obj.getWorldPosition(new THREE.Vector3());
@@ -45,7 +45,7 @@ export class Openable {
     if (this.dragging) { next = clamp(old + this.vel * dt, 0, 1); this.vel *= Math.exp(-5 * dt); this.goal = next > .5 ? 1 : 0; }
     else { this.t += dt * this.speed / Math.max(.25, Math.abs(this.goal - this.from)); next = this.from + (this.goal - this.from) * smooth(Math.min(1, this.t)); }
     this.amount = next; this.place();
-    if (this.blocksPlayer && next !== old && this.parts.some(p => touchesPlayer(p.node))) { this.amount = old; this.place(); if (!this.dragging) { this.t -= dt * this.speed; this.stuck = (this.stuck || 0) + dt; if (this.stuck > 1.2) { this.stuck = 0; this.goal = old > .5 ? 1 : 0; this.from = old; this.t = 0; if (Math.abs(this.goal - old) < .02) return this.finish(); } } return true; }
+    if (this.blocksPlayer && next !== old && this.parts.some(p => touchesPlayer(p.node, .3, !this.dragging))) { this.amount = old; this.place(); if (!this.dragging) { this.t -= dt * this.speed; this.stuck = (this.stuck || 0) + dt; if (this.stuck > 1.2) { this.stuck = 0; this.goal = this.goal < old || old > .5 ? 1 : 0; this.from = old; this.t = 0; if (Math.abs(this.goal - old) < .02) return this.finish(); } } return true; }
     this.stuck = 0;
     if (this.dragging) { if (old > .02 && next <= .001) { this.sound('shut', clamp(Math.abs(this.vel), .3, 1)); this.vel = 0; } if (Math.abs(this.vel) < .02 && !G.interact.grab) return this.finish(); if (old < .06 && next >= .06) { this.sound('open', .6); this.onOpen?.(this); } return true; }
     if (this.t >= 1) { if (this.goal === 0) this.sound('shut'); else this.sound('stop', .5); return this.finish(); }

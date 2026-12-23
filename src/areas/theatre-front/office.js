@@ -65,7 +65,7 @@ export function office(T) {
   z.window({ c: [-8, Y + GLASS.y + GLASS.h / 2, GLASS.z], w: GLASS.w, h: GLASS.h, rot: -PI / 2, panes: [3, 1], frame: K.walnut, rain: false, sill: true, depth: .3, glass: ['glass', { opacity: .16 }] }); I.blinds(z, { id: 'office.blind', at: [x0 + .02, Y + GLASS.y + GLASS.h + .06, GLASS.z], rot: PI / 2, w: 1.8, h: 1.52, open: true });
   let side; side = z.door({ id: 'office.side', at: [-8, Y, SIDE.z], rot: PI / 2, w: SIDE.w, h: 2.05, depth: .34, color: '#4a2516', label: '側門', lock: { key: 'officekey', when: () => G.player.pos.x > -8, msg: '鎖著。另一面應該是監視器控制室。', unlocked: '備用鑰匙也開得了這扇。' }, onOpen: () => side?.unlock(true) });
   // 辦公桌
-  const at = [-5.2, Y, -16.5], D = I.desk(z, { id: 'office.desk', at, rot: PI, leather: '#4a1f1a' }), t = Y + .74 + .008, on = (x, q) => [at[0] - x, t, at[2] - q]; I.officeChair(z, { id: 'office.chair', at: [-5.2, Y, -17.95], rot: 0, sit: 'office.sit', fabric: '#3a1512' });
+  const at = [-5.2, Y, -16.5], D = I.desk(z, { id: 'office.desk', at, rot: PI, leather: '#4a1f1a' }), t = Y + .772, on = (x, q) => [at[0] - x, t, at[2] - q]; I.officeChair(z, { id: 'office.chair', at: [-5.2, Y, -17.95], rot: 0, sit: 'office.sit', fabric: '#3a1512' });
   G.puzzles.contractTable(z, { id: 'office', at: on(.02, .1), rot: PI }); G.puzzles.phone(z, { id: 'office', at: on(.58, .06), rot: PI - .25, style: 'desk', label: '經理室電話' });
   I.bankerLamp(z, { id: 'office.lamp', at: on(-.56, -.2), rot: PI + .2, circuit: 'front', intensity: 11, distance: 5.5 });
   // 菸灰缸：燒剩的白封

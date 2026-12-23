@@ -24,13 +24,15 @@ export const steel = (c = '#8d9391', rough = .4) => ['metal', { color: c, rough 
 /** 坐得下的位置（人物也會來坐）。rot 使局部 +z 為坐下後面對的方向 */
 export const sit = (z, id, at, rot = 0, o = {}) => sitSpot(ctx(z, { at, rot }), id, [0, o.y ?? .6, .02], 0, { label: '座位', ...o });
 
-/** 把 fn 內建立的可動物件歸到同一組；鏡頭不在任何一個 boxes 內就整組不畫（關著門的小房間）。
- *  boxes:[[x0,z0,x1,z1,y0,y1]]；when() 為真時一律顯示 */
+/** 把 fn 內建立的東西（含靜態幾何）歸到同一組；鏡頭不在任何一個 boxes 內就整組不畫（關著門的房間）。
+ *  boxes:[[x0,z0,x1,z1,y0,y1]]；when() 為真時一律顯示。門本身要建在外面 */
 export function room(z, boxes, fn, when) {
-  const g = new THREE.Group(), old = z.group; g.name = z.id + '.room'; old.add(g); z.group = g; try { fn(); } finally { z.group = old; }
-  G.updaters.add(() => { if (!G.world.isVisible(z.id)) return; const p = G.camera.position; g.visible = !!when?.() || boxes.some(b => p.x > b[0] && p.z > b[1] && p.x < b[2] && p.z < b[3] && p.y > (b[4] ?? -9) && p.y < (b[5] ?? 99)); });
+  const g = new THREE.Group(), group = z.group, target = z.target; g.name = z.id + '.room'; group.add(g); z.group = g; z.target = new target.constructor(g, z); try { fn(); z.target.flushStill(); } finally { z.group = group; z.target = target; }
+  G.updaters.add(() => { if (!G.world.isVisible(z.id)) return; const p = G.camera.position; g.visible = boxes.some(b => p.x > b[0] && p.z > b[1] && p.x < b[2] && p.z < b[3] && p.y > (b[4] ?? -9) && p.y < (b[5] ?? 99)) || !!when?.(); });
   return g;
 }
+/** 這幾扇門裡有沒有哪一扇開著（或虛掩） */
+export const ajar = (...ids) => ids.some(i => (G.interact.openables.get(i)?.amount || 0) > .01);
 /** 牆上紙張的朝向：正面朝 yaw 的方向、上緣朝上 */
 export const wallRot = (yaw, tilt = 0) => new THREE.Quaternion().setFromEuler(new THREE.Euler(H, yaw, tilt, 'YXZ'));
 /** 畫好的一張紙 → build(B)。w,h 公尺；draw(x,w,h)；k 每公尺像素 */
@@ -66,16 +68,13 @@ export function decal(key, w, h, draw, k = 420) { return pictureMat(drawTexture(
 export const roomGlow = (x, w, h) => { const g = x.createRadialGradient(w * .5, h * .35, 4, w * .5, h * .5, w * .75); g.addColorStop(0, '#e0a052'); g.addColorStop(.5, '#7a4a22'); g.addColorStop(1, '#1a0f08'); x.fillStyle = g; x.fillRect(0, 0, w, h); };
 export const slats = (x, w, h) => { roomGlow(x, w, h); for (let y = 0; y < h; y += 13) { const g = x.createLinearGradient(0, y, 0, y + 10); g.addColorStop(0, '#b7a582'); g.addColorStop(1, '#4c402c'); x.fillStyle = g; x.fillRect(0, y, w, 10); } x.fillStyle = '#33291b'; for (const u of [.2, .8]) x.fillRect(w * u, 0, 3, h); };
 
-/* ───────── 效能：小零件遠了不畫、關著的容器裡面不畫 ───────── */
-/** 區域完成後呼叫。k：半徑一公尺的東西在幾公尺外停畫。用圖層遮蔽，不影響物件自己的 visible */
-export function cull(z, k = 105, near = 3.2) {
-  const list = [], v = new THREE.Vector3(), I = G.interact, holder = new Map(); for (const t of (I.targets.values?.() || I.targets)) if (t.zone === z.id && t.inside && t.node?.obj) holder.set(t.node.obj, t.inside);
-  z.group.traverse(m => { if (!m.isMesh || m.isInstancedMesh) return; let q = m.parent, node = null, box = null; while (q && q !== z.group) { node ||= q.userData.node; box ||= holder.get(q); q = q.parent; } if (!node) return; const g = m.geometry; g.boundingSphere || g.computeBoundingSphere(); g.boundingBox || g.computeBoundingBox(); list.push({ m, c: g.boundingSphere.center, r: Math.max(.02, g.boundingSphere.radius), box, dr: null }); });
-  // 抽屜的內裡：面板後面的那一截
-  for (const e of list) { let q = e.m.parent, d = null; while (q && q !== z.group && !d) { for (const op of I.openables.values()) if (op.parts?.[0]?.node?.obj === q && op.sounds?.open === 'drawer') d = op; q = q.parent; } e.dr = d && e.m.geometry.boundingBox.max.z < 0 ? d : null; }
-  let t = 9; const run = () => { const p = G.camera.position; for (const e of list) { const op = e.box && I.openables.get(e.box) || e.dr; let on = !(op && op.amount < .004); if (on) { v.copy(e.c).applyMatrix4(e.m.matrixWorld); const d = v.distanceTo(p); on = d < Math.max(near, e.r * k); } const L = on ? 0 : 30; if (e.L !== L) { e.L = L; e.m.layers.set(L); } } };
-  G.updaters.add(dt => { if (!G.world.isVisible(z.id)) return; t += dt || .016; if (t > .13) { t = 0; run(); } }); return list;
-}
+/* ───────── 低面數小物 ───────── */
+/** 一元硬幣（撿起即收，不進檢視） */
+export const coinB = B => { B.cyl({ c: [0, .0012, 0], r: .0125, h: .0024, seg: 20, mat: ['metal', { color: '#c9b27a', rough: .35 }] }); };
+/** 一排掛鉤（at 牆面、+z 朝室內） */
+export function pegs(z, at, rot, n = 4) { const b = z.at(at, rot), w = n * .15 + .06; b.box({ c: [0, 0, .01], size: [w, .085, .02], mat: wood('#4a2c1a') }); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * .15; b.cyl({ c: [x, 0, .045], r: .008, h: .06, axis: 'z', seg: 8, mat: 'brass' }); b.sphere({ c: [x, .004, .078], r: .013, seg: 8, mat: 'brass' }); } }
+/** 鐵絲字紙簍 */
+export function basket(z, at, papers = 4) { const b = z.at(at); b.lathe({ seg: 18, points: [[.001, .01], [.1, .01], [.135, .3], [.131, .3], [.097, .016], [.001, .016]], mat: ['metal', { color: '#3a3d3c', rough: .6, side: 2 }] }); for (let i = 0; i < papers; i++) b.geom(new THREE.IcosahedronGeometry(.04, 0), plain('#d9cfb2', .95), { c: [Math.cos(i * 2.4) * .05, .06 + i * .035, Math.sin(i * 2.4) * .05], rot: [i, i * 2, 0] }); }
 /** 貼牆的背幕：一片波浪布（局部原點為桿中心，往下垂） */
 export function drape(z, at, rot, w, h, color, { folds = Math.round(w * 6), amp = .05, valance = true } = {}) {
   const nx = folds * 6, ny = 5, g = new THREE.PlaneGeometry(1, 1, nx, ny), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { const u = p.getX(i) + .5, t = .5 - p.getY(i), a = u * folds * PI * 2; p.setXYZ(i, (u - .5) * w + Math.sin(a * .5 + 1) * .012 * t, -t * h, .08 + Math.sin(a) * amp * (.65 + .35 * t) + Math.sin(a * .37) * .02); uv.setXY(i, u * w * 1.4, t * h); } g.computeVertexNormals();
