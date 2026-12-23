@@ -20,7 +20,7 @@ export function gaoShell() {
   for (const x of [37.62, 46.4]) z.box({ c: [x, .62, 10.83], size: [7.6, .07, .09], mat: trim }); z.box({ c: [33.83, .62, 17], size: [.09, .07, 12.3], mat: trim });
   z.box({ c: [42, 7.11, 17], size: [17.6, .22, 13.6], mat: conc, faces: { ny: ['plaster', { color: '#8d8674' }], py: ['asphalt', { color: '#4b4f50' }] }, solid: true }); z.box({ c: [42, 7.26, 10.28], size: [17.6, .1, .16], mat: trim }); z.box({ c: [42, 7.26, 23.72], size: [17.6, .1, .16], mat: trim }); for (const x of [33.28, 50.72]) z.box({ c: [x, 7.26, 17], size: [.16, .1, 13.6], mat: trim });
   z.roof(33.2, 10.2, 50.8, 23.8, 7); X.waterTank(z, { at: [47.4, 7.22, 19.6] }); X.antenna(z, { at: [37.2, 7.22, 14.6], seed: 4 }); X.chimney(z, { at: [39.5, 7.22, 18.5], h: 1.5, smoke: false });
-  X.drainpipe(z, { at: [49.9, 0, 10.84], rot: PI, h: 7 }); X.drainpipe(z, { at: [34.5, 0, 23.16], rot: 0, h: 7 });
+  X.drainpipe(z, { at: [49.68, 0, 10.84], rot: PI, h: 7 }); X.drainpipe(z, { at: [34.5, 0, 23.16], rot: 0, h: 7 });
 
   /* —— 窗 —— */
   const cv = { gao1: z.node([0, 0, 0], 0, { body: 'none' }), gao2: z.node([0, 0, 0], 0, { body: 'none' }) }, lamp = drape('lit', .95, '#d9a45e', '#7a4a22'), dark = drape('dark', 0, '#3b3830', '#15140f'), frost = ['frosted', { color: '#8fa3a0', opacity: .72 }];

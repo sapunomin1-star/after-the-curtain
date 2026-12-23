@@ -18,6 +18,8 @@ function touchesPlayer(node, grow = .3) {
 const pos = n => n.obj.getWorldPosition(new THREE.Vector3());
 
 /** 可連續開合的機構：amount 0（關）→ 1（全開） */
+/** 開鎖之後停一下，順手把它打開 */
+const follow = (op, first) => { let t = 0; const f = dt => { t += dt; if (t < .55) return; G.updaters.delete(f); if (!op.goal) { first?.(); op.go(1); } }; G.updaters.add(f); };
 export class Openable {
   constructor(o) {
     Object.assign(this, { speed: 1.7, sounds: {}, amount: 0, goal: 0, vel: 0, blocksPlayer: true, latch: true }, o);
@@ -88,7 +90,7 @@ Object.assign(Zone.prototype, {
     op.swingFrom = p => { if (o.swing) return; if (op.amount < .02) { op.sign = T3.subVectors(p, op.at).dot(op.normal) > 0 ? 1 : -1; G.state.obj(id + '#s', op.sign); } };
     const use = () => {
       if (locked()) {
-        const key = o.lock.key; if (key && G.story.hasItem(key)) { op.unlock(); G.ui.toast(o.lock.unlocked || `用${G.story.itemName(key)}打開了門鎖。`); jiggle(); return; }
+        const key = o.lock.key; if (key && G.story.hasItem(key)) { op.unlock(); G.ui.toast(o.lock.unlocked || `用${G.story.itemName(key)}打開了門鎖。`); jiggle(); follow(op, () => op.swingFrom?.(G.player.pos)); return; }
         jiggle(.4); G.audio?.sfx?.('locked', { at: op.at }); G.ui.toast(typeof o.lock.msg === 'function' ? o.lock.msg() : o.lock.msg || '門鎖著。'); o.lock.onTry?.(); G.bus.emit('locked', { id }); return;
       }
       op.swingFrom(G.player.pos); if (op.goal < .5) jiggle(); op.toggle();
@@ -109,7 +111,7 @@ Object.assign(Zone.prototype, {
     n.done(o.cast === false ? { cast: false } : undefined); const home = n.obj.position.clone(), dir = new THREE.Vector3(0, 0, 1).applyQuaternion(n.obj.quaternion);
     const op = new Openable({ id: o.id, speed: 2, blocksPlayer: false, parts: [{ node: n, apply: a => n.obj.position.copy(home).addScaledVector(dir, travel * a) }], sounds: { open: 'drawer', close: 'drawer', shut: 'drawershut' }, onOpen: o.onOpen });
     const locked = () => !!(o.lock && !saved(o.id + '#u', 0) && (o.lock.when ? o.lock.when() : true)); op.locked = locked; op.unlock = () => { G.state.obj(o.id + '#u', 1); G.audio?.sfx?.('unlock', { at: pos(n) }); };
-    const use = () => { if (locked()) { if (o.lock.key && G.story.hasItem(o.lock.key)) { op.unlock(); G.ui.toast(o.lock.unlocked || '鎖開了。'); return; } G.audio?.sfx?.('locked', { at: pos(n), vol: .6 }); G.ui.toast(typeof o.lock.msg === 'function' ? o.lock.msg() : o.lock.msg || '抽屜上了鎖。'); o.lock.onTry?.(); return; } op.toggle(); };
+    const use = () => { if (locked()) { if (o.lock.key && G.story.hasItem(o.lock.key)) { op.unlock(); G.ui.toast(o.lock.unlocked || '鎖開了。'); follow(op); return; } G.audio?.sfx?.('locked', { at: pos(n), vol: .6 }); G.ui.toast(typeof o.lock.msg === 'function' ? o.lock.msg() : o.lock.msg || '抽屜上了鎖。'); o.lock.onTry?.(); return; } op.toggle(); };
     G.interact.add({ id: o.id, node: n, box: false, assist: false, label: o.label || '抽屜', verb: () => locked() ? '試著拉開' : op.goal > .5 ? '推回' : '拉開', use, openable: op, drag: { move: (dx, dy) => { if (!locked()) op.push(dy * .012); } }, tools: o.tools });
     return { op, node: n };
   },
@@ -120,7 +122,7 @@ Object.assign(Zone.prototype, {
     const q0 = n.obj.quaternion.clone(), ax = new THREE.Vector3(o.axis === 'x' ? 1 : 0, !o.axis || o.axis === 'y' ? 1 : 0, o.axis === 'z' ? 1 : 0), dq = new THREE.Quaternion();
     const op = new Openable({ id: o.id, speed: o.speed || 1.7, blocksPlayer: !!o.boxes, initial: o.opened ? 1 : 0, parts: [{ node: n, apply: a => n.obj.quaternion.copy(q0).multiply(dq.setFromAxisAngle(ax, (o.angle ?? 1.7) * a)) }], sounds: o.sounds || { open: 'cabinet', close: 'cabinet', shut: 'cabinetshut' }, onOpen: o.onOpen, onClose: o.onClose });
     const locked = () => !!(o.lock && !saved(o.id + '#u', 0) && (o.lock.when ? o.lock.when() : true)); op.locked = locked; op.unlock = quiet => { G.state.obj(o.id + '#u', 1); if (!quiet) G.audio?.sfx?.('unlock', { at: pos(n) }); G.bus.emit('unlock', { id: o.id }); };
-    const use = () => { if (locked()) { if (o.lock.key && G.story.hasItem(o.lock.key)) { op.unlock(); G.ui.toast(o.lock.unlocked || '鎖開了。'); return; } G.audio?.sfx?.('locked', { at: pos(n), vol: .6 }); G.ui.toast(typeof o.lock.msg === 'function' ? o.lock.msg() : o.lock.msg || '打不開。'); o.lock.onTry?.(); return; } op.toggle(); };
+    const use = () => { if (locked()) { if (o.lock.key && G.story.hasItem(o.lock.key)) { op.unlock(); G.ui.toast(o.lock.unlocked || '鎖開了。'); follow(op); return; } G.audio?.sfx?.('locked', { at: pos(n), vol: .6 }); G.ui.toast(typeof o.lock.msg === 'function' ? o.lock.msg() : o.lock.msg || '打不開。'); o.lock.onTry?.(); return; } op.toggle(); };
     G.interact.add({ id: o.id, node: n, box: o.box ?? (n.colliders.length ? false : undefined), assist: false, range: o.range, label: o.label || '櫃門', verb: () => locked() ? '試著打開' : op.goal > .5 ? '關上' : o.verb || '打開', use, enabled: o.enabled, inside: o.inside, openable: op, drag: { move: (dx, dy) => { if (!locked()) op.push((-dy * .009) + dx * .004); } }, tools: o.tools });
     return { op, node: n };
   },
