@@ -1,5 +1,6 @@
 // 由 tools/sight.cjs 產生：站在前者時，與後者之間只靠這些門（或機關）相通；全部關著就看不見，不必繪製。
 export const SIGHT = {
+  'lobby>hall': ['hall.main'],
   'cctv>foyer': ['cctv.door'],
   'foyer>cctv': ['cctv.door'],
   'foyer>office': ['office.door'],
@@ -28,13 +29,6 @@ export const SIGHT = {
   'backstage>props': ['props.door'],
   'basement>backstage': ['base.door'],
   'oldhall>passage': ['old.door'],
-  'hall>lobby': ['hall.main'],
-  'lobby>hall': ['hall.main'],
-  'corrW>stage': ['stage.west'],
-  'corrE>stage': ['stage.east'],
-  'corrE>eastlane': ['corrE.lane'],
   'eastlane>corrE': ['corrE.lane'],
-  'props>backstage': ['props.door'],
-  'alley>backstage': ['back.door'],
 };
 export const SEALS = new Set(Object.values(SIGHT).flat());

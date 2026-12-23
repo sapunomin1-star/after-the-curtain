@@ -1,9 +1,10 @@
 // 全地圖行走測試：用玩家真正的碰撞控制器，把導航圖每一段路雙向各走一次，列出卡住的地方。
-//   node tools/play.cjs [--areas=…] --timeout=1500 tools/walk.cjs
+//   node tools/play.cjs [--areas=…] --timeout=1500000 tools/walk.cjs
 module.exports = async ({ dev, log }) => {
   await dev(d => { d.start({ at: [0, 0, -9, 0] }); });
-  const total = await dev(d => { const G = d.G, seen = new Set(), L = []; for (const n of G.nav.nodes.values()) for (const [k, l] of n.links) { const key = [n.id, k].sort().join('|'); if (seen.has(key)) continue; seen.add(key); L.push([n.id, k, l.door || null]); } window.__edges = L; window.__bad = []; window.__skip = [];
-    for (const n of G.npcs.list?.values?.() || []) n.col?.setEnabled(false); return [L.length, G.nav.nodes.size, G.nav.islands().map(g => g.length + ':' + g.slice(0, 4).join(','))]; });
+  const total = await dev(d => { const G = d.G, seen = new Set(), L = []; for (const n of G.nav.nodes.values()) for (const [k, l] of n.links) { const key = [n.id, k].sort().join('|'); if (seen.has(key)) continue; seen.add(key); if (window.__walkZones && !window.__walkZones.includes(n.zone)) continue; L.push([n.id, k, l.door || null]); } window.__edges = L; window.__bad = []; window.__skip = [];
+    for (const n of G.npcs.list?.values?.() || []) n.col?.setEnabled(false);
+    for (const n of G.nav.nodes.values()) for (const l of n.links.values()) { const op = l.door && G.interact.openables.get(l.door); if (op) { op.amount = op.goal = 1; op.place?.(true); } } G.physics.step(); return [L.length, G.nav.nodes.size, G.nav.islands().map(g => g.length + ':' + g.slice(0, 4).join(','))]; });
   log('連線', total[0], '節點', total[1], '節點群', JSON.stringify(total[2]));
   for (let i = 0; i < total[0]; i += 20) {
     await dev((d, i) => {

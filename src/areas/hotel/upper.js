@@ -31,8 +31,8 @@ function structure(z) {
   wall(z, { ax: 'x', at: -26.925, a: 27.15, b: 34.85, bands: hall, open: [door(30, Y)], ...tr });
   wall(z, { ax: 'z', at: 27.075, a: -27, b: -7, bands: hall, open: [...holes('c'), door(-14, Y), PEEP], ...tr });
   wall(z, { ax: 'z', at: 29.35, a: -23.075, b: -7.15, bands: r201('e'), open: [door(-13.2, Y), door(-19.4, Y)], ...tr });
-  wall(z, { ax: 'x', at: -15.35, a: 29.425, b: 34.85, bands: r201('s'), ...tr }); wall(z, { ax: 'x', at: -23, a: 29.425, b: 31.625, bands: hall, ...tr }); wall(z, { ax: 'z', at: 31.55, a: -22.925, b: -15.425, bands: hall, ...tr });
-  z.box({ c: [29.5, Y + 1.1, -19.4], size: [.05, 2.3, 1.2], mat: 'black' });
+  wall(z, { ax: 'x', at: -15.35, a: 29.425, b: 34.85, bands: r201('s'), ...tr }); wall(z, { ax: 'x', at: -23, a: 29.425, b: 31.625, bands: hall, open: [door(30.5, Y)], ...tr }); wall(z, { ax: 'z', at: 31.55, a: -22.925, b: -15.425, bands: hall, ...tr });
+  z.box({ c: [29.5, Y + 1.1, -19.4], size: [.05, 2.3, 1.2], mat: 'black' }); z.box({ c: [30.5, Y + 1.1, -22.86], size: [1.2, 2.3, .05], mat: 'black' });
   // 樓梯：通往屋頂的第二段
   z.stairs({ from: [33.9, Y, -17.6], to: [33.9, 7.2, -22.8], width: STAIRS.hotel.width, mat: ['wood', { color: '#5c3c26' }], side: ['wood', { color: '#3f281a' }], solidUnder: false, rail: 'left', railMat: P.trim2 });
   z.railing({ from: [33.12, -22.86], to: [33.12, -17.5], y: Y, h: .95, mat: P.trim2, gap: .17 }); z.box({ c: [33.2, 6.97, (SHAFT[1] + SHAFT[3]) / 2], size: [.04, .5, SHAFT[3] - SHAFT[1]], mat: P.high }); z.box({ c: [33.9, 6.97, SHAFT[3]], size: [1.4, .5, .04], mat: P.high });
@@ -48,7 +48,7 @@ function structure(z) {
 function hallway(z) {
   I.rug(z, { at: [28.2, Y, -11], rot: W, w: 6.6, d: 1.1, kind: 'deco', color: '#5a2320' });
   sealed(z, { id: 'hotel2.202', at: [29.32, Y, -19.4], rot: -W, num: '202', lines: [[['我沒睡。'], '202'], [['拜託，我四點要上船。'], '202'], [['*鼾聲停了三秒，又接了回去。'.slice(1)], '']] });
-  sealed(z, { id: 'hotel2.204', at: [30.5, Y, -22.97], rot: PI, num: '204', label: '204　整修中', lines: [[['裡面有滴水聲。', '一滴，隔很久，又一滴。'], ''], [['門縫底下塞著毛巾。毛巾是乾的。'], '']], cover: n => { for (const [y, r] of [[1.45, .22], [.8, -.18]]) n.box({ c: [0, y, .05], size: [1.02, .13, .025], rot: [0, 0, r], mat: 'planks' }); } });
+  sealed(z, { id: 'hotel2.204', at: [30.5, Y, -23.03], rot: PI, num: '204', label: '204　整修中', lines: [[['裡面有滴水聲。', '一滴，隔很久，又一滴。'], ''], [['門縫底下塞著毛巾。毛巾是乾的。'], '']], cover: n => { for (const [y, r] of [[1.45, .22], [.8, -.18]]) n.box({ c: [0, y, .05], size: [1.02, .13, .025], rot: [0, 0, r], mat: 'planks' }); } });
   // 203 門口：貼了膠布的皮鞋、三個月的帳單
   { const m = ['leather', { color: '#2a1c14' }]; z.item({ id: 'hotel2.shoes', name: '203 門口的皮鞋', at: [27.36, Y + .05, -13.12], rot: W - .12, take: false, build: B => { for (const s of [-1, 1]) { const q = B.at([s * .058, 0, 0], s * -.05); q.box({ c: [0, -.042, 0], size: [.088, .014, .27], mat: ['plain', { color: '#15110d' }], bevel: .006 }); q.box({ c: [0, -.012, .065], size: [.084, .05, .13], mat: m, bevel: .022 }); q.box({ c: [0, .012, -.06], size: [.078, .09, .14], mat: m, bevel: .022 }); q.box({ c: [0, .048, -.06], size: [.05, .012, .09], mat: ['fabric', { color: '#0f0c0a' }], bevel: .004 }); if (s > 0) q.box({ c: [.0, -.0505, .06], size: [.096, .003, .075], mat: ['fabric', { color: '#c9bfa2' }] }); } }, desc: '擦得很亮，鞋底卻磨穿了，用醫療膠布貼著。鞋跟的縫裡卡著黑色的柏油砂，還是濕的。', inspect: { rot: [2.4, .4, 0] } }); }
   z.reading({ id: 'hotel2.bills', at: [27.156, Y + 1.32, -13.32], rot: W, title: '夾在門邊的帳單', style: 'slip', build: B => { for (let i = 0; i < 3; i++) pinned(.12, .17, note('due' + i, .12, .17, ['203 房租', ['八月', '九月', '十月'][i], '未繳'], { size: 44 }))(B.at([i * .02 - .02, -i * .012, i * .003], [0, 0, (i - 1) * .07])); }, pages: ['<h3>203　房租</h3><p>八月　未繳<br>九月　未繳<br>十月　未繳</p><p>最後一張的背面，有人用鉛筆算過：</p><p>800 − 300 = 500<br>500 − 鏡頭 = ……</p><p class="dim">等號後面沒有寫下去。</p>'] });

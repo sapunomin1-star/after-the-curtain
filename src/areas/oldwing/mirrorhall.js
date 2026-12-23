@@ -4,7 +4,7 @@ import { ZONES } from '../../world/layout.js';
 import { I, mirrorGlass, ctx, garment } from '../../props/interior.js';
 import { X } from '../../props/exterior.js';
 import { THREE, G, PI, TAU, FACE, F1, OLDWOOD, DARKWOOD, PALE, IRON, RUST, WALLM, pl, cloth, holes, wins, beam, rod, leak, pullSheet, sheet, album, paperBase, print, hand, rule, frame, chalk, say, sfx, has, rng } from './shared.js';
-import { dado, innerWindow, broken, decal, stain, slip, FLOOR } from './build.js';
+import { dado, innerWindow, broken, decal, stain, slip, slopeRail, FLOOR } from './build.js';
 
 export function mirrorhall() {
   const z = new Zone(ZONES.mirrorhall), P = G.puzzles, C = 'oldwing', id = s => 'mirrorhall.' + s, y = F1, H = 9.1, h = H - y;
@@ -27,8 +27,8 @@ export function mirrorhall() {
   /* —— 立鏡機關與鐵柵 —— */
   P.beams(z, { id: 'beams', y, circuit: C, door: 'mirror.gate' }); G.bus.on('openable', e => { if (e.id === 'mirror.gate' && e.open) G.state.flag('mirrorOpen', true); });
   /* —— 上塔樓梯 —— */
-  z.stairs({ from: [-29, y, -43.2], to: [-22.6, 9.5, -43.2], width: 1.2, steps: 24, mat: ['wood', { color: '#4c3120' }], side: OLDWOOD, rail: 'left', railMat: IRON, solidUnder: false }); beam(z, [-29, y - .02, -43.86], [-22.6, 9.42, -43.86], .06, .3, DARKWOOD); beam(z, [-29, y - .02, -42.56], [-22.6, 9.42, -42.56], .06, .3, DARKWOOD); const a = Math.atan2(4.8, 6.4), L = Math.hypot(4.8, 6.4);
-  z.box({ c: [-25.8, 7.1, -42.36], size: [L, .12, .38], rot: [0, 0, a], mat: OLDWOOD }); z.solid({ c: [-25.8, 7.65, -42.33], size: [L, 1, .36], rot: [0, 0, a] });
+  z.stairs({ from: [-29, y, -43.2], to: [-22.6, 9.5, -43.2], width: 1.2, steps: 24, mat: ['wood', { color: '#4c3120' }], side: OLDWOOD, rail: 'none', solidUnder: false }); slopeRail(z, [-28.95, y + .15, -43.76], [-23.1, 9.18, -43.76]); beam(z, [-29, y - .02, -43.86], [-22.6, 9.42, -43.86], .06, .3, DARKWOOD); beam(z, [-29, y - .02, -42.56], [-22.6, 9.42, -42.56], .06, .3, DARKWOOD); const a = Math.atan2(4.8, 6.4), L = Math.hypot(4.8, 6.4);
+  z.box({ c: [-25.8, 7.1, -42.36], size: [L, .12, .38], rot: [0, 0, a], mat: OLDWOOD }); z.solid({ c: [-25.8, 7.1, -42.36], size: [L, .12, .38], rot: [0, 0, a] }); z.solid({ c: [-25.2, 8.1, -42.33], size: [L * .81, 1, .36], rot: [0, 0, a] });
   z.box({ c: [-29.35, y + .015, -43.2], size: [.62, .03, 1.2], mat: ['planks', { color: '#9a7c55' }] }); z.look({ id: id('step'), at: [-29.35, y + .06, -43.2], size: [.6, .1, 1.1], range: 2.4, label: '比較新的地板', text: ['樓梯口這一塊地板墊高過，把最底下的一階埋在裡面。', '現在數，是二十四階。'] });
   latch(z);
 
@@ -39,7 +39,7 @@ export function mirrorhall() {
 
   warped(z, id); magic(z, id); dressing(z, id); music(z, id); under(z, id);
   z.nav({ 'mh.top': [-30.8, y, -50.35], 'mh.a': [-29.9, y, -51.1], 'mh.b': [-28.7, y, -49.6], 'mh.c': [-28.9, y, -45.4], 'mh.d': [-29.75, y, -44.9], 'mh.gate': [-29.75, y, -43.2], 'mh.foot': [-28.9, y, -43.2], 'mh.e': [-20.6, y, -51.2], 'mh.n': [-25.1, y, -54.7], 'mh.s': [-23.9, y, -46.4], 'mh.end': [-22.55, 9.5, -43.2] },
-    [['oh.foot', 'mh.top'], ['mh.top', 'mh.a'], ['mh.a', 'mh.b'], ['mh.b', 'mirror.center'], ['mh.b', 'mh.c'], ['mh.c', 'mh.d'], ['mh.d', 'mh.gate'], ['mh.gate', 'mh.foot', 'mirror.gate'], ['mh.foot', 'mh.end'], ['mirror.center', 'mh.e'], ['mirror.center', 'mh.s'], ['mh.a', 'mh.n'], ['mh.n', 'mh.e']]);
+    [['oh.foot', 'mh.top'], ['mh.top', 'mh.a'], ['mh.a', 'mh.b'], ['mh.b', 'mirror.center'], ['mh.b', 'mh.c'], ['mh.c', 'mh.d'], ['mh.d', 'mh.gate'], ['mh.gate', 'mh.foot', 'mirror.gate'], ['mh.foot', 'mh.end'], ['mirror.center', 'mh.e'], ['mirror.center', 'mh.s'], ['mh.a', 'mh.n'], ['mirror.center', 'mh.n']]);
   return { z };
 }
 
@@ -48,8 +48,8 @@ function latch(z) {
   const B = z.at([-28.62, 6.05, -42.15], PI); B.box({ c: [0, 0, .01], size: [.16, .26, .02], mat: IRON, bevel: .004 }); const n = z.node(B.world([0, .02, .03]), PI, { body: 'none' }); n.box({ c: [0, -.05, .02], size: [.03, .2, .025], mat: IRON, bevel: .005 }); n.sphere({ c: [0, -.155, .025], r: .022, seg: 14, mat: 'brass' }); n.done(); rod(z, [-28.62, 6.18, -42.17], [-28.62, 8.4, -42.17], .008, IRON); rod(z, [-28.62, 8.4, -42.17], [-29.1, 8.4, -42.17], .008, IRON);
   const op = () => G.interact.openables.get('mirror.gate'), set = () => { n.obj.rotation.set(op()?.open ? -.9 : 0, PI, 0); }; G.bus.on('worldready', set); G.bus.on('openable', e => { if (e.id === 'mirror.gate') setTimeout(set, 60); });
   z.use({ id: 'mirror.latch', at: [-28.62, 6.0, -42.2], rot: PI, size: [.24, .4, .16], label: '門閂', range: 2, verb: () => op()?.open ? '查看' : '扳下', enabled: () => G.player.pos.x > -29.25, use: () => { const g = op(); if (!g || g.open) { say('一根鐵桿沿著牆爬上去，接到門楣後面。從這一側，不需要光。'); return; } sfx('lever', [-28.6, 6, -42.2], .8); g.unlock?.(true); g.go(1); set(); say('鐵柵鬆開了。從這一側，不需要光。'); } });
-  // 鉤子：有人從柵欄外面搆到過這根門閂
-  z.tube({ points: [[-28.35, 4.98, -42.7], [-28.5, 4.965, -42.62], [-28.75, 4.93, -42.6], [-28.86, 4.93, -42.56], [-28.88, 4.93, -42.5]], r: .0025, seg: 5, steps: 26, mat: ['metal', { color: '#a4a7a5' }] }); z.look({ id: 'mirror.hook', at: [-28.6, 4.97, -42.6], size: [.6, .12, .24], label: '拉直的衣架', text: ['鐵絲衣架拉成一長條，末端彎了一個小鉤。', '長度剛好從柵欄外搆得到牆上的門閂。'], enabled: () => G.player.pos.x > -29.25 });
+  // 掛在門閂上的鐵絲鉤：有人從柵欄外面搆到過它
+  z.tube({ points: [[-28.6, 5.86, -42.2], [-28.63, 5.84, -42.215], [-28.65, 5.88, -42.2], [-28.63, 5.6, -42.185], [-28.65, 5.3, -42.2], [-28.6, 5.02, -42.175]], r: .0028, seg: 5, steps: 26, mat: ['metal', { color: '#a4a7a5' }] }); z.look({ id: 'mirror.hook', at: [-28.63, 5.4, -42.2], size: [.16, .74, .08], label: '拉直的衣架', text: ['鐵絲衣架拉成一長條，末端彎了一個小鉤，還掛在門閂上。', '長度剛好從柵欄外搆得到這裡。'] });
 }
 /** 三面凹凸鏡：反射真的會變形 */
 function warped(z, id) {
@@ -91,7 +91,7 @@ function music(z, id) {
   I.stool(z, { id: id('bench'), at: [-30.75, y, -54.35], style: 'piano', label: '琴凳' });
   const list = sheet('list', 300, 420, (x, w, h) => { paperBase(x, w, h, { c: '#e0d2ac', seed: 41, fold: [['y', .5]] }); ['豆腐　兩塊', '蔥', '鹽', '燈泡　四十燭', '牙粉', '虱目魚（問價）'].forEach((t, i) => hand(x, t, 40, 60 + i * 56, 32, { c: '#33405a' })); }), poem = sheet('poem1', 300, 420, (x, w, h) => { paperBase(x, w, h, { c: '#dccda6', seed: 42, fold: [['y', .5]] }); ['鏡子裡的人', '都走了', '剩下燈', '還在練習', '亮'].forEach((t, i) => hand(x, t, 44 + i * 14, 80 + i * 62, 36, { c: '#33405a' })); });
   z.item({ id: id('list'), name: '買菜的紙條', desc: '折過一次的紙條。墨水還很新。', at: K.on(.35, .02, .003), rot: FACE.e + .3, inside: sid, take: false, build: slip(.1, .14, list, poem), inspect: { rot: [1.1, 0, 0] } });
-  I.candle(z, { id: id('candle'), at: [-31.2, y, -52.85], holder: 'stick', on: false });
+  I.candle(z, { id: id('candle'), at: [-31.7, 5.606, -52.93], holder: 'stick', on: false });
 }
 /** 上塔樓梯底下：舞台的雷聲；欄杆邊的粉筆格子 */
 function under(z, id) {

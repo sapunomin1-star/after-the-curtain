@@ -8,7 +8,7 @@ import { THREE, G, PI, FACE, OLDWOOD, DARKWOOD, PALE, BOARD, IRON, RUST, WALLP, 
 import { dado, innerWindow, column, broken, decal, stain, slip, FLOOR } from './build.js';
 
 export function oldhall() {
-  const z = new Zone(ZONES.oldhall), P = G.puzzles, C = 'oldwing', id = s => 'oldhall.' + s, H = 4.5;
+  const z = new Zone({ ...ZONES.oldhall, sees: ZONES.oldhall.sees.filter(k => k !== 'alley') }), P = G.puzzles, C = 'oldwing', id = s => 'oldhall.' + s, H = 4.5;
   /* —— 樓地板、天花、牆 —— */
   const hatch = [-25.55, -52.55, -24.45, -51.45], well = [-31.85, -50, -30.1, -46.4], crack = [-20.9, -50.9, -19.7, -49.7];
   z.floor({ rect: [-32, -56, -18, -42], y: 0, mat: ['parquet', { color: '#5c452f' }], holes: [hatch] }); z.ceiling({ rect: [-31.99, -55.99, -18.01, -42.01], y: H, mat: ['plaster', { color: '#8f8772' }], t: .08, holes: [well, crack] });
@@ -28,14 +28,18 @@ export function oldhall() {
   /* —— 窄道門（通化妝間衣櫃後）—— */
   z.door({ id: 'old.door', at: [-18, 0, -53.5], rot: PI / 2, w: 1, h: 2.1, depth: .34, style: 'plain', mat: BOARD, trim: OLDWOOD, metal: IRON, label: '沒有漆過的木門', swing: 1 });
   /* —— 釘死的正門 —— */
-  z.box({ c: [-25, .012, -55.95], size: [1.6, .03, .5], mat: ['marbleplain', { color: '#8d8a80' }] });
-  const front = z.door({ id: 'old.front', at: [-25, 0, -55.98], w: 1.4, h: 2.2, depth: .34, double: true, style: 'panel', color: '#43281a', handle: 'bar', trim: DARKWOOD, swing: -1, label: '舊館正門', onOpen: () => { if (!has('old.board')) say('門往裡開了。外面橫著五塊木板，釘子從另一頭穿過來。'); } });
-  boards(z);
+  const skin = new THREE.Group(), F = z.node([-25, 0, -55.98], 0, { body: 'none' }); skin.name = 'skin.old.front'; G.world.root.add(skin); // 門、門框與外面的木板：前廳或外殼任一側看得見就要畫
+  F.box({ c: [0, .012, .03], size: [1.6, .03, .5], mat: ['marbleplain', { color: '#8d8a80' }] }); for (const s of [-1, 1]) { F.box({ c: [s * .735, 1.1, 0], size: [.07, 2.2, .34], mat: DARKWOOD }); z.solid({ c: [-25 + s * .735, 1.1, -55.98], size: [.07, 2.2, .34] }); } F.box({ c: [0, 2.235, 0], size: [1.54, .07, .34], mat: DARKWOOD }); F.done();
+  const front = z.door({ id: 'old.front', at: [-25, 0, -55.98], w: 1.4, h: 2.2, depth: .34, double: true, style: 'panel', color: '#43281a', handle: 'bar', frame: false, swing: -1, label: '舊館正門', onOpen: () => { if (!has('old.board')) say('門往裡開了。外面橫著五塊木板，釘子從另一頭穿過來。'); } });
+  for (const n of [F, ...front.parts.map(p => p.node), ...boards(z)]) skin.add(n.obj);
+  /* 正門開著的時候，前廳與後巷才互相看得見 */
+  let seen = null; const near = ['alley', 'oldwing.shell'], look = () => { const on = front.amount > .004 || front.goal > .004; if (on === seen) return; seen = on; const A = G.world.zones.get('alley'); z.sees = [...z.sees.filter(k => !near.includes(k)), ...(on ? near : [])]; if (A) A.sees = [...A.sees.filter(k => k !== 'oldhall'), ...(on ? ['oldhall'] : [])]; G.world.lookedFrom = null; };
+  G.bus.on('worldready', () => { seen = null; look(); }); G.updaters.add(() => { look(); skin.visible = z.group.visible || !!G.world.zones.get('oldwing.shell')?.group.visible; });
 
   /* —— 地毯與活板門 —— */
   z.floor({ rect: [-26.1, -53.1, -25.55, -50.9], y: .001, t: .002, mat: ['parquet', { color: '#74583c' }], solid: false });
   const rug = I.rug(z, { id: 'old.rug', at: [-25, 0, -52], w: 2.5, d: 1.75, kind: 'persian', color: '#5a2420', color2: '#26303a', fold: .2, label: '褪色的地毯', desc: '四個角都積著灰，只有一邊沒有。' });
-  const lid = z.hinged({ id: 'old.hatch', at: [-25.55, 0, -52], axis: 'z', angle: 1.82, label: '活板門', verb: '拉開', inside: 'old.rug', sounds: { open: 'creak', close: 'creak', shut: 'doorshut' }, build: B => { for (let i = 0; i < 5; i++) B.box({ c: [.11 + i * .2195, -.022, 0], size: [.216, .036, 1.085], mat: ['planks', { color: '#63492f' }] }); B.solid({ c: [.55, -.022, 0], size: [1.09, .036, 1.085] }); for (const q of [-.36, .36]) B.box({ c: [.55, -.056, q], size: [1.02, .03, .1], mat: OLDWOOD }); B.torus({ c: [.95, -.002, 0], r: .045, t: .006, seg: 8, steps: 24, rot: [PI / 2, 0, 0], mat: IRON }); for (const q of [-.4, .4]) B.box({ c: [.09, -.003, q], size: [.2, .004, .05], mat: IRON }); } });
+  const lid = z.hinged({ id: 'old.hatch', at: [-25.55, 0, -52], axis: 'z', angle: 1.82, label: '活板門', verb: '拉開', inside: 'old.rug', sounds: { open: 'dooropen', close: 'doorclose', shut: 'doorshut' }, build: B => { for (let i = 0; i < 5; i++) B.box({ c: [.11 + i * .2195, -.022, 0], size: [.216, .036, 1.085], mat: ['planks', { color: '#63492f' }] }); B.solid({ c: [.55, -.022, 0], size: [1.09, .036, 1.085] }); for (const q of [-.36, .36]) B.box({ c: [.55, -.056, q], size: [1.02, .03, .1], mat: OLDWOOD }); B.torus({ c: [.95, -.002, 0], r: .045, t: .006, seg: 8, steps: 24, rot: [PI / 2, 0, 0], mat: IRON }); for (const q of [-.4, .4]) B.box({ c: [.09, -.003, q], size: [.2, .004, .05], mat: IRON }); } });
   shaft(z, lid.op, rug.op);
 
   /* —— 樓梯與樓梯下的儲物間 —— */
@@ -72,7 +76,7 @@ function boards(z) {
   const t = G.interact.add({ id: 'old.board', node: n, zone: z.id, box: { c: [0, 1.15, 0], half: [1, 1.15, .1] }, assist: false, range: 2.4, label: '釘死的木板', verb: () => G.story.hasItem('crowbar') ? '撬開' : '查看', enabled: () => !done() && !t?.busy, use: () => {
     if (!G.story.hasItem('crowbar')) { say('五塊板子，二十根釘子。釘的人不想再打開它。'); return; }
     t.busy = true; let i = 4; const next = () => { if (i < 0) { G.state.obj('old.board', 1); clear(); t.busy = false; sfx('plank', [-23.6, .3, -56.3], .8); say('最後一根釘子掉在石階上，響了一下。'); G.bus.emit('unlock', { id: 'old.board' }); return; } const k = kids[i--], p = k.obj.position.clone(), r = k.obj.rotation.z, out = G.player.pos.z < -56 ? 1 : -1; let q = 0; sfx('crowbar', [-25, 1.2, -56.2], 1); G.interact.animate({ tick(dt) { q = Math.min(1, q + dt / .62); const e = q * q; k.obj.position.set(p.x + e * .5, p.y - e * (p.y - .05), p.z - .1 * Math.sin(q * PI)); k.obj.rotation.set(-e * 1.3 * out, 0, r - e * 1.1); if (q < 1) return true; k.obj.visible = false; sfx('plank', [-25, .1, -56.3], .7); next(); return false; } }); }; next(); } });
-  return t;
+  t.zone = null; return [n, pile];
 }
 /** 活板門下的豎井與梯子。梯子從上下兩頭都能用；蓋子關著時從下面頂開 */
 function shaft(z, hatch, rug) {

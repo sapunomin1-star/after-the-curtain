@@ -4,7 +4,7 @@ import { G, PI, H, S, E, W, F, CH, DARK, OAK, GREY, IRON, wood, plain, sign, she
 import { roomLamp } from './structure.js';
 
 export function staff(z) {
-  roomLamp(z, 'police.staffsw', [16.1, CH, 11.0], [17.88, 1.3, 14.35], W, { intensity: 6, distance: 6, label: '更衣室的燈' });
+  roomLamp(z, 'police.staffsw', [16.1, CH, 11.0], [17.88, 1.3, 12.86], W, { intensity: 6, distance: 6, label: '更衣室的燈' });
   tea(z); cot(z); lockers(z);
 }
 function tea(z) {

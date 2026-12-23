@@ -10,7 +10,7 @@ import { cat } from '../streets/parts.js';
 import { ferryBoat } from './ferry.js';
 import { THREE, G, rng, clamp, PI, H, SEA, SAIL, T, O, FLAT, rod, iron, pl, surf, paint, paperBase, print, hand, rule, frame, say, has, sfx, plain, wood, planks, rust, sheet, poster, lines, labelMat, anim, halo } from './parts.js';
 
-const K = 'quay.', STONE = ['cobble', { color: '#5d6264', tile: 3.4 }], EDGE = ['concrete', { color: '#767a74', rough: .5 }], IRON = iron('#2a3130'), WD = planks('#6b5a45');
+const K = 'quay.', STONE = ['cobble', { color: '#5d6264', tile: 2.5 }], EDGE = ['concrete', { color: '#767a74', rough: .5 }], IRON = iron('#2a3130'), WD = planks('#6b5a45');
 
 export function quay() {
   const z = new Zone(ZONES.quay);

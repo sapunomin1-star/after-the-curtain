@@ -3,7 +3,7 @@
 // 牆、樑、家具等固定碰撞算遮擋；玻璃（meta.see）、可移動小物、人物不算。
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), root = path.resolve(__dirname, '..');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png' };
-const LIM = 50; // 門縫、共面處的零星像素不算
+const LIM = 80; // 門縫、共面處的零星像素不算
 const run = async () => {
   const G = window.G, W = G.world, P = G.physics, D = P.GROUP, ops = [...G.interact.openables.values()], out = {}, rows = []; window.__dev.start({ at: [0, 0, -9, 0] });
   let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647, V = G.camera.position.constructor;

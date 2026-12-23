@@ -57,3 +57,9 @@ const COLS = ['58,44,28', '46,38,26', '20,20,16'], grime = (...a) => (GR ||= alb
 export const stain = (z, key, c, size, rot = FLOOR, col = COLS[0]) => grime(z, 's' + COLS.indexOf(col) + Math.abs(Math.round(key)) % 5, { c, rot, size });
 /** 剝落的灰泥：露出紅磚。k 0–3 為形狀；c 牆面點、rot 朝外 */
 export const peel = (z, k, c, rot, size) => grime(z, 'p' + k, { c, rot, size });
+/** 斜欄杆：沿樓梯側邊，a、b 為踏面高度的兩端點（可以比樓梯短，留出上下樓的缺口） */
+export function slopeRail(z, a, b, m = IRON) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], run = Math.hypot(dx, dz), L = Math.hypot(run, dy), n = Math.max(2, Math.round(run / .55)), B = z.at(a, Math.atan2(-dx, -dz)), t = Math.atan2(dy, run);
+  for (let i = 0; i <= n; i++) { const f = i / n; B.cyl({ at: [0, f * dy, -f * run], r: i % n ? .016 : .024, h: i % n ? .94 : 1, seg: 8, mat: m }); }
+  B.box({ c: [0, dy / 2 + .97, -run / 2], size: [.055, .05, L + .06], rot: [t, 0, 0], mat: m, bevel: .02 }); B.solid({ c: [0, dy / 2 + .5, -run / 2], size: [.06, 1, L], rot: [t, 0, 0], surface: 'metal' });
+}
