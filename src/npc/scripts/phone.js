@@ -3,7 +3,7 @@
 const T = (h, m = 0) => (h < 12 ? h + 24 : h) * 3600 + m * 60, INSIDE = new Set(['lobby', 'stage', 'booth', 'office', 'cctv', 'dressing', 'script', 'basement']);
 const CN = [...'零一二三四五六七八九'], num = n => n < 10 ? CN[n] : n < 20 ? '十' + (n % 10 ? CN[n % 10] : '') : CN[Math.floor(n / 10)] + '十' + (n % 10 ? CN[n % 10] : '');
 /** 報時台播報文字（實際時間） */
-export function spoken(t) { const h = Math.floor(t / 3600) % 24, m = Math.floor(t / 60) % 60, s = Math.floor(t % 60 / 10) * 10; return `${h < 5 ? '凌晨' : h < 12 ? '上午' : h < 18 ? '下午' : '晚上'}${num(h % 12 || 12)}點${m ? num(m) + '分' : '整'}${s ? num(s) + '秒' : ''}`; }
+export function spoken(t) { const h = Math.floor(t / 3600) % 24, m = Math.floor(t / 60) % 60, s = Math.floor(t % 60 / 10) * 10; return `${h < 5 ? '凌晨' : h < 12 ? '上午' : h < 18 ? '下午' : '晚上'}${h % 12 === 2 ? '兩' : num(h % 12 || 12)}點${m ? num(m) + '分' : '整'}${s ? num(s) + '秒' : ''}`; }
 const at = (c, id, ...z) => { const n = c.zone(id), k = typeof n === 'string' ? n : n?.id; return !!k && z.includes(k); };
 const nobody = (t = '響了很久，沒有人接。') => ['#sfx:ringback wait:1.4', '#sfx:ringback wait:1.4', '*' + t];
 const conn = name => ({ do: c => c.ui.connected(name) });
@@ -59,7 +59,7 @@ const gaohome = c => at(c, 'gao', 'gao1', 'gao2', 'gaogarden') ? { who: 'gao', n
 
 /* ───────── 1928 戲院總機 ───────── */
 /** 高啟明在戲院裡、而且沒有正忙著別的事，廣播才叫得動他 */
-const gaoIn = c => !c.G.npcs?.get?.('gao') || (at(c, 'gao', 'lobby', 'foyer', 'cctv', 'office', 'booth', 'hall', 'corrW', 'corrE', 'catwalk', 'stage', 'backstage', 'dressing', 'script', 'props', 'basement', 'electric', 'understage') && !['movereel', 'homecoming', 'intruder'].some(k => c.G.events?.running?.has(k)));
+const gaoIn = c => !c.G.npcs?.get?.('gao') || (at(c, 'gao', 'lobby', 'foyer', 'cctv', 'office', 'booth', 'hall', 'corrW', 'corrE', 'catwalk', 'stage', 'backstage', 'dressing', 'script', 'props', 'basement', 'electric', 'understage') && !['movereel', 'homecoming', 'intruder'].some(k => c.G.events?.running?.has?.(k)));
 const lure = c => c.G.state.S.time - (c.t.v.lure || -1e9) < 7200 ? ['又是找高先生？', '他剛剛才下來過，什麼都沒有，臉色很難看。', '您過一陣子再打吧。'] : ['請問哪裡找？', { ask: [
   { q: '南洋影業。很急。', then: ['南、南洋影業！請您不要掛斷，我馬上廣播！', '*話筒被放在桌上。遠遠地，擴音器響了起來。', '「高啟明先生，請到售票大廳，南洋來電。高啟明先生。」', c => gaoIn(c) ? '*妳把話筒輕輕掛回去。他至少會在樓下待上十五分鐘。' : ['*廣播念了兩次。很遠的地方，有人咳了一聲。', '喂？不好意思，高先生沒有過來。門口的人說，他好像出去了。'], { do: c => { if (!gaoIn(c)) return; const S = c.G.state.S, N = c.G.npcs; c.t.v.lure = S.time; c.G.state.flag('gaoLured', S.time); N?.override?.('gao', { at: 'lobby.center', activity: '在等一通電話', until: S.time + 900 }); N?.goto?.('gao', 'lobby.center'); N?.remember?.('gao', 'fooled'); c.leaveMenu = true; } }] },
   { q: '算了，我晚點再打。', then: ['好的。'] }] }];

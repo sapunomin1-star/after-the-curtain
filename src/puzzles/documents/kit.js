@@ -137,6 +137,7 @@ export function reveal(def, o = {}) { const v = G.inspect.show({ title: def.name
 /** 開啟舊版桌面機關。完成時立即登錄，稍後收起並呼叫 after() */
 export function legacy(api, id, title, mount, { kind = id, ev, how, after, closed, delay = 1.2 } = {}) {
   const S = state(id), L = G.ui.instrument(kind, title, mount, { state: S.inst ||= {}, done: !!S.done, onClose: closed, onSolve: L => { award(api, id, ev, { how }); setTimeout(() => { L.close(); after?.(); }, delay * 1000); } });
+  L?.el?.querySelector('[role="application"]')?.focus({ preventScroll: true }); // 按鍵由裡面的畫布接收，打開就要能用
   // Tab 在各個按鈕與零件之間移動焦點，整座機關只用鍵盤也能操作
   L?.on(window, 'keydown', e => { if (e.code !== 'Tab' || G.ui.top() !== L) return; e.preventDefault(); e.stopPropagation(); const F = [...L.el.querySelectorAll('.instrument-host button:not([disabled]),.instrument-host [tabindex="0"],.instrument-host input,.folio-head button')].filter(x => x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden'), i = F.indexOf(document.activeElement); if (F.length) F[(i + (e.shiftKey ? i < 0 ? 0 : -1 : 1) + F.length) % F.length].focus({ focusVisible: true }); }, true);
   return L;

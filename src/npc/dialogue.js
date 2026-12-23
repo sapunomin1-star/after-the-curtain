@@ -299,7 +299,7 @@ export function makeDialogue() {
     /** 演出一段指定情節（事件模組用），例如 scene('gao','bribe') → { accept }。結束後若 then:'talk' 接著一般談話 */
     scene(id, key, o = {}) { const f = SCRIPTS[id]?.scenes?.[key]; if (!f) { console.error('沒有這段情節', id, key); return Promise.resolve(null); } return run(id, o, async c => { await play(c, list(f, c)); if (o.then === 'talk' && !c.over) await loop(c); }); },
     /** 一句招呼或反應的台詞（給 G.npcs.say 用）。kind：pass 擦身、tail 被跟蹤、snoop 發現闖入、dark 停電、late 深夜 */
-    bark(id, kind = 'pass') { const b = SCRIPTS[id]?.barks?.[kind]; if (!b) return ''; const c = context(id); return c.pick(b, 'bk' + kind)[0] || ''; },
+    bark(id, kind = 'pass') { const b = SCRIPTS[id]?.barks?.[kind]; if (!b || G.state.flag('ended') && ['pass', 'late'].includes(kind)) return ''; /* 夜裡的閒話，天亮後不再說 */ const c = context(id); return c.pick(b, 'bk' + kind)[0] || ''; },
     /** 打電話。number 為號碼，或來電腳本 { name, lines:[[說話者, 台詞]…], play, who|key, onEnd }；ctx：{ phoneId, internal, incoming }。回傳 { number, answered, who } */
     async phoneCall(number, ctx = {}) {
       const own = typeof number === 'object' && number, num = own ? String(own.number || '') : String(number).replace(/\D/g, ''); if (cur) return { number: num, answered: false, busy: true };

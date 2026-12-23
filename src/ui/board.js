@@ -177,7 +177,7 @@ function markPage(page, ctx, tools) {
 }
 
 /* ═════════ 四、假說 ═════════ */
-const ASK = { who: ['是誰做的', '第七卷不見，是', '做的。'], how: ['怎麼做到的', '做法是', '。'], why: ['為了什麼', '為的是', '。'], when: ['什麼時候', '時間在', '之間。'], where: ['第七卷後來在哪裡', '真正的第七卷，', '。'], moon: ['沈月白為什麼不見了', '沈月白不在台上，是因為', '。'] };
+const ASK = { who: ['是誰做的', '第七卷不見，是', '做的。'], how: ['怎麼做到的', '做法是', '。'], why: ['為了什麼', '為的是', '。'], when: ['什麼時候', '時間在', '之間。'], where: ['第七卷後來在哪裡', '第七卷後來', '。'], moon: ['沈月白為什麼不見了', '沈月白不在台上，是因為', '。'] };
 /* 手上有了相關的東西，才想得到某些說法（不論那說法對不對） */
 const n0 = n => () => G.story.count() >= n, any = (...a) => () => a.some(G.story.has);
 const THINK = { how: { swap: any('print', 'ye', 'gao', 'black', 'credits', 'order', 'seal', 'razor', 'negative', 'receipt'), steal: () => n0(3)() || G.state.flag('blackout'), force: () => known('lu'), edit: any('poster', 'box', 'ye', 'film', 'razor', 'credits') }, why: { credit: any('contract', 'order', 'credits', 'black'), insure: n0(4) }, where: { locker: any('receipt', 'blood', 'white'), tower: any('black', 'mirror', 'map'), lane: any('zhaophoto', 'cake', 'negative') }, moon: { stop: any('shen', 'black') } };

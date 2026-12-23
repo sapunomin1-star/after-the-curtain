@@ -138,7 +138,7 @@ export function ring(phoneId, script, o = {}) { const p = phones.get(phoneId); i
 /* —— 內建應答：對話系統沒有接手時使用 —— */
 const CN = '零一二三四五六七八九'.split(''), num = n => n < 10 ? CN[n] : n < 20 ? '十' + (n % 10 ? CN[n % 10] : '') : CN[Math.floor(n / 10)] + '十' + (n % 10 ? CN[n % 10] : '');
 /** 報時台的播報文字 */
-export function timeText(t = G.state.S.time) { const h = Math.floor(t / 3600) % 24, m = Math.floor(t / 60) % 60, s = Math.floor(t % 60 / 10) * 10; return `下面音響　${h < 5 ? '凌晨' : h < 12 ? '上午' : h < 18 ? '下午' : '晚上'}${num(h % 12 || 12)}點${m ? num(m) + '分' : '整'}${s ? num(s) + '秒' : ''}。`; }
+export function timeText(t = G.state.S.time) { const h = Math.floor(t / 3600) % 24, m = Math.floor(t / 60) % 60, s = Math.floor(t % 60 / 10) * 10; return `下面音響　${h < 5 ? '凌晨' : h < 12 ? '上午' : h < 18 ? '下午' : '晚上'}${h % 12 === 2 ? '兩' : num(h % 12 || 12)}點${m ? num(m) + '分' : '整'}${s ? num(s) + '秒' : ''}。`; }
 async function fallback(script, id) {
   const say = async (who, t, secs = 1.4 + t.length * .15) => { G.ui.caption(t, secs + .2, who); await wait(secs); };
   if (typeof script === 'object' && script) { for (const l of [].concat(script.lines || script.text || [])) Array.isArray(l) ? await say(l[0], l[1]) : await say(l.who || script.name || '電話', l.text || String(l)); script.onEnd?.(); return; }
