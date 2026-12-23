@@ -29,7 +29,7 @@ function structure(z) {
   for (const [x0, x1, s] of [[-10, -6.91, PLAS], [-6.91, 2.51, PAPER], [2.51, 6, PLAS]]) z.wall({ ...W0, from: [x0, 7.075], to: [x1, 7.075], t: .15, faces: { s }, openings: holes(list, 'n', x0, o => A(o) && o.at > x0 && o.at < x1) });
   z.wall({ ...W0, from: [5.925, 7.15], to: [5.925, 18.85], t: .15, faces: { w: PLAS }, openings: holes(list, 'e', 7.15, A) });
   z.wall({ ...W0, from: [-12, 18.925], to: [-10, 18.925], t: .15, faces: { n: PLAS } }); z.wall({ ...W0, from: [-10, 18.925], to: [-3.54, 18.925], t: .15, faces: { n: REC } }); z.wall({ ...W0, from: [-3.54, 18.925], to: [6, 18.925], t: .15, faces: { n: PLAS } }); z.wall({ ...W0, from: [-11.925, 14.6], to: [-11.925, 18.85], t: .15, faces: { e: PLAS } });
-  z.wall({ ...W0, from: [-9.925, 7.15], to: [-9.925, 14.74], t: .15, faces: { e: PLAS } });
+  z.wall({ ...W0, from: [-9.925, 7.15], to: [-9.925, 14.02], t: .15, faces: { e: PLAS } }); z.wall({ ...W0, from: [-9.96, 14.02], to: [-9.96, 14.62], t: .08, faces: { e: REC } });
   // 門廳與接待間之間的拱門
   z.wall({ ...W0, y: F, h: HH, from: [-10, 14.62], to: [-10, 18.85], t: .16, faces: { e: REC, w: PLAS }, openings: [{ at: 2.2, w: 2.4, h: 2.45, y: 0 }] });
   const iw = (from, to, faces, openings = []) => z.wall({ from, to, y: F, h: HH, t: .12, mat: 'plaster', faces, openings });
@@ -42,7 +42,9 @@ function structure(z) {
   // 踢腳、腰板、掛畫線（辦公室）
   const trim = (x0, z0, x1, z1, full) => { const L = Math.hypot(x1 - x0, z1 - z0), b = z.at([(x0 + x1) / 2, F, (z0 + z1) / 2], Math.atan2(-(z1 - z0), x1 - x0)); if (L < .02) return; if (full) { b.box({ at: [0, 0, 0], size: [L, .92, .024], mat: WAIN }); b.box({ c: [0, .94, .006], size: [L, .045, .05], mat: DARK }); const n = Math.max(1, Math.round(L / .56)); for (let i = 0; i < n; i++) b.box({ c: [-L / 2 + (i + .5) * L / n, .53, .014], size: [L / n - .1, .56, .012], mat: WAIN }); b.box({ c: [0, 2.7, .004], size: [L, .035, .03], mat: DARK }); } b.box({ at: [0, 0, .006], size: [L, .14, .03], mat: DARK }); };
   trim(-6.84, 12.44, -6.84, 7.15, 1); trim(-6.84, 13.9, -6.84, 13.36, 1); trim(-5.17, 13.89, -6.84, 13.89, 0); trim(2.45, 13.89, -5.09, 13.89, 1); trim(2.44, 7.16, 2.44, 9.44, 1); trim(2.44, 10.36, 2.44, 13.89, 1); trim(-6.85, 7.16, 2.45, 7.16, 0);
-  for (const w of WINDOWS.filter(o => A(o) && ['a2', 'a3', 'a4'].includes(o.id))) { z.box({ at: [w.at, F, 7.17], size: [w.w + .3, .72, .024], mat: WAIN }); z.box({ c: [w.at, w.y - .02, 7.17], size: [w.w + .24, .04, .24], mat: DARK, bevel: .008, solid: true }); for (const s of [-1, 1]) z.box({ c: [w.at + s * (w.w / 2 + .05), w.y + w.h / 2, 7.165], size: [.1, w.h + .1, .035], mat: DARK }); z.box({ c: [w.at, w.y + w.h + .06, 7.17], size: [w.w + .26, .12, .045], mat: DARK }); }
+  for (const w of WINDOWS.filter(o => A(o) && ['a2', 'a3', 'a4'].includes(o.id))) { z.box({ at: [w.at, F, 7.17], size: [w.w + .3, .72, .024], mat: WAIN }); z.box({ c: [w.at, w.y - .02, 7.17], size: [w.w + .24, .04, .24], mat: DARK, bevel: .008, solid: true }); for (const s of [-1, 1]) z.box({ c: [w.at + s * (w.w / 2 + .05), w.y + w.h / 2, 7.165], size: [.1, w.h + .1, .035], mat: DARK }); z.box({ c: [w.at, up(2.49), 7.17], size: [w.w + .26, .4, .05], mat: DARK }); z.box({ c: [w.at, up(2.49), 7.197], size: [w.w + .06, .24, .012], mat: WAIN }); }
+  z.box({ c: [-2.2, (up(2.7) + CH) / 2, 7.154], size: [9.3, CH - up(2.7), .008], mat: PAPER }); z.box({ c: [-2.2, up(2.7), 7.168], size: [9.3, .035, .036], mat: DARK });
+  z.box({ c: [4.21, (up(2.2) + CH) / 2, 7.154], size: [3.28, CH - up(2.2), .008], mat: PLAS }); z.box({ c: [4.21, up(2.2), 7.162], size: [3.28, .035, .024], mat: DARK }); z.box({ c: [5.846, (up(2.16) + CH) / 2, 12.71], size: [.008, CH - up(2.16), 2.38], mat: PLAS }); z.box({ c: [5.84, up(2.16), 12.71], size: [.022, .035, 2.38], mat: plain('#3f5a50', .4) });
   for (const [x0, x1] of [[-6.85, -5.9], [-4.1, -3.1], [-1.3, -.3], [1.5, 2.45]]) trim(x0, 7.165, x1, 7.165, 1);
   trim(-9.85, 14.03, -6.12, 14.03, 1); trim(-5.08, 14.03, -3.6, 14.03, 1); trim(-3.61, 16.12, -3.61, 14.02, 1); trim(-3.61, 18.85, -3.61, 17.08, 1); trim(-3.6, 18.84, -9.9, 18.84, 1); trim(-9.91, 15.6, -9.91, 14.02, 1); trim(-9.91, 18.85, -9.91, 18.05, 1); trim(5.84, 18.84, -3.48, 18.84, 0);
 }
@@ -115,7 +117,7 @@ function office(z) {
   const fan = I.ceilingFan(z, { id: 'agency.fan', at: [-1.7, CH, 10.3], drop: .55, speed: .35, cord: true });
   const pl = I.pendant(z, { at: [-4.3, CH, 10.6], drop: .7, style: 'enamel', shade: '#2f4a3c', color: '#ffcb90', intensity: 9, distance: 7, on: false }); z.toggle({ id: 'agency.officesw', at: [-4.95, up(1.3), 13.885], rot: S, lights: [pl.light], on: false, label: '辦公室的燈' });
   // 樓下招牌的藍光穿過百葉窗
-  z.light({ at: [-3.6, 5.3, 4.3], kind: 'spot', dir: [.04, -.05, 1], angle: .74, penumbra: .4, color: '#4aa2f5', intensity: 120, distance: 19, shadow: true, flicker: .12, priority: 1.2, id: 'agency.neon' }); z.light({ at: [-2.4, up(1.7), 7.7], color: '#3f8fe0', intensity: 2.2, distance: 4.5, flicker: .12, id: 'agency.neonfill' });
+  z.light({ at: [-3.6, 5.3, 4.3], kind: 'spot', dir: [.04, -.05, 1], angle: .74, penumbra: .4, color: '#4aa2f5', intensity: 95, distance: 19, shadow: true, flicker: .12, priority: 1.2, id: 'agency.neon' }); z.light({ at: [-2.4, up(1.7), 7.7], color: '#3f8fe0', intensity: 1.4, distance: 4.5, flicker: .12, id: 'agency.neonfill' });
   z.light({ at: [.9, up(1.6), 7.7], color: '#d9854a', intensity: 1.6, distance: 3.6, id: 'agency.streetfill' });
 }
 /** 窗下的鑄鐵暖氣片 */

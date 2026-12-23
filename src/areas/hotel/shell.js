@@ -33,12 +33,13 @@ function awning(z) {
 
 function fireStairs(z) {
   const m = ['metal', { color: '#3a4340' }], y = F2;
-  z.box({ c: [29.75, y - .03, -27.75], size: [2.5, .06, 1.2], mat: m, solid: true, surface: 'metal' });                                   // 平台 x 28.5–31
-  for (let i = 0; i < 12; i++) z.box({ c: [28.6 + i * .21, y + .004, -27.75], size: [.02, .012, 1.16], mat: IR });
-  for (const x of [28.7, 30.8]) { z.box({ c: [x, y - .09, -27.75], size: [.06, .08, 1.2], mat: IR }); z.box({ c: [x, y - .5, -27.72], size: [.04, .04, 1.36], rot: [-.72, 0, 0], mat: IR }); }
-  z.railing({ from: [28.53, -28.32], to: [31, -28.32], y, h: .95, mat: IR, gap: .2 }); z.railing({ from: [28.53, -28.32], to: [28.53, -27.18], y, h: .95, mat: IR, gap: .2 });
-  z.stairs({ from: [35, 0, -27.75], to: [31, y, -27.75], width: 1.1, mat: m, side: IR, solidUnder: false, railMat: IR, rail: 'both', surface: 'metal' });
-  z.box({ at: [35.2, 0, -27.75], size: [.5, .02, 1.2], mat: CAP });
+  z.box({ c: [29.55, y - .03, -27.75], size: [2.1, .06, 1.2], mat: m, solid: true, surface: 'metal' });                                   // 平台 x 28.5–30.6
+  for (let i = 0; i < 10; i++) z.box({ c: [28.6 + i * .21, y + .004, -27.75], size: [.02, .012, 1.16], mat: IR });
+  for (const x of [28.7, 30.4]) { z.box({ c: [x, y - .09, -27.75], size: [.06, .08, 1.2], mat: IR }); z.box({ c: [x, y - .5, -27.72], size: [.04, .04, 1.36], rot: [-.72, 0, 0], mat: IR }); }
+  z.railing({ from: [28.53, -28.32], to: [30.6, -28.32], y, h: .95, mat: IR, gap: .2 }); z.railing({ from: [28.53, -28.32], to: [28.53, -27.18], y, h: .95, mat: IR, gap: .2 });
+  // 坡度 36 度：再陡一點，蹲著就上不去
+  z.stairs({ from: [35.55, 0, -27.75], to: [30.6, y, -27.75], width: 1.1, mat: m, side: IR, solidUnder: false, railMat: IR, rail: 'both', surface: 'metal' });
+  z.box({ at: [35.75, 0, -27.75], size: [.5, .02, 1.2], mat: CAP });
 }
 
 export function build() {

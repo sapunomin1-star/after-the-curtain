@@ -2,7 +2,7 @@
 import { G } from '../../core/g.js';
 import { Zone } from '../../world/kit.js';
 import { ZONES, STAIRS } from '../../world/layout.js';
-import { I, labelMat, garment } from '../../props/interior.js';
+import { I, labelMat } from '../../props/interior.js';
 import { X } from '../../props/exterior.js';
 import { paint } from '../../props/models.js';
 import { PAINT as P, F2, C2, PI, SHAFT, wall, holes, door, pane, rooms, say, sfx } from './common.js';
@@ -15,6 +15,13 @@ const foot = () => paint('hotel:foot', 128, 300, (c, w, h) => { c.clearRect(0, 0
 /** 一串越來越淡的泥腳印 */
 export function track(z, y, pts, o = {}) { const m = foot(); let k = 0; for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], L = Math.hypot(bx - ax, bz - az), n = Math.round(L / .62), yaw = Math.atan2(ax - bx, az - bz); for (let j = 0; j < n; j++) { const f = (j + .5) / n, s = k++ % 2 ? .1 : -.1; z.plane({ c: [ax + (bx - ax) * f + Math.cos(yaw) * s, y + .004 + (k % 3) * .0004, az + (bz - az) * f - Math.sin(yaw) * s], size: [.115 * (o.s || 1), .28 * (o.s || 1)], rot: [-W, 0, yaw], mat: m }); } } }
 
+/** 掛在牆上的旗袍：領子、斜襟、盤釦、收腰與下襬 */
+function gown(B) {
+  const R = [[.04, .03], [.048, -.012], [.165, -.045], [.215, -.125], [.17, -.155], [.148, -.135], [.135, -.24], [.112, -.37], [.15, -.54], [.156, -.7], [.138, -1.12]], m = ['velvet', { color: '#2c5566' }], g = ['fabric', { color: '#b8923f' }];
+  B.extrude({ shape: [...R, ...R.map(([x, y]) => [-x, y]).reverse()], depth: .03, at: [0, 0, 0], mat: m }); B.box({ c: [0, -1.112, .016], size: [.274, .014, .034], mat: g }); B.box({ c: [0, .026, .016], size: [.084, .01, .034], mat: g });
+  B.box({ c: [.072, -.082, .031], size: [.17, .008, .004], rot: [0, 0, -.72], mat: g }); for (const [x, y] of [[.03, -.045], [.075, -.084], [.12, -.124]]) B.sphere({ c: [x, y, .034], r: .008, seg: 8, mat: g });
+  B.cyl({ c: [0, .03, .012], r: .003, h: .08, seg: 6, mat: 'brass' }); for (const s of [-1, 1]) B.box({ c: [s * .085, -.012, .012], size: [.17, .012, .012], rot: [0, 0, -s * .2], mat: ['wood', { color: '#6e4a2c' }] });
+}
 function sealed(z, { id, at, rot, num, lines, label = '房門', cover }) {
   const n = z.node(at, rot, { body: 'kinematic' }); n.box({ c: [0, 1.05, 0], size: [.9, 2.1, .05], mat: ['wood', { color: '#54321e' }], solid: true }); for (const [y, h] of [[.57, .76], [1.49, .84]]) n.box({ c: [0, y, .028], size: [.63, h, .014], mat: ['wood', { color: '#5f3a24' }], bevel: .006 }); n.box({ c: [.36, 1, .028], size: [.05, .17, .008], mat: 'brass' }); n.sphere({ c: [.36, 1.02, .062], r: .028, seg: 12, mat: 'brass' }); n.plane({ c: [0, 1.82, .0365], size: [.13, .085], mat: labelMat(num, { w: 120, h: 80, bg: '#b08d4c', fg: '#1d1510' }) }); cover?.(n); n.done();
   const B = z.at(at, rot); for (const s of [-1, 1]) B.box({ at: [s * .485, 0, 0], size: [.07, 2.1, .2], mat: P.trim }); B.box({ c: [0, 2.135, 0], size: [1.04, .07, .2], mat: P.trim });
@@ -48,7 +55,7 @@ function structure(z) {
 function hallway(z) {
   I.rug(z, { at: [28.2, Y, -11], rot: W, w: 6.6, d: 1.1, kind: 'deco', color: '#5a2320' });
   sealed(z, { id: 'hotel2.202', at: [29.32, Y, -19.4], rot: -W, num: '202', lines: [[['我沒睡。'], '202'], [['拜託，我四點要上船。'], '202'], [['*鼾聲停了三秒，又接了回去。'.slice(1)], '']] });
-  sealed(z, { id: 'hotel2.204', at: [30.5, Y, -23.03], rot: PI, num: '204', label: '204　整修中', lines: [[['裡面有滴水聲。', '一滴，隔很久，又一滴。'], ''], [['門縫底下塞著毛巾。毛巾是乾的。'], '']], cover: n => { for (const [y, r] of [[1.45, .22], [.8, -.18]]) n.box({ c: [0, y, .05], size: [1.02, .13, .025], rot: [0, 0, r], mat: 'planks' }); } });
+  sealed(z, { id: 'hotel2.204', at: [30.5, Y, -23.03], rot: PI, num: '204', label: '204　整修中', lines: [[['裡面有滴水聲。', '一滴，隔很久，又一滴。'], ''], [['門縫底下塞著毛巾。毛巾是乾的。'], '']], cover: n => { for (const [y, r] of [[1.45, .22], [.8, -.18]]) n.box({ c: [0, y, .05], size: [1.02, .13, .025], rot: [0, 0, r], mat: ['wood', { color: '#a5835a' }] }); } });
   // 203 門口：貼了膠布的皮鞋、三個月的帳單
   { const m = ['leather', { color: '#2a1c14' }]; z.item({ id: 'hotel2.shoes', name: '203 門口的皮鞋', at: [27.36, Y + .05, -13.12], rot: W - .12, take: false, build: B => { for (const s of [-1, 1]) { const q = B.at([s * .058, 0, 0], s * -.05); q.box({ c: [0, -.042, 0], size: [.088, .014, .27], mat: ['plain', { color: '#15110d' }], bevel: .006 }); q.box({ c: [0, -.012, .065], size: [.084, .05, .13], mat: m, bevel: .022 }); q.box({ c: [0, .012, -.06], size: [.078, .09, .14], mat: m, bevel: .022 }); q.box({ c: [0, .048, -.06], size: [.05, .012, .09], mat: ['fabric', { color: '#0f0c0a' }], bevel: .004 }); if (s > 0) q.box({ c: [.0, -.0505, .06], size: [.096, .003, .075], mat: ['fabric', { color: '#c9bfa2' }] }); } }, desc: '擦得很亮，鞋底卻磨穿了，用醫療膠布貼著。鞋跟的縫裡卡著黑色的柏油砂，還是濕的。', inspect: { rot: [2.4, .4, 0] } }); }
   z.reading({ id: 'hotel2.bills', at: [27.156, Y + 1.32, -13.32], rot: W, title: '夾在門邊的帳單', style: 'slip', build: B => { for (let i = 0; i < 3; i++) pinned(.12, .17, note('due' + i, .12, .17, ['203 房租', ['八月', '九月', '十月'][i], '未繳'], { size: 44 }))(B.at([i * .02 - .02, -i * .012, i * .003], [0, 0, (i - 1) * .07])); }, pages: ['<h3>203　房租</h3><p>八月　未繳<br>九月　未繳<br>十月　未繳</p><p>最後一張的背面，有人用鉛筆算過：</p><p>800 − 300 = 500<br>500 − 鏡頭 = ……</p><p class="dim">等號後面沒有寫下去。</p>'] });
@@ -95,7 +102,7 @@ function room201(z) {
   z.item({ id: 'hotel2.unposted', name: '抽屜裡的車票', at: [.1, d.drawers[0].floor + .003, -.2], parent: d.drawers[0].node, inside: d.drawers[0].id, take: false, build: flat(.085, .055, note('train', .085, .055, ['霧港 → 山下', '來回'], { size: 44, top: .3 })), desc: '回鄉的來回車票，過年那班。去年的，也是來回。兩張都沒有剪。' });
   I.suitcase(z, { id: 'hotel2.case', at: [30.15, Y, -11.2], rot: W - .2, tags: 3, lining: '#7a3a44' }); I.rug(z, { at: [32.0, Y, -11.2], w: 2, d: 1.3, kind: 'deco', color: '#7a3a3a' }); I.curtains(z, { id: 'hotel2.cur201', at: [32.1, 6.15, -7.15], rot: PI, w: 2, h: 1.95, kind: 'fabric', color: '#7d3f44', sheer: true, open: false }); I.mirror(z, { at: [29.435, 5.2, -11.5], rot: W, w: .4, h: 1.1, shape: 'rect', frame: 'gilt', age: .4 });
   I.vase(z, { at: [34.62, Y + .58, -9.1], flowers: 'none', vase: 'clear' }); z.item({ id: 'hotel2.doorcard', name: '掛在門把上的牌子', at: [29.45, Y + .93, -12.82], rot: [0, W, 0], take: false, build: B => { B.box({ c: [0, 0, 0], size: [.1, .22, .004], mat: ['paper', { color: '#d9c58a' }] }); for (const s of [0, 1]) B.plane({ c: [0, 0, s ? -.0025 : .0025], size: [.096, .21], rot: s ? PI : 0, mat: note('dnd' + s, .096, .21, s ? ['', '請　打　擾'] : ['', '請勿打擾'], { size: 44, bg: '#d9c58a', ink: s ? '#8c1f3a' : '#2b2620', top: .2 }) }); }, desc: '「請勿打擾」。翻過來，背面用口紅改寫成：「請打擾。」' });
-  { const n = z.at([34.8, 5.9, -13.4], -W); n.box({ c: [0, 0, .01], size: [.03, .03, .02], mat: 'brass' }); garment(z.at([34.72, 5.78, -13.4], -W), 0, 0, 0, { kind: 'dress', color: '#2c4a5c' }); }
+  { const n = z.at([34.8, 5.9, -13.4], -W); n.box({ c: [0, 0, .01], size: [.03, .03, .02], mat: 'brass' }); gown(z.at([34.79, 5.86, -13.4], -W)); }
 }
 
 export function build() {
@@ -105,7 +112,7 @@ export function build() {
   z.light({ at: [28.2, 5.3, -6.4], color: '#ff7350', intensity: 5, distance: 6.5, circuit: 'hotel.sign', flicker: .2 }); z.light({ at: [27.6, 5.6, -24.8], color: '#7d9db0', intensity: 2.2, distance: 5 }); z.light({ at: [32.1, 5.4, -7.9], color: '#ff8a62', intensity: 3, distance: 5, circuit: 'hotel.sign' });
   z.nav({ 'hotel2.land': [30.4, Y, -24.9], 'hotel2.n': [28.2, Y, -23.6], 'hotel2.mid': [28.2, Y, -18.4], 'hotel2.s': [28.2, Y, -13.2], 'hotel2.end': [28.2, Y, -8.7], '201.in': [30.2, Y, -13.2], '201.mid': [32.1, Y, -12.6], 'hotel2.w1': [32.4, Y, -23.75], 'hotel2.w2': [32.4, Y, -16.6], 'hotel2.up': [33.9, Y, -16.75], 'hotel2.fire': [30, Y, -26.1] }, [
     ['hotel2.stair', 'hotel2.w1'], ['hotel2.stair', 'hotel2.land'], ['hotel2.land', 'hotel2.w1'], ['hotel2.land', 'hotel2.n'], ['hotel2.land', 'hotel2.fire'], ['hotel2.n', 'hotel2.mid'], ['hotel2.mid', 'hotel2.hall'], ['hotel2.hall', 'hotel2.s'], ['hotel2.s', 'hotel2.end'], ['hotel2.s', '201.in', 'hotel.201'], ['201.in', '201.mid'], ['201.mid', '201.bed'], ['hotel2.w1', 'hotel2.w2'], ['hotel2.w2', 'hotel2.up'], ['hotel2.hall', '203.door', 'hotel.203']]);
-  G.nav.node('hfire.top', [30, Y, -27.75], 'linklane'); G.nav.node('hfire.head', [30.7, Y, -27.75], 'linklane'); G.nav.node('hfire.foot', [35.45, 0, -27.75], 'linklane'); G.nav.node('hfire.lane', [35.3, 0, -29], 'linklane');
+  G.nav.node('hfire.top', [30, Y, -27.75], 'linklane'); G.nav.node('hfire.head', [30.35, Y, -27.75], 'linklane'); G.nav.node('hfire.foot', [36.05, 0, -27.8], 'linklane'); G.nav.node('hfire.lane', [35.9, 0, -29], 'linklane');
   for (const [a, b, d] of [['hotel2.fire', 'hfire.top', 'hotel.fire'], ['hfire.top', 'hfire.head'], ['hfire.head', 'hfire.foot'], ['hfire.foot', 'hfire.lane'], ['hfire.lane', 'link.mid']]) G.nav.link(a, b, d);
   z.finish();
   rooms(z, [{ rect: [29.35, -15.35, 35, -7], y: [3.5, 7], doors: [d201], also: p => p.z > -7 || p.x > 35 }]);

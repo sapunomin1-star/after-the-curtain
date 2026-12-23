@@ -12,7 +12,7 @@ const CN = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'], 
 
 export const circuit = api => function (zone, { id = 'main', at, rot = 0, onChange } = {}) {
   const key = 'circuit:' + id, st = api.state(key), B = zone.at(at, rot), Z = .155, A = new Atlas(1024, 1024), slate = ['marbleplain', { color: '#474f52', rough: 2.4 }], cx = i => -.6 + i * .24, JY = [.735, .565], FY = .425, f = k => G.state.flag(k);
-  st.main ||= [1, 1]; st.sw ||= [1, 1, 1, 1, 1, 1]; st.jack ||= [1, 0, 0, 1, 0, 1];
+  st.main ||= [1, 1]; st.sw ||= [1, 1, 1, 1, 1, 1]; st.jack ||= [1, 0, 0, 1, 0, 1]; st.jack = st.jack.map(k => k < 0 ? 0 : k); // 存檔時插頭可能正拿在手上
   /* —— 盤體 —— */
   B.box({ c: [0, 1.17, Z - .016], size: [1.5, 1.66, .03], mat: slate, bevel: .004 }); for (const s of [-1, 1]) { B.box({ at: [s * .765, 0, 0], size: [.035, 2.06, .33], mat: IRON }); } B.box({ c: [0, 2.045, 0], size: [1.56, .035, .33], mat: IRON }); B.box({ c: [0, .17, Z - .02], size: [1.5, .34, .02], mat: enamel('#3b4744') }); B.box({ at: [0, 0, 0], size: [1.56, .04, .33], mat: IRON }); B.box({ c: [0, 1.03, -.15], size: [1.5, 2, .01], mat: IRON });
   for (let i = 0; i < 9; i++) B.box({ c: [0, .09 + i * .02, Z - .007], size: [1.2, .007, .01], rot: [.5, 0, 0], mat: enamel('#2c3634') }); for (const x of [-.72, .72]) for (const y of [.38, 1.96]) B.sphere({ c: [x, y, Z], r: .011, scale: [1, 1, .5], seg: 10, mat: 'brass' });

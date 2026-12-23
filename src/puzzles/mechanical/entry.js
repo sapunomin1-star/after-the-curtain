@@ -25,7 +25,7 @@ export const keypad = api => function (zone, { id = 'cctv', at, rot = 0, code = 
     api.solved(key); wait(.4, () => { openDoor(door); onSolve?.(); }); wait(1, () => { if (G.closeup.current?.o.id === key) G.closeup.close(); });
   }
   if (st.done) G.bus.once('worldready', () => target()?.unlock?.(true));
-  const open = () => { seq = ''; return bench(zone, B, { id: key, title: '按鍵鎖', hint: '依序按鍵，再轉動旋鈕　按錯就轉一下旋鈕歸零', cam: { at: [.012, -.03, .56], look: [0, -.045, 0], fov: 45 }, lamp: [.3, .3, .5], lampI: .5, parts: [...keys.map(n => ({ obj: n.obj, label: () => `「${n.d}」`, verb: '按下', use: () => press(n) })), { obj: knob.obj, label: '旋鈕', verb: '轉動', use: twist }] }); };
+  const open = () => { seq = ''; return bench(zone, B, { id: key, title: '按鍵鎖', hint: '依序按鍵，再轉動旋鈕　按錯就轉一下旋鈕歸零', cam: { at: [.012, -.03, .56], look: [0, -.045, 0], fov: 45 }, lamp: [.3, .3, .5], lampI: .5, parts: [...keys.map(n => ({ obj: n.obj, label: () => `「${n.d}」`, verb: '按下', use: () => press(n) })), { obj: knob.obj, label: '旋鈕', verb: '轉動', use: twist }], onKey: a => { if (a === 'use' || a === 'enter') { twist(); return true; } }, build: L => L.on(window, 'keydown', e => { const n = !e.repeat && !e.metaKey && !e.ctrlKey && G.ui.top() === L && keys.find(k => k.d === e.key); if (n) press(n); }) }); };
   G.interact.add({ id: key, at: B.world([0, 0, .035]).toArray(), size: [W + .03, H + .03, .07], rot: B.yaw(), zone: zone.id, range: 1.8, label: '按鍵鎖', verb: () => st.done ? '轉動' : '按', use: () => st.done ? twist() : open() });
   return { open, press: d => press(keys[ORDER.indexOf(String(d))]), twist, state: st, enter(s) { [...s].forEach(d => press(keys[ORDER.indexOf(d)])); twist(); } };
 };

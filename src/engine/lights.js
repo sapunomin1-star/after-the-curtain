@@ -20,11 +20,11 @@ export function makeLights(scene, q) {
   // 手電筒
   const torch = new THREE.SpotLight('#fff1d2', 0, 26, .46, .55, 1.6); torch.castShadow = true; torch.shadow.mapSize.set(q.torchShadow, q.torchShadow); torch.shadow.bias = -.0006; torch.shadow.normalBias = .02; torch.shadow.camera.near = .15; torch.shadow.radius = 2; scene.add(torch, torch.target);
   torch.map = cookie();
-  const v = new THREE.Vector3(); let acc = 1, sh = 0, time = 0;
+  const v = new THREE.Vector3(), w = new THREE.Vector3(); let acc = 1, sh = 0, time = 0;
   const A = { sky: new THREE.Color('#6f8790'), ground: new THREE.Color('#2a221a'), i: .35 };
 
   const api = {
-    emitters, pool, spots, hemi, torch, torchOn: false, torchFlicker: 0, torchAt: new THREE.Vector3(.16, -.17, 0), ambient: A,   // torchAt：手電筒相對鏡頭的位置
+    emitters, pool, spots, hemi, torch, torchOn: false, torchFlicker: 0, torchGain: 1, torchAt: new THREE.Vector3(.16, -.17, 0), ambient: A,   // torchAt：手電筒相對鏡頭的位置
     /** def: {pos:Vector3, color, intensity(cd), distance, kind:'point'|'spot', dir:Vector3, angle, penumbra, shadow, zone, circuit, flicker, on, mats:[會發亮的材質], priority} */
     add(def) {
       for (const k in def) if (def[k] === undefined) delete def[k];   // 未指定的選項要落回預設值（priority 為 undefined 會讓燈永遠排不進燈光池）
@@ -41,6 +41,8 @@ export function makeLights(scene, q) {
     circuits,
     /** 某點的亮度估計（NPC 視覺、相機曝光用） */
     levelAt(p) { let s = 0; for (const e of emitters) if (e.lit() && G.world.isVisible(e.zone)) { const d2 = e.pos.distanceToSquared(p); if (d2 < e.distance * e.distance) s += e.intensity * e.level / (1 + d2); } return s; },
+    /** 燈光池裡正亮著的燈，實際打在 p 點、朝 n 那一面上的照度（特寫收光圈用） */
+    illum(p, n) { let s = 0; for (const l of [...pool, ...spots, torch]) { if (l.intensity < .01) continue; v.copy(l.position).sub(p); const d = v.length() || .01, c = v.dot(n) / d; if (c <= 0 || (l.distance && d > l.distance)) continue; let k = 1; if (l.isSpotLight) { w.copy(l.position).sub(l.target.position).normalize(); k = THREE.MathUtils.smoothstep(v.dot(w) / d, Math.cos(l.angle), Math.cos(l.angle * (1 - l.penumbra))); } s += l.intensity * c * k / Math.max(.01, d ** l.decay) * (l.distance ? (1 - (d / l.distance) ** 4) ** 2 : 1); } return s; },
     setAmbient(sky, ground, i) { A.sky.set(sky); A.ground.set(ground); A.i = i * 2.4; },
     update(dt, cam) {
       time += dt; acc += dt;
@@ -60,7 +62,7 @@ export function makeLights(scene, q) {
       sh += dt; if (sh > .09) { sh = 0; for (const l of spots) if (l.castShadow && l.intensity > .01) l.shadow.needsUpdate = true; }
       // 手電筒：略慢於視線，有重量感
       const on = api.torchOn ? 1 : 0; let k = on; if (api.torchFlicker > 0) { api.torchFlicker -= dt; k *= Math.random() > .4 ? 1 : .15; }
-      torch.intensity = damp(torch.intensity, k * 130 * br, 22, dt); torch.shadow.autoUpdate = torch.intensity > 1;
+      torch.intensity = damp(torch.intensity, k * 130 * br * api.torchGain, 22, dt); torch.shadow.autoUpdate = torch.intensity > 1;
       cam.updateMatrixWorld(); v.copy(api.torchAt).applyMatrix4(cam.matrixWorld); torch.position.copy(v);
       cam.getWorldDirection(v); torch.userData.dir ??= v.clone(); torch.userData.dir.lerp(v, 1 - Math.exp(-14 * dt)).normalize();
       torch.target.position.copy(torch.position).addScaledVector(torch.userData.dir, 6); torch.target.updateMatrixWorld();
