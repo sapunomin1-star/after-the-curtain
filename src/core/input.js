@@ -15,7 +15,7 @@ export function makeInput(canvas) {
   const held = new Set();
   const api = {
     held, dx: 0, dy: 0, wheel: 0, buttons: [false, false, false],
-    locked: false, wantLock: false, dragLook: false, enabled: true, lastLock: 0,
+    locked: false, wantLock: false, dragLook: false, enabled: true, lastLock: 0, lostAt: -1e4,
     is(action) { return api.active() && held.has(action); },
     active() { return api.enabled && (api.locked || api.dragLook) && !G.ui?.blocking(); },
     take() { const r = [api.dx, api.dy]; api.dx = api.dy = 0; return r; },
@@ -38,7 +38,7 @@ export function makeInput(canvas) {
     const on = document.pointerLockElement === canvas;
     if (on && !api.wantLock) { document.exitPointerLock(); return; }   // 請求鎖定後介面又開了：晚到的鎖定要放掉，否則介面收不到滑鼠
     if (on) { api.locked = true; api.dragLook = false; api.lastLock = performance.now(); G.bus.emit('locked'); }
-    else { const was = api.locked; api.locked = false; held.clear(); api.buttons.fill(false); if (was && api.wantLock) { api.wantLock = false; G.bus.emit('lostlock'); } }
+    else { const was = api.locked; api.locked = false; held.clear(); api.buttons.fill(false); if (was && api.wantLock) { api.wantLock = false; api.lostAt = performance.now(); G.bus.emit('lostlock'); } }
   });
   document.addEventListener('pointerlockerror', () => api.fallback());
   const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || e.target?.isContentEditable;
@@ -47,9 +47,10 @@ export function makeInput(canvas) {
     if (!action) return;
     if (typing(e)) { if (action === 'pause' && e.code === 'Escape') G.bus.emit('uikey', { action, e }); return; }
     if (e.metaKey || (e.altKey && e.code !== 'AltLeft')) return;
+    if (e.code === 'Escape' && performance.now() - api.lostAt < 250) return;     // 有些瀏覽器解除鎖定後仍會送出這次 Esc，別讓剛打開的暫停選單又關上
     if (G.state?.playing || G.ui?.blocking()) {
-      // 蹲下（Ctrl）時同時按 W/S/D 等會觸發瀏覽器快捷鍵，能攔的都攔下
-      if (!(G.ui?.blocking() && ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) || e.code === 'Tab') e.preventDefault();
+      // 蹲下（Ctrl）時同時按 W/S/D 等會觸發瀏覽器快捷鍵，能攔的都攔下。選單裡的 Tab 留給瀏覽器移動焦點，介面自己處理時才攔（uikey）
+      if (!(G.ui?.blocking() && ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) || (e.code === 'Tab' && (e.repeat || !G.ui.top()))) e.preventDefault();
     }
     if (e.repeat) return;
     if (G.ui?.blocking()) { G.bus.emit('uikey', { action, e }); return; }

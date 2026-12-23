@@ -32,7 +32,7 @@ export function makeTools() {
   };
   T.film = makeFilm(T); const shots = T.shots = makeShots(T);
   const has = id => id === 'torch' || G.story.hasTool(id), owned = () => ORDER.filter(has);
-  const free = () => G.state.playing && !G.ui.blocking() && !G.interact.carrying && !G.view && !G.closeup?.active && !G.inspect?.active;
+  const free = () => G.state.playing && !G.ui.blocking() && !G.interact.sealed && !G.interact.carrying && !G.view && !G.closeup?.active && !G.inspect?.active;
   const usable = () => free() && G.input.active() && !G.player.tween && G.frame - carried > 2;
   const model = id => models[id] ||= buildModel(id, rig);
 

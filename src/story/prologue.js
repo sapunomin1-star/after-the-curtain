@@ -3,13 +3,15 @@ import * as THREE from 'three';
 import { G, clamp, smooth } from '../core/g.js';
 import { actor, hideCast, lamp, audience } from './cine.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), wait = s => new Promise(r => setTimeout(r, s * 1000));
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export function makePrologue() {
   let skip = null, cast = [], tickers = new Set();
+  /* 等待跟著主迴圈走：打開暫停選單、切到別的分頁時，序幕停在原地 */
+  const wait = s => new Promise(r => { let t = 0; const f = dt => { if ((t += dt) >= s) { tickers.delete(f); r(); } }; tickers.add(f); });
   const api = {
     active: false,
-    update(dt) { if (!api.active) return; for (const t of tickers) t(dt); for (const a of cast) a?.tick(dt); },
+    update(dt) { if (!api.active || G.ui.stack.length) return; for (const t of tickers) t(dt); for (const a of cast) a?.tick(dt); },
     skip() { skip?.(); },
     async play() {
       api.active = true; const S = G.state.S, release = G.clock.pause(), lamps = []; let skipped = false, stop; const stopped = new Promise(r => { stop = r; }); skip = () => { if (skipped) return; skipped = true; stop(); };
@@ -35,7 +37,7 @@ export function makePrologue() {
       await G.ui.fade(1, skipped ? .4 : 0); hideCast(false); G.interact.sealed = false; G.input.enabled = true; G.player.control = true; G.player.stand(); G.player.tween = null; G.player.teleport(-1.4, 0, -9.4, 0); G.world.enter(G.world.zone('lobby') || G.world.current, true); G.weather.snap(); G.lights.snap(G.camera); G.audio.scene?.('lobby'); G.story.addEvidence('letter', { silent: true, how: '門僮轉交' });
       await new Promise(done => { G.ui.fade(0, 1); G.audio.sfx?.('paper'); const L = G.ui.letter(() => done()); if (!L) done(); });
       release(); G.ui.root.classList.remove('prologue'); G.ui.card('售票大廳', '22:14　銀星大戲院'); G.story.quest('main', 0); api.active = false; skip = null; G.ui.relock();
-      setTimeout(() => G.ui.tip('move', '<b>W A S D</b> 移動，<b>滑鼠</b>環顧。<b>E</b> 互動，<b>F</b> 手電筒。沒有標記會告訴妳該去哪裡。'), 1200); setTimeout(() => G.ui.tip('bag', '<b>Tab</b> 隨身證物，<b>M</b> 地圖，<b>J</b> 筆記，<b>Q</b> 推理板。<b>Ctrl</b> 或 <b>X</b> 蹲下。'), 12000);
+      setTimeout(() => G.ui.tip('move', '<b>W A S D</b> 移動，<b>滑鼠</b>環顧。<b>E</b> 互動，<b>F</b> 手電筒。沒有標記會告訴妳該去哪裡。'), 1200); setTimeout(() => G.ui.tip('bag', '<b>Tab</b> 隨身證物，<b>M</b> 地圖，<b>J</b> 筆記，<b>Q</b> 推理板。<b>X</b> 或 <b>Ctrl</b> 蹲下。'), 12000);
     },
   };
   /* 白蠟封口的信封，飛到手邊 */

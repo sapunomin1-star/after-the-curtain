@@ -35,12 +35,14 @@
 <body>
 <canvas id="view" tabindex="-1" aria-label="遊戲畫面"></canvas>
 <div id="ui"></div>
-<div id="boot"><div><div class="what">雨幕之後</div><div class="bar"><i></i></div><small>建議使用鍵盤滑鼠與耳機</small></div></div>
+<div id="boot"><div><div class="what">雨幕之後</div><div class="bar"><i></i></div><small>建議使用鍵盤滑鼠與耳機</small><noscript><small>這個遊戲需要開啟瀏覽器的 JavaScript 功能。</small></noscript></div></div>
 <script type="application/json" id="sealed">{"to":"最喜歡推理的妳","message":"我想過很多次，跟妳一起看推理劇，最精彩的是哪一幕。\n\n後來發現，是妳突然坐直，說「等一下，我知道了」的那一刻。\n\n下次，也把旁邊那個位子留給我，好嗎？","from":"妳的頭號搭檔","id":"silverstarpublic"}</script>
 <script>
 /* 觸控裝置沒有鍵盤滑鼠，先說明再讓玩家決定 */
 if(matchMedia('(hover:none) and (pointer:coarse)').matches&&!/[?&](dev|touch)/.test(location.search)){
  document.querySelector('#boot').innerHTML='<div style="text-align:center;padding:2em;letter-spacing:.06em;line-height:2">3D 版需要鍵盤與滑鼠。<br><br><a class="btn primary" style="text-decoration:none" href="classic.html">玩經典版（支援觸控）</a><small><a href="?touch">仍要開啟 3D 版</a></small></div>';
+}else if(location.protocol==='file:'){
+ document.querySelector('#boot').innerHTML='<div style="text-align:center;padding:2em;letter-spacing:.06em;line-height:2">瀏覽器不允許直接從檔案開啟 3D 版，請先啟動網站伺服器（做法見 README.md）。<br><br><a class="btn primary" style="text-decoration:none" href="classic.html">玩經典版（可直接開啟）</a></div>';
 }else document.write('<script src="src/legacy/noir-audio.js"><\/script>'+['dial','mech','lab','rubbing','trunk','projection','poster','linecheck'].map(function(n){return '<script defer src="src/legacy/'+n+'.js"><\/script>'}).join('')+'<script type="module" src="src/main.js"><\/script>');
 </script>
 </body>

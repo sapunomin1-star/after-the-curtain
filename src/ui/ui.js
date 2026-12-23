@@ -1,8 +1,8 @@
 // 介面：準星與提示、字幕、圖層堆疊、文件閱讀、確認、標題、暫停、設定、存檔、舊版桌面機關的容器。
-import { G, esc } from '../core/g.js';
+import { G, esc, clamp } from '../core/g.js';
 import { ic } from './icons.js';
 import { EVIDENCE, STARS, ITEMS, fmt, LETTER, ENDINGS } from '../story/data.js';
-import { defaultPrefs } from '../core/state.js';
+import { defaultPrefs, valid } from '../core/state.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export { ic, esc, $, $$ };
@@ -15,8 +15,8 @@ export function makeUI(root) {
   <div id="hud" aria-hidden="true"><div id="cross"><i></i></div><div id="prompt"><b></b><span></span></div><div id="toolbox"></div><div id="toasts"></div><div id="tips"></div><div id="saved">${ic('save', 15)}</div></div>
   <div id="caption" aria-live="polite"></div><div id="layers"></div><div id="resume">點一下畫面，繼續調查</div>`;
   const hud = $('#hud', root), cross = $('#cross', root), prompt = $('#prompt', root), toasts = $('#toasts', root), caption = $('#caption', root), layers = $('#layers', root), tips = $('#tips', root), fade = $('#fade', root), bars = $('#bars', root), toolbox = $('#toolbox', root), saved = $('#saved', root), resume = $('#resume', root);
-  const stack = []; let capTimer = 0, tipTimer = 0;
-  const sfx = (n, o) => G.audio?.sfx?.(n, o);
+  const stack = [], tipQ = []; let capTimer = 0, tipOn = false, thaw = null;
+  const sfx = (n, o) => G.audio?.sfx?.(n, o), quality0 = G.state.prefs.quality;     // 這次載入時的畫質設定
 
   const api = {
     root, stack, hud, $, $$, ic, esc, el, btn, cinematic: false,
@@ -34,15 +34,15 @@ export function makeUI(root) {
       box.innerHTML = o.bare ? (o.html || '') : `<div class="folio ${o.wide ? 'wide' : ''}"><header class="folio-head"><h2>${o.title || ''}</h2><div class="head-tools">${o.tools || ''}${o.esc === false ? '' : `<button type="button" class="ib" data-act="close" aria-label="關閉">${ic('close', 20)}</button>`}</div></header><div class="folio-body">${o.html || ''}</div></div>`;
       L.el = box; L.body = o.bare ? box : $('.folio-body', box); L.finish = [];
       L.on = (t, ev, fn, opt) => { t.addEventListener(ev, fn, opt); L.finish.push(() => t.removeEventListener(ev, fn, opt)); };
-      const release = L.pause ? G.clock?.pause() : null;
-      L.close = silent => { const i = stack.indexOf(L); if (i < 0) return; stack.splice(i, 1); for (const f of L.finish) { try { f(); } catch (e) { console.error(e); } } release?.(); box.remove(); stack.at(-1)?.el.removeAttribute('inert'); if (!silent && L.sound !== false) sfx('uiclose'); L.onClose?.(); if (!stack.length && !api.cinematic && G.state.playing) api.relock(); };
+      const release = L.pause ? G.clock?.pause() : null, from = document.activeElement; showResume(false);
+      L.close = silent => { const i = stack.indexOf(L); if (i < 0) return; stack.splice(i, 1); for (const f of L.finish) { try { f(); } catch (e) { console.error(e); } } release?.(); box.remove(); const under = stack.at(-1)?.el; under?.removeAttribute('inert'); if (under?.contains(from)) from.focus({ preventScroll: true }); if (!silent && L.sound !== false) sfx('uiclose'); L.onClose?.(); if (!stack.length && !api.cinematic && G.state.playing) api.relock(); };
       box.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act; if (a === 'close') { L.close(); return; } if (L.actions?.[a]) { sfx('tick'); L.actions[a](b, e); } });
       stack.at(-1)?.el.setAttribute('inert', ''); stack.push(L); layers.append(box); G.input?.unlock(); api.setPrompt(null);
       try { L.build?.(L.body, L); } catch (e) { console.error(e); }
       box.focus({ preventScroll: true }); return L;
     },
     closeAll() { while (stack.length) stack.at(-1).close(true); },
-    relock() { if (!G.state.playing) return; G.input.lock(); setTimeout(() => { if (!G.input.locked && !G.input.dragLook && !api.blocking() && G.state.playing && !G.dev) resume.classList.add('show'); }, 400); },
+    relock() { if (!G.state.playing) return; G.input.lock(); setTimeout(() => { if (!G.input.locked && !G.input.dragLook && !api.blocking() && G.state.playing && !G.dev) showResume(true); }, 400); },
 
     /* ───── HUD ───── */
     setPrompt(t) {
@@ -53,10 +53,10 @@ export function makeUI(root) {
     toast(text, kind = '') { const t = el('div', 'toast ' + kind, `${kind ? ic({ item: 'key', tool: 'torch', save: 'save', warn: 'lock', time: 'clock' }[kind] || 'star', 17) : ''}<span>${esc(text)}</span>`); toasts.append(t); while (toasts.children.length > 4) toasts.firstChild.remove(); setTimeout(() => t.classList.add('out'), 3400); setTimeout(() => t.remove(), 4000); },
     /** 主角的獨白字幕 */
     caption(text, secs, who) { if (!text) { caption.classList.remove('show'); return; } caption.innerHTML = (who ? `<b>${esc(who)}</b>` : '') + `<span>${esc(text)}</span>`; caption.classList.add('show'); clearTimeout(capTimer); capTimer = setTimeout(() => caption.classList.remove('show'), (secs || 1.6 + text.length * .13) * 1000); },
-    /** 只顯示一次的操作教學 */
-    tip(id, text) { if (!G.state.prefs.hints || G.state.S.flags['tip:' + id]) return; G.state.S.flags['tip:' + id] = 1; tips.innerHTML = `<div>${ic('hint', 18)}<span>${text}</span></div>`; tips.classList.add('show'); clearTimeout(tipTimer); tipTimer = setTimeout(() => tips.classList.remove('show'), 7000); },
+    /** 只顯示一次的操作教學。前一則還在，或正在看文件與選單時，排隊等候 */
+    tip(id, text) { if (!G.state.prefs.hints || G.state.S.flags['tip:' + id]) return; G.state.S.flags['tip:' + id] = 1; tipQ.push(text); nextTip(); },
     evidence(id) { const d = EVIDENCE[id], t = el('div', 'toast ev', `<small>證物　${esc(d.kind)}</small><b>${esc(d.name)}</b><em>Tab 查看</em>`); toasts.append(t); setTimeout(() => t.classList.add('out'), 4600); setTimeout(() => t.remove(), 5200); },
-    star(id) { const d = STARS[id]; api.layer({ id: 'star', cls: 'starcard', bare: true, html: `<article class="star-paper"><div class="s">${ic('star', 40)}</div><small>星票　${G.story.starCount()} / 5</small><h3>${esc(d.title)}</h3><p>${esc(d.found)}</p><blockquote>${esc(d.text)}</blockquote>${btn('close', '收好', 'check', 'primary')}</article>` }); },
+    star(id) { const d = STARS[id]; api.layer({ id: 'star', cls: 'starcard', bare: true, html: `<article class="star-paper"><div class="s">${ic('star', 40)}</div><small>星票　${G.story.starCount()} / 5</small><h3>${esc(d.title)}</h3><p>${esc(d.found)}</p><blockquote>${esc(d.text)}</blockquote>${btn('close', '收好', 'check', 'primary')}</article>`, onKey: a => { if (a === 'use' || a === 'enter') { api.find('star').close(); return true; } } }); },
     tools(html, hold) { toolbox.innerHTML = html || ''; toolbox.classList.toggle('show', !!html); clearTimeout(api._tt); if (html && !hold) api._tt = setTimeout(() => toolbox.classList.remove('show'), 2600); },
 
     /* ───── 過場 ───── */
@@ -68,7 +68,7 @@ export function makeUI(root) {
     hideHud(on) { hud.classList.toggle('hide', on); },
 
     /* ───── 通用視窗 ───── */
-    confirm({ title, text, ok = '確定', cancel = '取消', danger }) { return new Promise(res => { let v = false; api.layer({ id: 'confirm', cls: 'confirm', title, html: `<p>${text}</p><div class="row">${cancel ? btn('no', cancel, '', 'quiet') : ''}${btn('yes', ok, '', danger ? 'danger' : 'primary')}</div>`, actions: { yes() { v = true; api.find('confirm').close(); }, no() { api.find('confirm').close(); } }, onClose: () => res(v), onKey: (a, e) => { if (e.code === 'Enter') { v = true; api.find('confirm').close(); return true; } } }); }); },
+    confirm({ title, text, ok = '確定', cancel = '取消', danger }) { return new Promise(res => { let v = false; api.layer({ id: 'confirm', cls: 'confirm', title, html: `<p>${text}</p><div class="row">${cancel ? btn('no', cancel, '', 'quiet') : ''}${btn('yes', ok, '', danger ? 'danger' : 'primary')}</div>`, actions: { yes() { v = true; api.find('confirm').close(); }, no() { api.find('confirm').close(); } }, onClose: () => res(v), onKey: (a, e) => { if (e.code === 'Enter' && !document.activeElement?.closest('button')) { v = true; api.find('confirm').close(); return true; } } }); }); },
     choose({ title, text, options }) { return new Promise(res => { let v = null; const L = api.layer({ id: 'choose', cls: 'confirm choose', title, html: `${text ? `<p>${text}</p>` : ''}<div class="choices">${options.map((o, i) => `<button type="button" class="choice" data-act="c${i}" ${o.disabled ? 'disabled' : ''}><b>${o.label}</b>${o.note ? `<small>${o.note}</small>` : ''}</button>`).join('')}</div>`, actions: Object.fromEntries(options.map((o, i) => ['c' + i, () => { v = o.value ?? i; L.close(); }])), onClose: () => res(v) }); }); },
     /** 紙本閱讀。pages: html 字串陣列；style: paper|book|news|card|slip|type */
     document({ title = '', pages = [], style = 'paper', onClose, actions }) {
@@ -96,16 +96,16 @@ export function makeUI(root) {
       return L;
     },
     pause() {
-      if (api.find('pause')) return; sfx('uiopen');
-      const L = api.layer({ id: 'pause', cls: 'pausemenu', title: '暫停', tools: `<span class="p-time">${ic('clock', 16)} ${fmt(G.state.S.time)}</span>`, html: `<div class="p-list">${btn('close', '繼續調查', 'arrow', 'primary')}${btn('save', '存檔', 'save')}${btn('load', '讀取', 'load')}${btn('settings', '設定', 'settings')}${btn('keys', '操作說明', 'help')}${G.state.S.flags.ended ? btn('report', '結案報告', 'file') : btn('hint', '要一點方向', 'hint')}${btn('quit', '回到標題', 'back', 'quiet')}</div><p class="sub p-where">${esc(G.world.current?.group || '')}　${esc(G.world.current?.name || '')}　·　證物 ${G.story.count()}　·　星票 ${G.story.starCount()} / 5</p>`,
-        onKey: a => { if (a === 'pause') { L.close(); return true; } }, actions: { save: () => api.saves('save'), load: () => api.saves('load'), settings: () => api.settings(), keys: () => api.manual(), hint: () => api.hint(), report: () => G.finale.report(), quit: async () => { if (await api.confirm({ title: '回到標題', text: '目前進度會先自動存檔。', ok: '回到標題' })) { G.state.save('auto'); api.onQuit(); } } } });
+      if (api.find('pause')) return; sfx('uiopen'); const pro = !!G.prologue?.active;
+      const L = api.layer({ id: 'pause', cls: 'pausemenu', title: '暫停', tools: pro ? '' : `<span class="p-time">${ic('clock', 16)} ${fmt(G.state.S.time)}</span>`, html: `<div class="p-list">${btn('close', pro ? '繼續看序幕' : '繼續調查', 'arrow', 'primary')}${pro ? btn('skip', '略過序幕', 'check') : btn('save', '存檔', 'save')}${btn('load', '讀取', 'load')}${btn('settings', '設定', 'settings')}${btn('keys', '操作說明', 'help')}${pro ? '' : G.state.S.flags.ended ? btn('report', '結案報告', 'file') : btn('hint', '要一點方向', 'hint')}${btn('quit', '回到標題', 'back', 'quiet')}</div>${pro ? '' : `<p class="sub p-where">${esc(G.world.current?.group || '')}　${esc(G.world.current?.name || '')}　·　證物 ${G.story.count()}　·　星票 ${G.story.starCount()} / 5</p>`}`,
+        onKey: a => { if (a === 'pause') { L.close(); return true; } }, actions: { skip: () => { L.close(); G.prologue.skip(); }, save: () => api.saves('save'), load: () => api.saves('load'), settings: () => api.settings(), keys: () => api.manual(), hint: () => api.hint(), report: () => G.finale.report(), quit: async () => { if (await api.confirm({ title: '回到標題', text: '目前進度會先自動存檔。', ok: '回到標題' })) { G.state.save('auto'); api.onQuit(); } } } });
     },
     hint() { const [a, b] = G.story.hint(); const L = api.layer({ id: 'hint', cls: 'confirm hints', title: '要一點方向', html: `<p class="h1">${esc(a)}</p><p class="h2" hidden>${esc(b)}</p><div class="row">${btn('more', '再具體一點', 'hint')}${btn('close', '我自己想', '', 'primary')}</div>`, actions: { more: t => { $('.h2', L.el).hidden = false; t.remove(); G.state.S.stats.hints = (G.state.S.stats.hints || 0) + 1; G.state.touch(); } } }); },
     saves(mode) {
-      const slots = G.state.slots(), L = api.layer({ id: 'saves', cls: 'saves', title: mode === 'save' ? '存檔' : '讀取', html: `<div class="slots">${slots.map(s => mode === 'save' && s.id === 'auto' ? '' : `<div class="slot"><button type="button" class="slot-main" data-act="s${s.id}" ${mode === 'load' && !s.data ? 'disabled' : ''}><small>${s.id === 'auto' ? '自動存檔' : '存檔 ' + s.id}</small><b>${s.data ? savedLine(s.data) : '空白'}</b>${s.data ? `<em>${new Date(s.data.saved).toLocaleString('zh-TW', { hour12: false })}</em>` : ''}</button></div>`).join('')}</div><div class="row">${btn('export', '匯出檔案', 'save', 'quiet')}${btn('import', '匯入檔案', 'load', 'quiet')}</div><p class="sub">進度存在這個瀏覽器裡。換裝置前可以先匯出。</p>`,
-        actions: { ...Object.fromEntries(slots.map(s => ['s' + s.id, async () => { if (mode === 'save') { if (s.data && !await api.confirm({ title: '覆蓋存檔', text: `存檔 ${s.id} 已有進度，要覆蓋嗎？` })) return; const ok = G.state.save(s.id); api.toast(ok ? '已存檔' : '瀏覽器空間不足，無法存檔。可以先匯出檔案。', ok ? 'save' : 'warn'); L.close(); } else { L.close(true); api.onLoad(s.id); } }])),
+      const slots = G.state.slots(), L = api.layer({ id: 'saves', cls: 'saves', title: mode === 'save' ? '存檔' : '讀取', html: `<div class="slots">${slots.map(s => mode === 'save' && s.id === 'auto' ? '' : `<div class="slot"><button type="button" class="slot-main" data-act="s${s.id}" ${mode === 'load' && !s.data ? 'disabled' : ''}><small>${s.id === 'auto' ? '自動存檔' : '存檔 ' + s.id}</small><b>${s.data ? savedLine(s.data) : s.bad ? '存檔損毀，無法讀取' : '空白'}</b>${s.data ? `<em>${new Date(s.data.saved).toLocaleString('zh-TW', { hour12: false })}</em>` : ''}</button></div>`).join('')}</div><div class="row">${btn('export', '匯出檔案', 'save', 'quiet')}${btn('import', '匯入檔案', 'load', 'quiet')}</div><p class="sub">進度存在這個瀏覽器裡。換裝置前可以先匯出。</p>`,
+        actions: { ...Object.fromEntries(slots.map(s => ['s' + s.id, async () => { if (mode === 'save') { if (s.data && !await api.confirm({ title: '覆蓋存檔', text: `存檔 ${s.id} 已有進度，要覆蓋嗎？` })) return; const ok = G.state.save(s.id); api.toast(ok ? '已存檔' : '瀏覽器空間不足，無法存檔。可以先匯出檔案。', ok ? 'save' : 'warn'); L.close(); } else { if (G.state.playing && !await api.confirm({ title: '讀取存檔', text: '從那個時候重新開始。現在的進度如果還沒存檔，會找不回來。', ok: '讀取' })) return; L.close(true); api.onLoad(s.id); } }])),
           export: () => { const d = G.state.playing ? G.state.exportText() : JSON.stringify(G.state.peek('auto') || {}); if (d.length < 20) { api.toast('還沒有進度可以匯出。', 'warn'); return; } const u = URL.createObjectURL(new Blob([d], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = '雨幕之後-調查進度.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 3e4); },
-          import: () => { const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json'; f.onchange = async () => { try { const d = JSON.parse(await f.files[0].text()); if (!G.state.adopt(d)) throw 0; L.close(true); api.onAdopt(); } catch { api.toast('這個檔案不是有效的進度。', 'warn'); } }; f.click(); } } });
+          import: () => { const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json'; f.onchange = async () => { if (!f.files[0]) return; try { const d = JSON.parse(await f.files[0].text()); if (!valid(d)) throw 0; if (G.state.playing && !await api.confirm({ title: '匯入進度', text: '改從檔案裡的進度繼續。現在的進度如果還沒存檔，會找不回來。', ok: '匯入' })) return; G.state.adopt(d); api.onAdopt(); } catch { api.toast('這個檔案不是有效的進度。', 'warn'); } }; f.click(); } } });
     },
     settings() {
       const p = G.state.prefs, d = defaultPrefs();
@@ -113,34 +113,50 @@ export function makeUI(root) {
       const sw = (k, name, note) => `<label class="opt sw"><span>${name}${note ? `<small>${note}</small>` : ''}</span><input type="checkbox" data-k="${k}" ${p[k] ? 'checked' : ''}><i></i></label>`;
       const sel = (k, name, opts, note) => `<label class="opt"><span>${name}${note ? `<small>${note}</small>` : ''}</span><select data-k="${k}">${opts.map(([v, t]) => `<option value="${v}" ${String(p[k]) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
       const pc = v => Math.round(v * 100) + '%', shows = { sensitivity: v => (+v).toFixed(2), fov: v => v + '°', bob: pc, smoothing: pc, music: pc, effects: pc, brightness: pc };
-      const L = api.layer({ id: 'settings', cls: 'settings', title: '設定', html: `<div class="opts"><h4>視角與操作</h4>${range('sensitivity', '滑鼠靈敏度', .2, 3, .05, shows.sensitivity)}${range('fov', '視野角度', 60, 100, 1, shows.fov)}${range('bob', '鏡頭晃動', 0, 1, .05, shows.bob)}${range('smoothing', '鏡頭平滑', 0, 1, .05, shows.smoothing)}${sw('invertY', '上下反轉')}${sw('crouchToggle', '蹲下採切換', '關閉後需按住 Ctrl 或 X')}
+      const L = api.layer({ id: 'settings', cls: 'settings', title: '設定', html: `<div class="opts"><h4>視角與操作</h4>${range('sensitivity', '滑鼠靈敏度', .2, 3, .05, shows.sensitivity)}${range('fov', '視野角度', 60, 100, 1, shows.fov)}${range('bob', '鏡頭晃動', 0, 1, .05, shows.bob)}${range('smoothing', '鏡頭平滑', 0, 1, .05, shows.smoothing)}${sw('invertY', '上下反轉')}${sw('crouchToggle', '蹲下採切換', '關閉後需按住 X 或 Ctrl')}
       <h4>聲音</h4>${range('music', '配樂', 0, 1, .05, shows.music)}${range('effects', '環境與音效', 0, 1, .05, shows.effects)}${sw('mute', '靜音')}
-      <h4>畫面</h4>${sel('quality', '畫質', [['auto', '自動'], ['high', '高'], ['medium', '中'], ['low', '低']], '變更後重新載入生效')}${range('brightness', '亮度', .6, 1.8, .05, shows.brightness)}${sw('large', '放大介面文字')}${sw('reduced', '減少動態效果')}
+      <h4>畫面</h4>${sel('quality', '畫質', [['auto', '自動'], ['high', '高'], ['medium', '中'], ['low', '低']], '重新載入後生效')}<div class="row opt-re" ${p.quality === quality0 ? 'hidden' : ''}>${btn('reload', '重新載入並套用畫質', 'undo')}</div>${range('brightness', '亮度', .6, 1.8, .05, shows.brightness)}${sw('large', '放大介面文字')}${sw('reduced', '減少動態效果')}
       <h4>調查</h4>${sel('timeScale', '時間流速', [['4', '標準（4 倍）'], ['2', '從容（2 倍）'], ['1', '與現實同步'], ['0', '停在這一刻']], '天亮時，早班渡輪會離港')}${sw('subtitles', '顯示環境字幕')}${sw('hints', '顯示操作教學')}</div><div class="row">${btn('reset', '恢復預設', 'undo', 'quiet')}</div>`,
-        onClose: () => G.state.savePrefs(), actions: { reset: () => { Object.assign(p, d); apply(); L.close(true); api.settings(); } }, build(b, l) { l.on(b, 'input', e => { const t = e.target, k = t.dataset.k; if (!k) return; const q = p.quality; p[k] = t.type === 'checkbox' ? t.checked : t.type === 'range' || k === 'timeScale' ? +t.value : t.value; if (shows[k]) t.nextElementSibling.textContent = shows[k](p[k]); apply(); if (k === 'quality' && q !== p.quality) { G.state.savePrefs(); api.toast('畫質會在重新載入後套用。', ''); } }); } });
+        onClose: () => G.state.savePrefs(), actions: { reset: () => { Object.assign(p, d); apply(); L.close(true); api.settings(); }, reload: () => { G.state.savePrefs(); if (G.state.playing) G.state.save('auto'); G.reboot(G.state.playing ? 'load:auto' : 'title'); } }, build(b, l) { l.on(b, 'change', () => G.state.savePrefs()); l.on(b, 'input', e => { const t = e.target, k = t.dataset.k; if (!k) return; p[k] = t.type === 'checkbox' ? t.checked : t.type === 'range' || k === 'timeScale' ? +t.value : t.value; if (shows[k]) t.nextElementSibling.textContent = shows[k](p[k]); apply(); if (k === 'quality') $('.opt-re', b).hidden = p.quality === quality0; }); } });
       const apply = () => { document.documentElement.classList.toggle('large', p.large); document.documentElement.classList.toggle('reduced', p.reduced); G.audio?.volumes?.(); G.bus.emit('prefs', p); };
     },
     applyPrefs() { const p = G.state.prefs; document.documentElement.classList.toggle('large', p.large); document.documentElement.classList.toggle('reduced', p.reduced); },
     manual() {
       const k = (a, b) => `<div><kbd>${a}</kbd><span>${b}</span></div>`;
-      api.layer({ id: 'manual', cls: 'manual', title: '操作說明', html: `<div class="keymap"><section><h4>移動</h4>${k('W A S D', '移動')}${k('滑鼠', '環顧四周')}${k('Shift', '奔跑')}${k('Ctrl／X', '蹲下')}${k('空白鍵', '跳、翻越、爬上')}</section><section><h4>互動</h4>${k('E', '開門、拿取、交談')}${k('左鍵', '操作；按住可推拉抽屜與門')}${k('右鍵', '仔細觀察、拉近視線')}${k('滾輪', '拉近拉遠、切換工具')}${k('R', '旋轉手上的物品')}</section><section><h4>工具</h4>${k('F', '手電筒')}${k('C', '相機')}${k('1 – 7', '調查工具')}${k('G', '收起工具')}</section><section><h4>調查</h4>${k('Tab', '隨身證物')}${k('J', '筆記')}${k('M', '地圖')}${k('Q', '推理板')}${k('K', '現場重建')}${k('Esc', '暫停')}</section></div><p class="sub">沒有任何標記會告訴妳該去哪裡。看不懂的時候，蹲下來、把燈關掉、換一個角度再看一次。妳隨時可以在暫停選單要一點方向。</p>` });
+      api.layer({ id: 'manual', cls: 'manual', title: '操作說明', html: `<div class="keymap"><section><h4>移動</h4>${k('W A S D', '移動')}${k('滑鼠', '環顧四周')}${k('Shift', '奔跑')}${k('X／Ctrl', '蹲下')}${k('空白鍵', '跳、翻越、爬上')}</section><section><h4>互動</h4>${k('E', '開門、拿取、交談')}${k('左鍵', '操作；按住可推拉抽屜與門')}${k('右鍵', '仔細觀察、拉近視線')}${k('滾輪', '拉近拉遠、切換工具')}${k('R', '旋轉手上的物品')}</section><section><h4>工具</h4>${k('F', '手電筒')}${k('C', '相機')}${k('1 – 7', '調查工具')}${k('G', '收起工具')}</section><section><h4>調查</h4>${k('Tab', '隨身證物')}${k('J', '筆記')}${k('M', '地圖')}${k('Q', '推理板')}${k('K', '現場重建')}${k('Esc', '暫停')}</section></div><p class="sub">沒有任何標記會告訴妳該去哪裡。看不懂的時候，蹲下來、把燈關掉、換一個角度再看一次。妳隨時可以在暫停選單要一點方向。</p>` });
     },
     /** 委託信（沿用原版文字） */
     letter(onClose) { return api.document({ style: 'letter', pages: [`<div class="between"><small>銀星大戲院</small><time>${LETTER.date}</time></div><h3>${LETTER.to}</h3><p class="big">${LETTER.body.join('<br>')}</p><p>${LETTER.ps}</p><footer>${LETTER.sign}</footer>`], onClose }); },
     onContinue() { }, onNew() { }, onLoad() { }, onAdopt() { }, onQuit() { }, onArchive() { },
   };
   function savedLine(s) { return `${fmt(s.time)}　·　${Object.keys(s.ev).length} 件證物`; }
+  /** 滑鼠還沒鎖定：蓋上提示，遊戲時間也停著等 */
+  function showResume(on) { resume.classList.toggle('show', on); if (on) thaw ||= G.clock.pause(); else { thaw?.(); thaw = null; } }
+  function nextTip() {
+    if (tipOn || !tipQ.length) return; tipOn = true; if (stack.length || api.cinematic) { setTimeout(() => { tipOn = false; nextTip(); }, 400); return; }
+    const t = tipQ.shift(); tips.innerHTML = `<div>${ic('hint', 18)}<span>${t}</span></div>`; tips.classList.add('show'); setTimeout(() => { tips.classList.remove('show'); setTimeout(() => { tipOn = false; nextTip(); }, 700); }, clamp(3600 + t.replace(/<[^>]+>/g, '').length * 130, 5500, 11000));
+  }
+  /* 選單的鍵盤操作：方向鍵（或 WASD）移動焦點，E 等同按下；Tab、Enter、空白鍵用瀏覽器原本的行為 */
+  const MENUS = new Set(['title', 'pause', 'saves', 'settings', 'manual', 'confirm', 'choose', 'hint', 'star']);
+  function menuKey(L, a) {
+    if (!MENUS.has(L.id)) return false; const f = document.activeElement, d = { forward: -1, left: -1, back: 1, right: 1 }[a];
+    if (a === 'use') { if (!f?.matches('button,a') || !L.el.contains(f)) return false; f.click(); return true; }
+    if (!d) return false; const all = $$('.btn:not(:disabled),.start,.slot-main:not(:disabled),.choice:not(:disabled),input,select', L.el).filter(x => x.getClientRects().length); if (!all.length) return false;
+    const i = all.indexOf(f), n = all[i < 0 ? (d > 0 ? 0 : all.length - 1) : (i + d + all.length) % all.length]; n.focus(); n.scrollIntoView({ block: 'nearest' }); return true;
+  }
 
   G.bus.on('focus', t => api.setPrompt(t));
   G.bus.on('use', () => setTimeout(() => { if (!api.blocking()) api.setPrompt(G.interact.focus); }, 60));
   G.bus.on('openable', () => setTimeout(() => { if (!api.blocking()) api.setPrompt(G.interact.focus); }, 60));
-  G.bus.on('saved', ({ slot, ok }) => { if (slot === 'auto') { saved.classList.add('show'); setTimeout(() => saved.classList.remove('show'), 1400); } if (!ok) api.toast('瀏覽器空間不足，自動存檔失敗。請從暫停選單匯出進度。', 'warn'); });
-  G.bus.on('uikey', ({ action, e }) => { const L = stack.at(-1); if (!L) return; if (L.onKey?.(action, e)) { e.preventDefault(); return; } if (action === 'pause' && e.code === 'Escape' && L.esc !== false) { e.preventDefault(); L.close(); } });
+  G.bus.on('saved', ({ slot, ok }) => { if (slot === 'auto') { saved.classList.add('show'); setTimeout(() => saved.classList.remove('show'), 1400); } if (!ok && slot === 'auto') api.toast('瀏覽器空間不足，自動存檔失敗。請從暫停選單匯出進度。', 'warn'); });
+  G.bus.on('uikey', ({ action, e }) => { const L = stack.at(-1); if (!L) return; if (L.onKey?.(action, e) || menuKey(L, action)) { e.preventDefault(); return; } if (action === 'pause' && e.code === 'Escape' && L.esc !== false) { e.preventDefault(); L.close(); } });
   window.addEventListener('keydown', e => { const L = stack.at(-1); if (L && e.code === 'Enter' && !e.repeat) L.onKey?.('enter', e); });
   G.bus.on('press:pause', () => { if (!api.blocking() && G.state.playing) { G.input.unlock(); api.pause(); } });
   G.bus.on('lostlock', () => { if (G.state.playing && !api.blocking()) api.pause(); });
-  G.bus.on('lockfallback', () => { resume.classList.remove('show'); api.toast('瀏覽器不允許鎖定滑鼠，改為按住左鍵拖曳轉動視角。', 'warn'); });
-  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) resume.classList.remove('show'); });
-  resume.addEventListener('click', () => G.input.lock());
+  G.bus.on('lockfallback', () => { showResume(false); api.toast('瀏覽器不允許鎖定滑鼠，改為按住左鍵拖曳轉動視角。', 'warn'); });
+  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) showResume(false); });
+  resume.addEventListener('click', () => { if (api.blocking()) showResume(false); else G.input.lock(); });
+  /* 沒有鎖定滑鼠的環境（按住拖曳）：切到別的視窗時也要自動暫停 */
+  window.addEventListener('blur', () => { if (!G.dev && G.state.playing && G.input.dragLook && !api.blocking()) api.pause(); });
   return api;
 }

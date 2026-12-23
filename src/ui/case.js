@@ -162,7 +162,7 @@ function key(a, e) {
   return false;
 }
 export function setupCase() {
-  makeTextures(); loadModels(); const go = t => () => { if (cur) { if (cur.id === t) cur.L.close(); else show(t); } else if (!G.ui.blocking() && G.state.playing) openCase(t); };
+  makeTextures(); loadModels(); const go = t => () => { if (cur) { if (cur.id === t) cur.L.close(); else show(t); } else if (!G.ui.blocking() && G.state.playing && !G.interact.sealed) openCase(t); };
   for (const [k, t] of Object.entries(KEYTAB)) G.bus.on('press:' + k, go(t));
   const later = () => { if (!cur || dirty) return; dirty = true; requestAnimationFrame(() => { dirty = false; if (!cur) return; cur.pane?.refresh?.(); dots(); }); };
   for (const ev of ['evidence', 'item', 'itemused', 'tool', 'note', 'star', 'claim', 'claimbroken', 'photo', 'recording']) G.bus.on(ev, later);

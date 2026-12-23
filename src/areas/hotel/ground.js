@@ -50,7 +50,7 @@ function structure(z) {
   z.door({ id: 'hotel.front', at: [28, 0, -7], w: 1.6, h: 2.3, double: true, style: 'glass', color: '#4a2c1a', label: '旅社大門', depth: .32, auto: 7 });
   Dr.back = z.door({ id: 'hotel.back', at: [23, 0, -27], w: 1, style: 'metal', mat: ['painted', { color: '#4a5a52' }], label: '旅社後門', depth: .32, trim: P.iron, handle: 'lever', onOpen: () => G.state.obj('hotel.back#u', 1),
     lock: { when: () => G.player.pos.z < -27, msg: '後門從裡面拉上了插銷。' } });
-  const D = {}; D.wash = z.door({ id: 'hotel1.washdoor', at: [25.9, 0, -18.25], style: 'plain', color: '#6b7a6c', label: '洗衣間', depth: .2 }); D.dine = z.door({ id: 'hotel1.dinedoor', at: [29.2, 0, -18.25], style: 'porthole', color: '#5a3520', label: '旅客飯廳', depth: .2, opened: true }); D.wc = z.door({ id: 'hotel1.wcdoor', at: [24.5, 0, -16.9], rot: W, w: .8, style: 'vent', color: '#7c8a7a', label: '廁所', depth: .2 });
+  const D = {}; D.wash = z.door({ id: 'hotel1.washdoor', at: [25.9, 0, -18.25], style: 'plain', color: '#6b7a6c', label: '洗衣間', depth: .2 }); D.dine = z.door({ id: 'hotel1.dinedoor', at: [29.2, 0, -18.25], style: 'porthole', color: '#5a3520', label: '旅客飯廳', depth: .2 }); D.wc = z.door({ id: 'hotel1.wcdoor', at: [24.5, 0, -16.9], rot: W, w: .8, style: 'vent', color: '#7c8a7a', label: '廁所', depth: .2 });
   D.store = z.door({ id: 'hotel1.store', at: [33.1, 0, -24.6], rot: W, w: .75, h: 1.9, style: 'plain', color: '#54402c', label: '儲藏室', depth: .2 });
   for (const [t, c, r] of [['洗衣間　非請勿入', [25.9, 2.32, -18.16], 0], ['旅客飯廳', [29.2, 2.32, -18.16], 0], ['廁　所', [24.59, 2.32, -16.9], W]]) z.box({ c, size: [t.length * .085, .13, .012], rot: r, mat: P.trim, faces: { pz: labelMat(t, { w: t.length * 62, h: 90, bg: '#d9c99c', fg: '#4a1d16' }) } });
   Object.assign(Dr, D);
@@ -120,7 +120,7 @@ function desk(z) {
   // 右手邊的小碟子
   const cig = z.node([30.62, T, -11.98], 0, { body: 'none' }); cig.lathe({ points: [[.001, .004], [.05, .004], [.07, .016], [.072, .018], [.05, .009], [.001, .009]], mat: ['plain', { color: '#dfe3da', rough: .15, side: 2 }] }); cig.done(); const pack = z.node([30.62, T + .012 + MODELS.cigs.rest, -11.98], .4, { body: 'none' }); MODELS.cigs.build(pack); pack.done(); pack.obj.visible = got('hotel1.gift') && !flag('hotelGone');
   z.use({ id: 'hotel1.saucer', at: [30.62, T + .03, -11.98], size: [.17, .08, .17], label: '櫃台右邊的小碟子', verb: () => G.story.hasItem('cigs') && !got('hotel1.gift') ? '放一包海燕牌' : '查看', use: () => {
-    if (got('hotel1.gift')) { if (!G.story.has('calls')) { G.story.addEvidence('calls', { how: '旅社總機' }); return; } G.ui.caption(flag('hotelGone') ? '碟子裡剩一根火柴，和一張摺好的收據：「謝。」' : '菸還在碟子裡。值班室裡，有椅子挪動的聲音。'); return; } if (!G.story.hasItem('cigs')) { G.ui.caption('一只空碟子，邊緣有煙灰的痕跡。擦過，沒有擦乾淨。'); return; }
+    if (got('hotel1.gift')) { if (!G.story.has('calls')) { G.story.addEvidence('calls', { how: '旅社總機' }); return; } G.ui.caption(flag('hotelGone') ? '碟子裡剩一根火柴，和一張摺好的收據：「謝。」' : '菸還在碟子裡。值班室裡，有椅子挪動的聲音。'); return; } if (!G.story.hasItem('cigs')) { G.ui.caption('一只空碟子，邊緣有菸灰的痕跡。擦過，沒有擦乾淨。'); return; }
     G.story.takeItem('cigs'); G.state.obj('hotel1.gift', 1); pack.obj.visible = true; sfx('pickup', [30.6, 1, -12]); const had = G.story.has('calls'); say(had ? ['……放著就好。', '您這個人，我記住了。'] : ['……放著就好，不用叫我。', '戲院經理室，十點十三分，轉 203。四十秒。', '那位先生講電話不說「喂」，直接說「是我」。']); if (!had) setTimeout(() => G.story.addEvidence('calls', { how: '旅社總機' }), G.dev ? 60 : 9000);
   } });
   G.bus.on('zone', ({ zone, from }) => { if (from?.id === 'hotel1' && zone?.id !== 'hotel1' && got('hotel1.gift')) { flag('hotelGone', 1); pack.obj.visible = false; } });

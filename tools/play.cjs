@@ -9,7 +9,7 @@ const serve = () => new Promise(r => { const s = http.createServer((q, res) => {
 const slot = require('./slot.cjs');
 (async () => {
   await slot();
-  const s = await serve(), url = `http://127.0.0.1:${s.address().port}/index.html?dev&fresh&q=${args.q || 'low'}${args.areas ? '&areas=' + args.areas : ''}${args.strict ? '&strict' : ''}`, [w, h] = (args.size || '960x540').split('x').map(Number), out = path.resolve(args.out || process.env.SHOTS || '/tmp/shots'); fs.mkdirSync(out, { recursive: true });
+  const s = await serve(), url = `http://127.0.0.1:${s.address().port}/index.html?dev&fresh&q=${args.q || 'low'}${args.areas ? '&areas=' + args.areas : ''}${args.strict ? '&strict' : ''}${args.warm ? '&warm' : ''}`, [w, h] = (args.size || '960x540').split('x').map(Number), out = path.resolve(args.out || process.env.SHOTS || '/tmp/shots'); fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), page = await b.newPage({ viewport: { width: w, height: h } }); page.setDefaultTimeout(+(args.timeout || 240000)); let bad = 0;
   page.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && !/GPU stall|GL Driver|Automatic fallback|WebGL-/.test(m.text()))) { console.log(`[${m.type()}]`, m.text().slice(0, 600)); if (m.type() === 'error') bad++; } }); page.on('pageerror', e => { bad++; console.log('[pageerror]', (e.stack || String(e)).slice(0, 900)); });
   const t0 = Date.now(); await page.goto(url); await page.waitForFunction('window.__ready'); console.log('載入', Date.now() - t0, 'ms', JSON.stringify(await page.evaluate('G.timing||{}')));

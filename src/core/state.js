@@ -48,13 +48,14 @@ export function freshState() {
 const store = {
   get(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } },
   put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+  has(k) { try { return !!localStorage.getItem(k); } catch { return false; } },
   del(k) { try { localStorage.removeItem(k); } catch { /* 無痕模式 */ } },
 };
 
 export function valid(s) {
   return !!s && typeof s === 'object' && s.v === VERSION && Number.isFinite(s.time) &&
     ['flags', 'obj', 'ev', 'items', 'tools', 'npc', 'puzzles', 'stars', 'events'].every(k => s[k] && typeof s[k] === 'object') &&
-    Array.isArray(s.photos) && Array.isArray(s.notes);
+    Array.isArray(s.photos) && Array.isArray(s.notes) && (!s.player || (Array.isArray(s.player.p) && s.player.p.length === 3 && s.player.p.every(Number.isFinite)));
 }
 
 export function makeState() {
@@ -97,7 +98,7 @@ export function makeState() {
     remove(slot) { store.del(SLOT(slot)); },
     reset() { api.S = freshState(); },
     exportText() { return JSON.stringify(api.snapshot()); },
-    slots() { return ['auto', '1', '2', '3'].map(id => ({ id, data: api.peek(id) })); },
+    slots() { return ['auto', '1', '2', '3'].map(id => { const data = api.peek(id); return { id, data, bad: !data && store.has(SLOT(id)) }; }); },
   };
   return api;
 }

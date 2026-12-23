@@ -58,7 +58,7 @@ async function boot() {
   for (let i = 0; i < names.length; i++) { if (!areas[i]) continue; await progress(.2 + .6 * i / names.length, LABEL[names[i]]); const t0 = performance.now(); try { areas[i].build(); } catch (e) { fail(e, names[i]); } G.timing[names[i]] = Math.round(performance.now() - t0); } lap('區域');
   G.weather.bakeRoofs(); G.bus.emit('worldready'); for (const n of ['npcs', 'events', 'tools', 'recon']) { try { await G[n].ready?.(); } catch (e) { fail(e, n + '.ready'); } }
   lap('就緒'); await progress(.88, '等雨落下'); G.physics.step(); lap('物理');
-  G.ui.onContinue = () => begin(false); G.ui.onNew = () => { if (G.state.S.visited.lobby || G.state.S.flags.prologue) reboot('new'); else begin(true); }; G.ui.onLoad = id => reboot('load:' + id); G.ui.onQuit = () => reboot('title'); G.ui.onArchive = () => G.finale.archive?.(); G.ui.onAdopt = () => { sessionStorage.setItem('ss3d.adopt', JSON.stringify(G.state.S)); reboot('adopt'); };
+  G.ui.onContinue = () => begin(false); G.ui.onNew = () => { if (G.state.S.visited.lobby || G.state.S.flags.prologue || G.state.peek('auto')) reboot('new'); else begin(true); }; G.ui.onLoad = id => reboot('load:' + id); G.ui.onQuit = () => reboot('title'); G.ui.onArchive = () => G.finale.archive?.(); G.ui.onAdopt = () => { const S = G.state.S; try { sessionStorage.setItem('ss3d.adopt', JSON.stringify(S)); } catch { S.photos = S.photos.map(p => ({ ...p, url: '' })); sessionStorage.setItem('ss3d.adopt', JSON.stringify(S)); } reboot('adopt'); };     // 放不下時捨棄照片影像
   G.reboot = reboot; G.begin = begin; titleCamera(0, true); tick(1 / 60); lap('首格運算'); if (!G.dev || params.has('warm')) { await progress(.94, '沖洗底片'); await G.render.precompile(scene, camera); lap('著色器'); } if (G.dev) scene.updateMatrixWorld(); else draw(1 / 60); lap('首格繪圖'); await progress(1, '');
   const b = $('#boot'); if (G.dev) { b.remove(); installDev({ tick, draw, begin }); window.__ready = true; return; }
   if (want === 'new' || want === 'adopt' || want.startsWith('load:')) { b.querySelector('.what').textContent = '點一下，走進雨裡'; b.style.cursor = 'pointer'; await new Promise(r => { b.addEventListener('click', r, { once: true }); addEventListener('keydown', r, { once: true }); }); drop(b); begin(want === 'new'); } else { drop(b); G.ui.title(); addEventListener('pointerdown', () => G.audio.start?.('title'), { once: true }); }
@@ -87,7 +87,7 @@ function tick(dt) {
     G.closeup.update(dt, G.camera); if (G.view) G.view(G.camera, dt); G.world.update();
     autosave += dt; if (autosave > 45 && !G.ui.blocking() && G.player.grounded) { autosave = 0; if (G.state.dirty) G.state.save('auto'); }
   } else if (G.view) { G.view(G.camera, dt); G.world.update(); } else titleCamera(dt);
-  for (const u of G.updaters) u(dt); G.physics.writeBack(); G.cull.update(dt); G.warm.update(dt); G.weather.update(dt, G.camera); G.lights.update(dt, G.camera); G.inspect.update(dt); G.audio.update?.(dt);
+  for (const u of G.updaters) u(dt); G.physics.writeBack(); G.cull.update(dt); if (!G.dev || params.has('warm')) G.warm.update(dt); G.weather.update(dt, G.camera); G.lights.update(dt, G.camera); G.inspect.update(dt); G.audio.update?.(dt);
 }
 G.updaters = new Set();
 function draw(dt) { G.render.render(G.scene, G.camera, dt); G.inspect.render(G.render.r); }
@@ -96,4 +96,4 @@ function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.1, (t - las
 addEventListener('visibilitychange', () => { if (document.hidden && G.state?.playing) G.state.save('auto'); });
 addEventListener('beforeunload', e => { if (!G.state?.playing || G.leaving) return; G.state.save('auto'); e.preventDefault(); e.returnValue = ''; });
 addEventListener('error', e => G.errors.push('window: ' + e.message)); addEventListener('unhandledrejection', e => G.errors.push('promise: ' + (e.reason?.stack || e.reason)));
-boot().catch(e => { console.error(e); G.errors.push('boot: ' + (e?.stack || e)); const w = $('#boot .what'); if (w) w.innerHTML = e.message === 'nogl' ? '這個瀏覽器無法使用 WebGL 2。<br><a href="classic.html">改玩經典版</a>' : '放映機卡住了，請重新整理。<br><a href="classic.html">或改玩經典版</a>'; window.__ready = 'error'; });
+boot().catch(e => { console.error(e); G.errors.push('boot: ' + (e?.stack || e)); const w = $('#boot .what'); if (w) w.innerHTML = e.message === 'nogl' ? '這個瀏覽器無法使用 WebGL 2。<br><small>請更新瀏覽器，並確認已開啟硬體加速。</small><a href="classic.html">改玩經典版</a>' : '放映機卡住了，請重新整理。<br><a href="classic.html">或改玩經典版</a>'; window.__ready = 'error'; });

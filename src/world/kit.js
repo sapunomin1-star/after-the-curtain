@@ -101,9 +101,11 @@ export class Zone extends Builder {
     const dirName = (x, z) => Math.abs(x) > Math.abs(z) ? (x > 0 ? 'e' : 'w') : (z > 0 ? 's' : 'n');
     const fz = dirName(Math.sin(yaw), Math.cos(yaw)), bz = dirName(-Math.sin(yaw), -Math.cos(yaw));
     const F = { pz: faces[fz] ?? m, nz: faces[bz] ?? m, px: m, nx: m, py: m, ny: m };
-    const seg = (a, b, y0, y1) => { if (b - a < .002 || y1 - y0 < .002) return; const c = (a + b) / 2; const cx = from[0] + ux * c, cz = from[1] + uz * c; this.box({ c: [cx, (y0 + y1) / 2, cz], size: [b - a, y1 - y0, t], rot: yaw, mat: m, faces: F, solid, surface });
-      if (skirt && y0 <= y + .01) this.box({ c: [cx, y + skirtH / 2, cz], size: [b - a, skirtH, t + .035], rot: yaw, mat: skirt });
-      if (rail && y0 <= y + railH && y1 > y + railH) this.box({ c: [cx, y + railH, cz], size: [b - a, .06, t + .05], rot: yaw, mat: rail }); };
+    const seg = (a, b, y0, y1) => { if (b - a < .002 || y1 - y0 < .002) return; const c = (a + b) / 2, cx = from[0] + ux * c, cz = from[1] + uz * c, my = (y0 + y1) / 2; if (solid) this.solid({ c: [cx, my, cz], size: [b - a, y1 - y0, t], rot: yaw, surface: surface || surfaceOf(M(m).name) });
+      // 牆段彼此重疊 1.5 毫米（不留透光的接縫），花紋沿整面牆連續
+      const g = .0015, a1 = a > .002 ? a - g : a, b1 = b < L - .002 ? b + g : b, c1 = (a1 + b1) / 2; this.box({ c: [from[0] + ux * c1, my, from[1] + uz * c1], size: [b1 - a1, y1 - y0 + g * 2, t], rot: yaw, mat: m, faces: F, uv: [c1, my, 0] });
+      if (skirt && y0 <= y + .01) this.box({ c: [cx, y + skirtH / 2, cz], size: [b - a, skirtH, t + .035], rot: yaw, mat: skirt, uv: [c, 0, 0] });
+      if (rail && y0 <= y + railH && y1 > y + railH) this.box({ c: [cx, y + railH, cz], size: [b - a, .06, t + .05], rot: yaw, mat: rail, uv: [c, 0, 0] }); };
     let cur = 0; const list = [...openings].sort((a, b) => a.at - b.at);
     if (list.some((o, i) => i && o.at - o.w / 2 < Math.max(...list.slice(0, i).map(p => p.at + p.w / 2)) - .002)) { // 上下交疊的洞（門上方另有窗）：逐段扣掉
       const cut = [...new Set([0, L, ...list.flatMap(o => [o.at - o.w / 2, o.at + o.w / 2]).filter(v => v > 0 && v < L)])].sort((a, b) => a - b);

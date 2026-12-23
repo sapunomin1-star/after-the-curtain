@@ -105,13 +105,13 @@ export class Target {
 /* 盒子的一個面，貼圖以世界尺度展開（不會被拉伸）。cut 為圓角半徑，seg 為圓角分段：
    每面是一張格網，邊緣的點沿圓角推出，相鄰兩面在 45 度處相接 */
 const AXES = [[2, 1, 0, -1, 1, 1], [2, 1, 0, 1, 1, -1], [0, 2, 1, 1, -1, 1], [0, 2, 1, 1, 1, -1], [0, 1, 2, 1, 1, 1], [0, 1, 2, -1, 1, -1]], GRID = new Map();
-function faceGeometry(size, f, tile, cut = 0, seg = 1) {
+function faceGeometry(size, f, tile, cut = 0, seg = 1, off) {
   const [u, v, w, su, sv, sw] = AXES[f], hu = size[u] / 2, hv = size[v] / 2, hw = size[w] / 2, L = [], n = cut ? seg * 2 + 2 : 2; for (let i = 0; i < n; i++) L.push(!cut ? i : i <= seg ? i / seg : (n - 1 - i) / seg);   // L：0 在 45 度線上，1 在平面起點
   const N = n * n, P = new Float32Array(N * 3), Q = new Float32Array(N * 3), U = new Float32Array(N * 2); let k = 0;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
     const du = i < n / 2 ? -1 : 1, dv = j < n / 2 ? -1 : 1; let a = du * hu, b = dv * hv, c = hw, x = 0, y = 0, z = 1;
     if (cut) { x = du * Math.tan((1 - L[i]) * Math.PI / 4); y = dv * Math.tan((1 - L[j]) * Math.PI / 4); const l = Math.hypot(x, y, 1); x /= l; y /= l; z /= l; a = du * (hu - cut) + x * cut; b = dv * (hv - cut) + y * cut; c = hw - cut + z * cut; }
-    const o = k * 3; P[o + u] = a * su; P[o + v] = b * sv; P[o + w] = c * sw; Q[o + u] = x * su; Q[o + v] = y * sv; Q[o + w] = z * sw; const p = [P[o], P[o + 1], P[o + 2]]; U[k * 2] = (f < 2 ? p[2] : p[0]) / tile; U[k * 2 + 1] = (f > 1 && f < 4 ? p[2] : p[1]) / tile;
+    const o = k * 3; P[o + u] = a * su; P[o + v] = b * sv; P[o + w] = c * sw; Q[o + u] = x * su; Q[o + v] = y * sv; Q[o + w] = z * sw; const p = off ? [P[o] + off[0], P[o + 1] + off[1], P[o + 2] + off[2]] : [P[o], P[o + 1], P[o + 2]]; U[k * 2] = (f < 2 ? p[2] : p[0]) / tile; U[k * 2 + 1] = (f > 1 && f < 4 ? p[2] : p[1]) / tile;
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
   let ix = GRID.get(n); if (!ix) { const I = []; for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i; I.push(a, a + 1, a + n + 1, a, a + n + 1, a + n); } GRID.set(n, ix = new THREE.BufferAttribute(new Uint16Array(I), 1)); } g.setIndex(ix); return g;
@@ -129,7 +129,7 @@ export class Builder {
   box(o) {
     const [w, h, d] = o.size, c = o.c || [o.at?.[0] || 0, (o.at?.[1] || 0) + h / 2, o.at?.[2] || 0], m = this._m(c, o.rot);
     const cut = o.bevel ? Math.min(o.bevel, w / 2.01, h / 2.01, d / 2.01) : 0, seg = o.seg || (cut < .014 ? 1 : 2), one = o.faces ? null : M(o.mat);
-    for (let f = 0; f < 6; f++) { if (!cut && o.skip?.includes(FACES[f])) continue; const mm = one || M(o.faces[FACES[f]] ?? o.mat); this.target.push(faceGeometry(o.size, f, mm.userData.tile || 1, cut, seg), mm, m); }
+    for (let f = 0; f < 6; f++) { if (!cut && o.skip?.includes(FACES[f])) continue; const mm = one || M(o.faces[FACES[f]] ?? o.mat); this.target.push(faceGeometry(o.size, f, mm.userData.tile || 1, cut, seg, o.uv), mm, m); }
     if (o.solid) this._solid(c, o.size, o.rot, { surface: o.surface || surfaceOf(M(o.mat).name) });
     return this;
   }
