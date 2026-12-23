@@ -82,6 +82,11 @@ export function drape(z, at, rot, w, h, color, { folds = Math.round(w * 6), amp 
   const B = z.at(at, rot); B.geom(g, ['velvet', { color, side: 2 }], { uv: 1 }); B.cyl({ c: [0, .02, .08], r: .016, h: w + .12, axis: 'x', seg: 10, mat: 'brass' });
   if (valance) { const n = Math.max(2, Math.round(w / .7)), q = new THREE.PlaneGeometry(1, 1, n * 8, 3), s = q.attributes.position; for (let i = 0; i < s.count; i++) { const u = s.getX(i) + .5, t = .5 - s.getY(i), f = Math.abs(Math.sin(u * n * PI)); s.setXYZ(i, (u - .5) * (w + .1), .05 - t * (.16 + .16 * f), .15 + .035 * f * t); } q.computeVertexNormals(); B.geom(q, ['velvet', { color, side: 2 }], { uv: 1 }); }
 }
+/** 垂掛的一片布：圍巾、毛巾（局部原點為上緣中心，+z 朝外） */
+export function strip(B, x, y, z, w, h, color, { folds = 2, amp = .008, tilt = 0, fringe = false, seed = 1 } = {}) {
+  const g = new THREE.PlaneGeometry(w, h, folds * 6, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / w, t = .5 - p.getY(i) / h; p.setXYZ(i, p.getX(i) * (.82 + .18 * t) + Math.sin(t * 3 + seed) * .006, -t * h, Math.sin(u * folds * PI * 2 + seed) * amp * (.4 + .6 * t) + .004 * Math.sin(t * 5 + seed)); } g.computeVertexNormals();
+  const m = ['fabric', { color, tile: .11, side: 2 }], b = B.at([x, y, z], [0, 0, tilt]); b.geom(g, m, { uv: 1 }); if (fringe) for (let i = 0; i < 7; i++) b.box({ c: [(i / 6 - .5) * w * .94, -h - .018, 0], size: [.005, .04, .004], mat: m });
+}
 /** 一排酒瓶（低面數，正面朝 +z） */
 export function bottleRow(z, at, rot, w, seed = 1) {
   const B = z.at(at, rot), r = (() => { let s = seed * 7919 + 13; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(), kinds = [['#3a2410', .3], ['#1f3a22', .31], ['#5a2c10', .27], ['#8a9a92', .28], ['#6a3a12', .26], ['#20282c', .3]], lab = ['#e0d2a6', '#c9b27a', '#a93a2c', '#e6e0cc', '#2f4a5c'];

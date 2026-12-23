@@ -65,12 +65,13 @@ export class Target {
     let N = 0, I = 0; for (const b of list) { N += b.p.length / 3; I += b.i.length; }
     const P = new Float32Array(N * 3), nn = new Int8Array(N * 4), U = new Float32Array(N * 2), cc = new Uint16Array(N * 4), X = N > 65535 ? new Uint32Array(I) : new Uint16Array(I);
     const at = (a, size, norm) => { const t = new THREE.BufferAttribute(a, size, norm); return t; }, drop = t => { t.onUpload(function () { this.array = new this.array.constructor(0); }); return t; };
-    const pos = at(P, 3), nor = drop(at(nn, 4, true)), uv = drop(at(U, 2)), col = drop(at(cc, 4, true)), idx = at(X, 1), out = [], CELL = 15; let v0 = 0, i0 = 0; const ends = [0, 0], sph = [null, null];
+    const pos = at(P, 3), nor = drop(at(nn, 4, true)), uv = drop(at(U, 2)), col = drop(at(cc, 4, true)), idx = at(X, 1), out = []; let v0 = 0, i0 = 0; const ends = [0, 0], sph = [null, null];
     for (const b of list) {
       const n = b.p.length / 3, p = b.p.a, q = b.n.a, c = b.c.a, ix = b.i.a, T = b.i.length / 3, k = kind(b.material), M = b.material;
       P.set(b.p.view(), v0 * 3); U.set(b.u.view(), v0 * 2);
       for (let i = 0; i < n; i++) { const o = (v0 + i) * 4; for (let j = 0; j < 3; j++) { nn[o + j] = Math.round(Math.max(-1, Math.min(1, q[i * 3 + j])) * 127); cc[o + j] = Math.round(Math.max(0, Math.min(1, c[i * 3 + j] / TINT)) * 65535); } cc[o + 3] = 65535; }
-      const cells = new Map(), big = T > 1500; if (big) for (let t = 0; t < T; t++) { const a = ix[t * 3] * 3, d = ix[t * 3 + 1] * 3, e = ix[t * 3 + 2] * 3, key = Math.floor((p[a] + p[d] + p[e]) / 3 / CELL) * 4096 + Math.floor((p[a + 2] + p[d + 2] + p[e + 2]) / 3 / CELL); let l = cells.get(key); if (!l) cells.set(key, l = new Grow(Uint32Array)); l.push(t); }
+      let CELL = 15; const big = T > 1500, cells = new Map(); if (big) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < n; i++) { const x = p[i * 3], z = p[i * 3 + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } CELL = Math.max(15, Math.sqrt((x1 - x0 + 1) * (z1 - z0 + 1) * 3500 / T)); }   // 每塊至少約三千五百個三角形，稀疏的材質不切太碎
+      if (big) for (let t = 0; t < T; t++) { const a = ix[t * 3] * 3, d = ix[t * 3 + 1] * 3, e = ix[t * 3 + 2] * 3, key = Math.floor((p[a] + p[d] + p[e]) / 3 / CELL) * 4096 + Math.floor((p[a + 2] + p[d + 2] + p[e + 2]) / 3 / CELL); let l = cells.get(key); if (!l) cells.set(key, l = new Grow(Uint32Array)); l.push(t); }
       const parts = big && cells.size > 1 ? [...cells.values()] : [null];
       for (const l of parts) {
         const m = l ? l.length : T, start = i0, lo = new THREE.Vector3(1e9, 1e9, 1e9), hi = new THREE.Vector3(-1e9, -1e9, -1e9), w = new THREE.Vector3();

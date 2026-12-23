@@ -73,6 +73,6 @@ export function build() {
   laundry(z); corner(z); clutter(z); hut(z); low(z);
   z.light({ at: [22.2, 10.4, -20], color: '#8fa6b4', intensity: 7, distance: 16 }); z.light({ at: [29.5, 9.6, -7.6], color: '#ff7a55', intensity: 7, distance: 8, circuit: 'hotel.sign', flicker: .3 }); z.light({ at: [24.4, 5.7, -25.6], color: '#7d9db0', intensity: 3.5, distance: 6 });
   G.tools?.addVantage?.({ id: 'angleroof', zone: 'hotelroof', pos: PHOTO.camera, look: PHOTO.aim, fov: PHOTO.fov, r: 1.1, evidence: 'angleroof' });
-  z.nav({ 'hroof.top': [33.9, Y, -23.4], 'hroof.out': [32.2, Y, -23.4], 'hroof.mid': [30.6, Y, -19.6], 'hroof.gate': [30.7, Y, -14.4], 'hroof.s': [27.4, Y, -11.8], 'hroof.sw': [23, Y, -10.2] }, [['hotel2.up', 'hroof.top'], ['hroof.top', 'hroof.out', 'hotel.roofdoor'], ['hroof.out', 'hroof.hut'], ['hroof.hut', 'hroof.mid'], ['hroof.mid', 'hroof.gate'], ['hroof.gate', 'hroof.s'], ['hroof.s', 'hroof.sw'], ['hroof.sw', 'hroof.edge']]);
+  z.nav({ 'hroof.top': [33.9, Y, -23.4], 'hroof.out': [31.1, Y, -23.4], 'hroof.mid': [30.6, Y, -19.6], 'hroof.gate': [30.7, Y, -14.4], 'hroof.s': [27.4, Y, -11.8], 'hroof.sw': [23, Y, -10.2] }, [['hotel2.up', 'hroof.top'], ['hroof.top', 'hroof.out', 'hotel.roofdoor'], ['hroof.out', 'hroof.hut'], ['hroof.hut', 'hroof.mid'], ['hroof.mid', 'hroof.gate'], ['hroof.gate', 'hroof.s'], ['hroof.s', 'hroof.sw'], ['hroof.sw', 'hroof.edge']]);
   z.finish();
 }

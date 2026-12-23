@@ -42,9 +42,9 @@ export function shell() {
   z.door({ id: 'cafe.front', at: [0, 0, 7], rot: 0, w: 1.6, h: 2.3, double: true, style: 'glass', color: '#1f3f43', label: '藍月的門', trim: ['wood', { color: '#1f3638' }], depth: .32 });
   z.door({ id: 'agency.front', at: [-11, 0, 7], rot: 0, w: .95, h: 2.2, style: 'glass', color: '#3a2416', glass: ['frosted', { color: '#b9c4b8', opacity: .8 }], label: '樓下的門', trim: ['wood', { color: '#2b1a10' }], depth: .32 });
   /* —— 樓梯間（從街上推開門就看得到，所以放在外觀區） —— */
-  { const low = ['painted', { color: '#33483e' }], up = ['plasterworn', { color: '#a89c7c' }], F = 'checker';
+  { const low = ['painted', { color: '#33483e' }], up = ['plasterworn', { color: '#776e58' }], up2 = ['plaster', { color: '#776e58', tile: 3.7 }], F = 'checker';
     z.floor({ rect: [-12, 7, -10, 14.45], y: 0, mat: F }); z.floor({ rect: [-12.15, 6.85, 6.15, 7], y: 0, mat: 'concrete' });
-    for (const [x, f] of [[-11.925, 'e'], [-10.075, 'w']]) { z.wall({ from: [x, 7.15], to: [x, 14.62], h: 7.05, t: .15, mat: 'plaster', faces: { [f]: up } }); const s = f === 'e' ? 1 : -1; z.box({ c: [x + s * .08, .62, 7.8], size: [.012, 1.24, 1.3], mat: low }); }
+    for (const [x, f] of [[-11.925, 'e'], [-10.075, 'w']]) { z.wall({ from: [x, 7.15], to: [x, 14.62], h: 7.05, t: .15, mat: 'plaster', faces: { [f]: f === 'e' ? up : up2 } }); const s = f === 'e' ? 1 : -1; z.box({ c: [x + s * .08, .62, 7.8], size: [.012, 1.24, 1.3], mat: low }); }
     z.wall({ from: [-12, 7.075], to: [-10, 7.075], h: 3.7, t: .15, mat: up, openings: [{ at: 1, w: .95, h: 2.2, y: 0 }] }); z.wall({ from: [-12, 7.075], to: [-10, 7.075], y: 3.7, h: 3.35, t: .15, mat: up, openings: [{ at: 1, w: .8, h: 1.25, y: F2 + .45 - 3.7 }] });
     z.ceiling({ rect: [-12, 7, -10, 14.62], y: 7, mat: ['plaster', { color: '#8f866c' }] });
     z.stairs({ ...STAIRS.agency, width: 1.7, mat: ['planks', { color: '#4c2f1c' }], side: ['wood', { color: '#38231a' }], runner: ['carpetplain', { color: '#4a2524' }], rail: 'right', railMat: ['wood', { color: '#3b2416' }] }); z.floor({ rect: [-11.85, 14.39, -10.15, 14.64], y: F2, t: .3, mat: ['planks', { color: '#4c2f1c' }] });
@@ -55,7 +55,7 @@ export function shell() {
     const op = z.door({ id: 'agency.door', at: [-11, F2, 14.68], rot: 0, w: .95, h: 2.1, style: 'glass', color: '#4b2c19', glass: ['frosted', { color: '#c8c2a4', emissive: '#c08a48', glow: .16, opacity: .86 }], label: '事務所的門', trim: wood('#2e1c12'), depth: .2 });
     { const nd = op.parts[0].node, t = nd.child([.47, 1.42, .004], S, { body: 'none' }), m = decal('dr', .6, .5, (x, w, h) => { x.fillStyle = '#1c1712'; x.textAlign = 'center'; x.font = `800 ${h * .24}px ${FONT.serif}`; x.fillText('偵探事務所', w / 2, h * .4); x.font = `600 ${h * .13}px ${FONT.serif}`; x.fillText('請　敲　門', w / 2, h * .68); x.fillText('門通常沒鎖', w / 2, h * .88); }); t.plane({ c: [0, 0, 0], size: [.6, .5], mat: m }); t.done({ cast: false }); }
     // 燈：入口壁燈、梯頂吊燈，共用一個開關
-    const l1 = I.sconce(z, { at: [-11.85, 2.35, 7.75], rot: E, style: 'glass', intensity: 7, distance: 6, color: '#ffd29a' }), l2 = I.pendant(z, { at: [-11, 7, 11.6], drop: 1.5, style: 'enamel', intensity: 13, distance: 8, color: '#ffcf96', shade: '#2c4a3f' });
+    const l1 = I.sconce(z, { at: [-11.85, 2.35, 7.75], rot: E, style: 'glass', intensity: 5, distance: 6, color: '#ffd29a' }), l2 = I.pendant(z, { at: [-11, 7, 11.6], drop: 1.5, style: 'enamel', intensity: 8, distance: 8, color: '#ffc88a', shade: '#2c4a3f' });
     z.toggle({ id: 'agency.stairsw', at: [-10.15, 1.3, 7.45], rot: W, lights: [l1.light, l2.light], label: '樓梯間的燈' });
     // 信箱、催繳單、告示
     const mb = z.hinged({ id: 'agency.mailbox', at: [-11.83, 1.28, 8.02], rot: E, axis: 'x', angle: -1.25, label: '信箱', build: n => { n.box({ c: [0, .17, .11], size: [.27, .34, .012], mat: ['painted', { color: '#4d3a22' }], solid: true }); n.box({ c: [0, .25, .118], size: [.17, .018, .006], mat: 'black' }); n.plane({ c: [0, .12, .1175], size: [.15, .05], mat: labelMat('二樓', { w: 150, h: 50, bg: '#e6d9b6', fg: '#2a1d12' }) }); n.box({ c: [0, .19, .128], size: [.03, .02, .02], mat: 'brass' }); } });
