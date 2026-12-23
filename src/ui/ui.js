@@ -3,6 +3,7 @@ import { G, esc, clamp } from '../core/g.js';
 import { ic } from './icons.js';
 import { EVIDENCE, STARS, ITEMS, fmt, LETTER, ENDINGS } from '../story/data.js';
 import { defaultPrefs, valid } from '../core/state.js';
+import { ZONES } from '../world/layout.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export { ic, esc, $, $$ };
@@ -97,7 +98,7 @@ export function makeUI(root) {
     },
     pause() {
       if (api.find('pause')) return; sfx('uiopen'); const pro = !!G.prologue?.active;
-      const L = api.layer({ id: 'pause', cls: 'pausemenu', title: '暫停', tools: pro ? '' : `<span class="p-time">${ic('clock', 16)} ${fmt(G.state.S.time)}</span>`, html: `<div class="p-list">${btn('close', pro ? '繼續看序幕' : '繼續調查', 'arrow', 'primary')}${pro ? btn('skip', '略過序幕', 'check') : btn('save', '存檔', 'save')}${btn('load', '讀取', 'load')}${btn('settings', '設定', 'settings')}${btn('keys', '操作說明', 'help')}${pro ? '' : G.state.S.flags.ended ? btn('report', '結案報告', 'file') : btn('hint', '要一點方向', 'hint')}${btn('quit', '回到標題', 'back', 'quiet')}</div>${pro ? '' : `<p class="sub p-where">${esc(G.world.current?.group || '')}　${esc(G.world.current?.name || '')}　·　證物 ${G.story.count()}　·　星票 ${G.story.starCount()} / 5</p>`}`,
+      const L = api.layer({ id: 'pause', cls: 'pausemenu', title: '暫停', tools: pro ? '' : `<span class="p-time">${ic('clock', 16)} ${fmt(G.state.S.time)}</span>`, html: `<div class="p-list">${btn('close', pro ? '繼續看序幕' : '繼續調查', 'arrow', 'primary')}${pro ? btn('skip', '略過序幕', 'check') : btn('save', '存檔', 'save')}${btn('load', '讀取', 'load')}${btn('settings', '設定', 'settings')}${btn('keys', '操作說明', 'help')}${pro ? '' : G.state.S.flags.ended ? btn('report', '結案報告', 'file') : btn('hint', '要一點方向', 'hint')}${btn('quit', '回到標題', 'back', 'quiet')}</div>${pro ? '' : `<p class="sub p-where">${esc(place(G.world.current))}　·　證物 ${G.story.count()}　·　星票 ${G.story.starCount()} / 5</p>`}`,
         onKey: a => { if (a === 'pause') { L.close(); return true; } }, actions: { skip: () => { L.close(); G.prologue.skip(); }, save: () => api.saves('save'), load: () => api.saves('load'), settings: () => api.settings(), keys: () => api.manual(), hint: () => api.hint(), report: () => G.finale.report(), quit: async () => { if (await api.confirm({ title: '回到標題', text: '目前進度會先自動存檔。', ok: '回到標題' })) { G.state.save('auto'); api.onQuit(); } } } });
     },
     hint() { const [a, b] = G.story.hint(); const L = api.layer({ id: 'hint', cls: 'confirm hints', title: '要一點方向', html: `<p class="h1">${esc(a)}</p><p class="h2" hidden>${esc(b)}</p><div class="row">${btn('more', '再具體一點', 'hint')}${btn('close', '我自己想', '', 'primary')}</div>`, actions: { more: t => { $('.h2', L.el).hidden = false; t.remove(); G.state.S.stats.hints = (G.state.S.stats.hints || 0) + 1; G.state.touch(); } } }); },
@@ -129,12 +130,14 @@ export function makeUI(root) {
     letter(onClose) { return api.document({ style: 'letter', pages: [`<div class="between"><small>銀星大戲院</small><time>${LETTER.date}</time></div><h3>${LETTER.to}</h3><p class="big">${LETTER.body.join('<br>')}</p><p>${LETTER.ps}</p><footer>${LETTER.sign}</footer>`], onClose }); },
     onContinue() { }, onNew() { }, onLoad() { }, onAdopt() { }, onQuit() { }, onArchive() { },
   };
+  const place = z => { const g = ZONES[z?.id]?.group || ''; return [g !== z?.name && g, z?.name].filter(Boolean).join('　'); };     // 實際區域的 group 是模型節點，地名要查座標表
   function savedLine(s) { return `${fmt(s.time)}　·　${Object.keys(s.ev).length} 件證物`; }
   /** 滑鼠還沒鎖定：蓋上提示，遊戲時間也停著等 */
   function showResume(on) { resume.classList.toggle('show', on); if (on) thaw ||= G.clock.pause(); else { thaw?.(); thaw = null; } }
   function nextTip() {
     if (tipOn || !tipQ.length) return; tipOn = true; if (stack.length || api.cinematic) { setTimeout(() => { tipOn = false; nextTip(); }, 400); return; }
-    const t = tipQ.shift(); tips.innerHTML = `<div>${ic('hint', 18)}<span>${t}</span></div>`; tips.classList.add('show'); setTimeout(() => { tips.classList.remove('show'); setTimeout(() => { tipOn = false; nextTip(); }, 700); }, clamp(3600 + t.replace(/<[^>]+>/g, '').length * 130, 5500, 11000));
+    const t = tipQ.shift(); tips.innerHTML = `<div>${ic('hint', 18)}<span>${t}</span></div>`; tips.classList.add('show'); let left = clamp(3600 + t.replace(/<[^>]+>/g, '').length * 130, 5500, 11000);
+    const run = () => { if (!stack.length && !api.cinematic) left -= 200; if (left > 0) { setTimeout(run, 200); return; } tips.classList.remove('show'); setTimeout(() => { tipOn = false; nextTip(); }, 700); }; setTimeout(run, 200);     // 開著選單的時間不算
   }
   /* 選單的鍵盤操作：方向鍵（或 WASD）移動焦點，E 等同按下；Tab、Enter、空白鍵用瀏覽器原本的行為 */
   const MENUS = new Set(['title', 'pause', 'saves', 'settings', 'manual', 'confirm', 'choose', 'hint', 'star']);

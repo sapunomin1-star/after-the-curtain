@@ -1,13 +1,12 @@
-// 從新遊戲一路玩到破案：略過序幕、走路、開門、翻東西、親手操作機關、問話、反駁、牽線、寫假說、指認、五輪對質、結局與報告。
-// 每一步都驗收（證物、旗標、所在區域），任何一步不對就停下來並說明卡在哪裡。
+// 從新遊戲一路玩到破案：略過序幕、走路、開門、翻東西、親手操作機關、問話、反駁、牽線、寫假說、指認、五輪對質、結局與報告，
+// 再回到指認之前，走另一個結局。每一件事做完都驗收（證物、物品、旗標、改口），沒有拿到就停下來說明卡在哪裡。
 //
-//   timeout 595 node tools/play.cjs tools/walkthrough.cjs [--ck=目錄] [--from=章] [--to=章] [--shots]
+//   timeout 595 node tools/play.cjs tools/walkthrough.cjs --ck=目錄 [--from=標題或序號] [--to=…] [--soft] [--shots] [--budget=秒]
 //
-// 全程約需數十分鐘，一次跑不完：給 --ck 就會在每一章結束時存檔，下次用 --from 接著玩。
-// 走路、開門、對準都經過真的碰撞與準星；戲院、旅社、分局、公寓之間的街道以傳送帶過（walk.cjs 已逐段走過街道）。
+// 全程約需數十分鐘，一次跑不完：給 --ck 就會在每一件事做完後存檔，下次自動從斷掉的地方接著玩（--from=0 從頭來）。
+// --soft：失敗時記下來、把該有的東西補上，繼續往下（除錯用）。--list 只列出要做的事。
+// 走路、開門、對準都經過真的碰撞與準星；特寫裡送的是與滑鼠相同的指標事件。整段在頁面內執行，省下來回等待。
 const fs = require('fs'), path = require('path');
-/** 舊圖上從衣櫃走到舊放映室的路（格號，每列 8 格） */
-const MAZE = [32, 33, 25, 26, 18, 19, 11, 12, 13, 21, 22, 14, 6, 7];
 
 /* ═════════ 頁面內：像玩家一樣走路與對準 ═════════ */
 function install(d) {
@@ -108,119 +107,220 @@ function install(d) {
     puzzle: k => JSON.parse(JSON.stringify(G.state.S.puzzles[k] ?? null)),
     state: () => { const S = G.state.S; return { broken: Object.keys(S.claims).filter(k => S.claims[k].state === 'broken'), claims: Object.keys(S.claims), ev: Object.keys(S.ev), items: Object.fromEntries(Object.entries(S.items).map(([k, v]) => [k, v.n])), tools: Object.keys(S.tools), flags: Object.keys(S.flags).filter(k => S.flags[k]), stars: Object.keys(S.stars), zone: G.world.current?.id, time: G.clock.text(), at: P().toArray().map(v => +v.toFixed(2)), err: G.errors.length }; },
   };
+  if (typeof Element === 'undefined') return true;   // 在 sim.mjs 裡只有走路的部分用得上
+
+  /* ═════════ 介面 ═════════ */
+  class Fail extends Error { }
+  const log = (...a) => (window.__say || console.log)(a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ')), S = () => G.state.S, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], shown = e => !!e && e.getClientRects().length > 0;
+  /** 推進時間；每十分之一秒讓出一次，等在遊戲時鐘上的非同步流程才走得動 */
+  const step = async s => { for (let t = 0; t < s - 1e-6; t += .1) { d.step(Math.min(.1, s - t)); for (let i = 0; i < 4; i++) await 0; } }, wait = sleep, key = async (c, t = .1) => { d.key(c); await step(t); };
+  const ok = (v, what, more) => { if (!v) throw new Fail(what + (more === undefined ? '' : '　' + JSON.stringify(more))); }, ui = B.ui;
+  /** 收起讀物、檢視；檢視時有「收下」就收下 */
+  const settle = async () => { for (let i = 0; i < 8; i++) { const u = ui(); if (!u.top || u.talk || ['closeup', 'instrument', 'case', 'charge', 'report'].includes(u.top)) return; const b = u.top === 'inspect' && $('.inspect [data-act=take]'); if (b) { b.click(); d.step(.05); } else await key('Escape', .3); await step(.3); await wait(20); } };
+  const leave = async () => { for (let i = 0; i < 6 && ui().top; i++) await key('Escape', .5); await step(.4); };
+  const go = async (to, z) => { const r = await B.go(to); ok(r.ok, '走路：' + r.why, r.at); if (z) ok([].concat(z).includes(G.world.current?.id), '人在 ' + z, G.world.current?.id); };
+  /** 走過去、對準、按 E，並把跳出來的東西看完收好（keep：留著） */
+  const use = async (id, keep) => { const r = await B.use(id); ok(r.ok, `使用 ${id}：${r.why}`, [r.focus, r.at]); await step(.2); if (!keep) await settle(); }, open = async id => { const r = await B.open(id); ok(r.ok, r.why, [r.focus, r.at]); await settle(); };
+  const button = async (re, sel = 'button') => { const b = $$(sel).find(b => shown(b) && !b.disabled && new RegExp(re).test((b.getAttribute('aria-label') || '') + b.textContent)); ok(b, '沒有按鈕 ' + re, $$(sel).filter(shown).map(b => b.textContent.trim()).slice(-12)); b.click(); await wait(60); await step(.1); }, click = async (sel, t = .1) => { const b = $(sel); ok(b && !b.disabled, '畫面上沒有 ' + sel); b.click(); await wait(20); await step(t); };
+
+  /* ═════════ 手：送出與真滑鼠相同的指標事件 ═════════ */
+  const M = { x: 0, y: 0, down: 0, cap: null }, EP = Element.prototype; EP.setPointerCapture = function () { M.cap = this; }; EP.releasePointerCapture = function () { if (M.cap === this) M.cap = null; }; EP.hasPointerCapture = function () { return M.cap === this; };
+  const under = () => document.elementFromPoint(M.x, M.y) || document.body, fire = (t, more) => { const o = { bubbles: true, cancelable: true, composed: true, clientX: M.x, clientY: M.y, pointerId: 1, isPrimary: true, pointerType: 'mouse', button: t === 'move' ? -1 : 0, buttons: M.down, ...more }, e = M.cap || under(); e.dispatchEvent(new PointerEvent('pointer' + t, o)); e.dispatchEvent(new MouseEvent('mouse' + t, { ...o, button: Math.max(0, o.button) })); };
+  const mouse = { move(x, y) { M.x = x; M.y = y; fire('move'); }, down() { M.down = 1; M.on = under(); fire('down'); }, up() { M.down = 0; fire('up'); M.cap = null; const e = under(); if (e === M.on) e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: M.x, clientY: M.y })); }, wheel(dy) { under().dispatchEvent(new WheelEvent('wheel', { deltaY: dy, clientX: M.x, clientY: M.y, bubbles: true, cancelable: true })); } };
+  const hit = async (x, y, t = .15) => { mouse.move(x, y); d.step(.02); mouse.down(); mouse.up(); await step(t); }, lin = (a, b, n = 12) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]), arc = (c, r, a0, a1, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]; });
+  const drag = async (pts, t = .02) => { mouse.move(...pts[0]); d.step(.03); mouse.down(); for (const p of pts.slice(1)) { mouse.move(...p); d.step(t); await 0; } mouse.up(); await step(.1); };
+  /** 世界座標落在畫面哪裡 */
+  const at3 = v => { G.scene.updateMatrixWorld(); G.camera.updateMatrixWorld(); const p = v.clone().project(G.camera); return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight]; }, parts = l => G.closeup.current?.parts.filter(p => String(typeof p.label === 'function' ? p.label(p) : p.label ?? '').includes(l) && (!p.enabled || p.enabled())) || [], obj = p => p.obj?.obj || p.obj || p.node?.obj;
+  const part = (l, n = 0, bias) => { const p = B.part(l, n, bias); ok(!p.err, p.err); return p; }, tap = async (l, n = 0, t = .45) => { const p = part(l, n); await hit(p.x, p.y, t); }, roll = async (l, n, k, t = .06) => { const p = part(l, n); mouse.move(p.x, p.y); for (let i = 0; i < Math.abs(k); i++) { mouse.wheel(Math.sign(k) * 100); await step(t); } };
+  const press = async (...a) => { for (const c of a) { const code = /^\d$/.test(c) ? 'Digit' + c : c, o = { code, key: /^\d$/.test(c) ? c : code.replace(/^Key/, '').toLowerCase(), bubbles: true, cancelable: true }, e = document.activeElement || document.body; e.dispatchEvent(new KeyboardEvent('keydown', o)); e.dispatchEvent(new KeyboardEvent('keyup', o)); await wait(15); await step(.12); } }, arrows = async (sel, val, dir, n = 60) => { $(sel).focus(); for (let i = 0; i < n && !val(); i++) { $(sel).dispatchEvent(new KeyboardEvent('keydown', { key: dir, code: dir, bubbles: true, cancelable: true })); await wait(8); } }, puz = k => S().puzzles[k];
+
+  /* ═════════ 談話、工具、公事包 ═════════ */
+  const say = r => { for (const t of r.text || []) log('    ' + t.slice(0, 80)); };
+  /** 走過去談話。acts 為依序要做的事，最後一定離開 */
+  const talk = async (id, acts, o = {}) => {
+    if (!o.on) { const r = await B.meet(id); if (o.say) say(r); ok(r.ok, `找 ${id} 談話：${r.why}`); } log(`  〈${id}〉${G.clock.text()}　${G.world.current?.id}`);
+    for (const a of acts) { ok(ui().talk, `${id} 提早結束談話，還沒 ${a.join(' ')}`); const r = await B.act(a, o.prefer); if (r.err) { await B.act(['leave']); throw new Fail(`${id}　${a.join(' ')}：${r.err} ${JSON.stringify(r.menu || r.ui || '')}`); } log(`   ▸ ${a.join(' ')}　${r.at || ''}`); if (o.say) say(r); }
+    if (ui().talk) await B.act(['leave']); for (let i = 0; i < 20 && G.dialogue.active; i++) await step(.3); ok(!G.dialogue.active, '談話結束', ui()); await step(.6); await settle(); };
+  const trace = async (id, tool) => { const r = await B.trace(id, tool); ok(r.ok, '痕跡 ' + id, r); await step(.5); await settle(); }, photo = async (node, at, look, fov) => { await go(node); d.walk(at[0], at[2], { near: .12, time: 6 }); const r = await B.photo(look, fov); await wait(100); await step(1); ok(r.near, '機位對上', r); };
+  const bag = async () => { await key('Tab', .4); if (!$('.bag-cell')) await click('[data-tab=bag]'); }, combine = async (a, b) => { await bag(); await click('.bag-side [data-f=item]'); await click(`.bag-cell[data-k=item][data-id=${a}]`); await click('.bag-sheet [data-do=combine]'); await click(`.bag-cell[data-k=item][data-id=${b}]`); await wait(900); await step(.3); await leave(); };
+
+  /* ═════════ 要做的事 ═════════
+     T(標題, 做完該有的東西, 做法)。東西寫成「種類:名稱」：ev 證物、item 物品、tool 工具、flag 旗標、star 星票、claim 聽過的證詞、broken 改口、door 打開的門、quest 支線 */
+  const list = B.tasks = [], T = (name, gives, run) => list.push({ name, gives: gives.split(' ').filter(Boolean), run }), scene = name => list.push({ scene: name });
+  B.has = q => { const [k, v, n] = q.split(':'), s = S(); return !!{ ev: () => s.ev[v], item: () => s.items[v], tool: () => s.tools[v], flag: () => s.flags[v], star: () => s.stars[v], claim: () => s.claims[v], broken: () => s.claims[v]?.state === 'broken', door: () => G.interact.openables.get(v)?.amount > .5, quest: () => s.quests[v] && (s.quests[v].done || s.quests[v].stage >= +(n || 0)), solved: () => s.puzzles[v]?.done }[k](); };
+
+  scene('序幕');
+  list.push({ name: '收到一封信：按住空白鍵略過序幕', gives: ['ev:letter'], real: 'prologue' });
+
+  scene('售票大廳');
+  T('碎票：六片拖回原位，打票、翻面、收進證物袋', 'ev:ticket', async () => {
+    await use('ticket', 1); await wait(800); const slot = i => { const b = $$('.sxd-piece').find(e => +e.dataset.piece === i).querySelector('.sxd-selection').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+    for (let g = 0; g < 9; g++) { const o = puz('ticket')?.inst?.order; if (!o) { await drag(lin(slot(1), slot(2), 6)); await wait(450); continue; } const s = o.findIndex((v, i) => v !== i); if (s < 0) break; await hit(...slot(o[s])); await wait(80); await hit(...slot(s)); await wait(420); }
+    for (let i = 0; i < 6 && !S().ev.ticket; i++) { const b = $$('.sxd-act').find(b => shown(b) && !b.hidden); b?.click(); await wait(1500); await step(.2); } await settle(); });
+  T('售票亭：抽屜、銅牌', 'item:officekey item:coin', async () => { for (const i of ['lobby.officekey', 'lobby.coin1', 'lobby.coin2', 'lobby.plaque']) await use(i); });
+  T('立鐘：鐘裡的修理牌、鐘面後的星票，再把慢了的鐘撥準', 'ev:clock3 star:clock', async () => {
+    await open('clock.case'); await use('clock3'); await open('clock.face'); await step(1); await use('lobby.star.clock'); await use('clock', 1); await step(1.2);
+    for (let i = 0; i < 14 && puz('clock').off; i++) { const o = parts('撥針')[0].obj, c = at3(obj({ obj: o }).localToWorld(V())), h = at3(obj({ obj: o }).localToWorld(V(0, .038, .02))), a = Math.atan2(h[1] - c[1], h[0] - c[0]), k = -puz('clock').off / 120 * Math.PI * 2, w = Math.max(-6, Math.min(6, k)); await drag(arc(c, Math.max(20, Math.hypot(h[0] - c[0], h[1] - c[1])), a, a + w, Math.ceil(Math.abs(w) * 8) + 2)); } ok(puz('clock').off === 0, '鐘走準了', puz('clock')); await leave(); });
+  T('海報：從翹起的角往下撕', 'ev:poster', async () => { await use('poster', 1); await step(1); const a = B.local(0, -.245, .04, 0); await drag(lin([a.x, a.y], [a.x + 130, a.y + 190], 22), .04); await step(1.2); await settle(); await leave(); });
+  T('寄物間：工具箱、失物簿', 'tool:uv tool:powder quest:brooch:0', async () => { await open('lobby.cloakgate'); for (const i of ['lobby.tool.uv', 'lobby.tool.powder', 'lobby.lostbook']) await use(i); });
+  T('首映票背面的分機：從大廳撥 427，化妝間的門會開', 'ev:phone flag:dressingOpen', async () => { await use('phone.lobby', 1); await step(1); for (const k of '427') { await press(k); await step(2.2); } for (let i = 0; i < 80 && !ui().talk; i++) await step(.3); const r = await B.turn(); say(r); await step(2); await leave(); });
+  T('趙子衡：晚報的「逃走的女主角」', 'ev:zhaophoto claim:zhao_moon claim:zhao_window claim:zhao_money', () => talk('zhao', [['ask', 'photo'], ['ask', 'where'], ['ask', 'gaomoney']], { say: 1 }));
+  T('高啟明：他碰過片盒嗎', 'claim:gao_touch claim:gao_alibi claim:gao_director claim:gao_zhao', () => talk('gao', [['ask', 'touch'], ['ask', 'alibi'], ['ask', 'director'], ['ask', 'reporter']], { say: 1 }));
+
+  scene('舞台');
+  T('麥克風、杯子、絹花', 'ev:mic ev:glass star:flower', async () => { await go('stage.recorder', 'stage'); await use('stage.mic', 1); await key('KeyR', .8); await settle(); await use('stage.glass'); await use('stage.flower'); });
+  T('錄音機：兩盤各放一遍，辨認三個聲音，再把波形疊起來', 'ev:tape', async () => {
+    await use('recorder', 1); await step(1); for (const k of ['B', 'A']) { await tap('帶盒 ' + k, 0, 1.5).catch(() => { }); await tap('播放'); await step(14); }
+    for (const [t, k] of [[4.6, '汽笛'], [6.6, '汽笛'], [8.9, '杯子摔碎']]) { const o = obj(parts('記錄紙')[0]); await hit(...at3(o.parent.localToWorld(V((40 + t / 12 * 944) / 1024 * .7 - .35, -.122, .012)))); await wait(150); await button(k); await wait(150); await step(.4); }
+    await tap('疊合'); await wait(400); const val = k => +$(`.yjm-dial-${k} .yjm-turn`).getAttribute('aria-valuenow'); await arrows('.yjm-dial-speed .yjm-turn', () => val('speed') === 114, val('speed') < 114 ? 'ArrowRight' : 'ArrowLeft'); await arrows('.yjm-dial-shift .yjm-turn', () => val('shift') === -6, val('shift') < -6 ? 'ArrowRight' : 'ArrowLeft'); $('.yjm-compare').click(); await wait(7000); await step(.5); await settle(); await leave(); });
+  T('陸川：那聲晚安是錄音', 'claim:lu_live claim:lu_horn claim:lu_door broken:lu_live ev:lu item:boothkey', () => talk('lu', [['ask', 'night'], ['ask', 'sound'], ['ask', 'door'], ['deny', 'lu_live', 'tape']], { say: 1 }));
+
+  scene('放映間');
+  T('剪接桌：把走廊影格排回順序', 'ev:film', async () => { await go('booth.table', 'booth'); await use('film', 1); await wait(500); for (let g = 0; g < 7; g++) { const s = puz('film').inst, bad = s.order.findIndex((v, i) => v !== i); if (bad < 0) break; $$('.yjm-slide')[bad].click(); await wait(40); $$('.yjm-slide')[s.order.indexOf(bad)].click(); await wait(80); } const s = puz('film').inst; for (let i = 0; i < 6; i++) if (s.flip[s.order[i]]) { $$('.yjm-rotate')[i].click(); await wait(60); } $('.yjm-project').click(); await wait(9000); await step(.5); await settle(); await leave(); });
+  T('寄物單副聯：用鉛筆把壓痕塗出來', 'ev:receipt', async () => { await use('receipt', 1); await step(1); const o = obj(parts('空白')[0]), c = V(); o.geometry.computeBoundingBox(); o.geometry.boundingBox.getCenter(c); const p = (x, y) => at3(o.localToWorld(c.clone().add(V(x, y, 0)))), a = p(-.06, .1), b = p(.08, -.11); for (let r = 0; r < 3 && !puz('receipt')?.done; r++) { const L = []; for (let i = 0; i <= 22; i++) { const y = a[1] + (b[1] - a[1]) * i / 22; L.push(...(i % 2 ? lin([b[0], y], [a[0], y], 6) : lin([a[0], y], [b[0], y], 6))); } await drag(L, .017); } await step(1); await settle(); await leave(); });
+  T('片盒上的紅封：撲粉、採下指紋', 'item:lifted', () => trace('booth.redseal', 'powder'));
+  T('字紙簍裡的刀片', 'ev:razor', () => use('booth.razor'));
+  T('放映窗縫裡的星票', 'star:window', async () => { await open('booth.shutter2'); await use('booth.star'); });
+  T('寄物櫃乙 7：2202', 'flag:lockerOpened ev:white item:whitereel', async () => {
+    await use('lockers.乙7', 1); await step(.8); const G4 = [2, 2, 0, 2], w = () => puz('lockers')?.w?.['乙7'], at = i => { const m = new THREE.Matrix4(), o = G.closeup.current.parts[0].obj; o.getMatrixAt(13 * 4 + i, m); return at3(V().setFromMatrixPosition(m.premultiply(o.matrixWorld))); }; mouse.move(...at(0)); mouse.wheel(100); await step(.2); for (let i = 0; i < 4; i++) for (let k = 0; k < 10 && w()[i] !== G4[i]; k++) { mouse.move(...at(i)); mouse.wheel(100); await step(.16); } ok(w().join('') === '2202', '號碼轉到 2202', w()); await key('KeyE', 2.5); await leave(); await use('locker.white'); });
+
+  scene('經理室與監視器室');
+  T('休息室的威士忌杯', 'item:glasscup', () => use('foyer.glasscup'));
+  T('字紙簍裡的碎紙，黏回合約', 'ev:contract', async () => {
+    await use('office.tornbits'); await use('contract.office', 1); await step(1); const C = (await import(new URL('src/puzzles/documents/contract.js', location.href))).pieces().map(p => p.c), all = () => G.closeup.current.parts.filter(p => p.label === '碎紙'), st = i => puz('contract').p?.[i] || [[-.27, .12, 2.1], [.25, .13, -1.05], [-.18, -.13, .8], [.3, -.03, 2.6], [-.29, -.04, -1.6], [.19, -.14, .55], [-.19, .06, -.5], [.27, .05, -2.4], [.18, .02, 1.5]][i], px = (x, y) => at3(obj(all()[0]).parent.localToWorld(V(x, y, .016)));
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) { const s = st(i); if (s[3]) continue; const n = parts('碎紙').indexOf(all()[i]); if (n < 0 || B.part('碎紙', n).err) continue; const k = Math.round(-Math.atan2(Math.sin(s[2]), Math.cos(s[2])) / (Math.PI / 12)); if (k) await roll('碎紙', n, -k, .02); const f = part('碎紙', n), a = px(s[0], s[1]), b = px(...C[i]); await drag(lin([f.x, f.y], [f.x + b[0] - a[0], f.y + b[1] - a[1]], 8)); } await step(3); await settle(); await leave(); });
+  T('菸灰缸裡的白封', 'ev:seal', () => use('office.seal'));
+  T('監視器室的密碼鎖：戲院的電話 1928', 'door:cctv.door', async () => { await use('keypad:cctv', 1); await step(.5); for (const k of '1928') await tap(`「${k}」`, 0, .2); await tap('旋鈕'); await step(2.5); await leave(); });
+  T('重放錄影：三次經過樓梯的人', 'ev:cctv', async () => {
+    await use('cctv', 1); await step(1); await tap('錄影重放', 0, 1); const T0 = 78600, T1 = 79920; ok(G.lights.circuit('cctv') !== false, '監視器有電'); await wait(50);
+    for (const t of [78840, 78900, 79260]) { const r = $('.cc-track').getBoundingClientRect(); await hit(r.x + r.width * (t - T0) / (T1 - T0), r.y + r.height / 2, .1); await key('Space', 18); if (ui().top !== 'closeup') break; } await wait(100); await step(.3); await settle(); await leave(); });
+  T('停電：到地下室把總開關扳回來', 'flag:blackoutFixed', async () => {
+    for (let i = 0; i < 40 && !S().flags.blackout; i++) { if (i % 6 === 0) await go(i % 12 ? 'lobby.center' : 'hall.front'); await step(20); await wait(200); } ok(S().flags.blackout, '停電了', G.clock.text()); await use('circuit:main', 1); await step(1); const s = () => puz('circuit:main'), N = ['大廳', '走廊', '舞台', '後台', '監視器', '舊館饋線'], J = [1, 1, 0, 0, 0, 1];
+    for (let i = 0; i < 6; i++) if (s().sw[i]) await tap(N[i] + '刀閘', 0, .3); for (const [i, n] of ['甲線總閘', '乙線總閘'].entries()) if (!s().main[i]) await tap(n, 0, .7); for (let i = 0; i < 6; i++) if (s().jack[i] !== J[i]) await tap(N[i] + '的插頭', 0, .6); for (let i = 0; i < 6; i++) if (!s().sw[i]) await tap(N[i] + '刀閘', 0, .9); await step(3); await leave(); });
+
+  scene('化妝間、場記室、道具間');
+  T('放熱水，用手鏡讀鏡子上的反字', 'ev:mirror', async () => { await go('dressing.center', 'dressing'); await use('dressing.hot'); await step(16); await use('dressing.fog', 1); await step(1); await tap('手鏡', 0, 1); for (const [x, y] of [[0, 0], [30, 0], [-30, 0], [0, -30], [0, 30], [0, 0]]) { if (S().ev.mirror) break; const p = part('手鏡'), q = B.mirrorText(); await drag(lin([p.x, p.y], [p.x + q[0] + x, p.y + q[1] + y], 14), .05); mouse.move(p.x + q[0] + x, p.y + q[1] + y); await step(1.6); } await settle(); await leave(); });
+  T('星形音樂盒：聽一遍，再把兩段旋律彈回去', 'ev:box item:lens', async () => { await use('musicbox', 1); await step(1); await tap('發條', 0, 8); await press('5', '6', '5', '3', '4'); await step(9); await press('1', '4', '5', '6', '1', '7', '5'); await step(5); await settle(); await leave(); });
+  T('旅行箱、珍珠、首飾盒、劇本', 'ev:plan star:pearls item:moonkey item:halfA', async () => { await use('dressing.plan'); await use('dressing.pearls'); await open('dressing.jewel'); await use('dressing.rosette'); await step(1); await use('dressing.moonkey'); await use('dressing.play'); await use('dressing.halfA'); });
+  T('場記室：分鏡本、半張照片、鏡框', 'ev:script item:halfB item:frame', async () => { for (const i of ['script.storyboard', 'script.halfB', 'script.frame']) await use(i); });
+  T('葉晴：她不是場記', 'claim:ye_clerk claim:ye_corridor claim:ye_away broken:ye_clerk ev:ye', () => talk('ye', [['ask', 'job'], ['ask', 'camera'], ['ask', 'away'], ['deny', 'ye_clerk', 'box']], { say: 1 }));
+  T('後台鑰匙', 'item:propkey', async () => { await use('script.propkey', 1); await settle(); for (let i = 0; i < 12 && !ui().talk && !S().items.propkey; i++) await step(.25); if (ui().talk) { say(await B.turn(['月白請我來的'])); if (ui().talk) await B.act(['leave']); } await settle(); });
+  T('公事包：鏡片裝回鏡框，兩個半張拼成一張', 'tool:magnifier item:oldphoto quest:ice:0', async () => { await combine('lens', 'frame'); await combine('halfA', 'halfB'); });
+  T('兩張平面圖疊起來，走出暗道', 'ev:map', async () => {
+    await bag(); await click('.bag-cell[data-k=ev][data-id=plan]'); await click('.bag-sheet [data-do=overlay]'); await wait(900); await button('倒轉'); await wait(900); const r = $('.gla-canvas').getBoundingClientRect(), k = r.width / 892, p = [r.x + r.width / 2, r.y + r.height / 2], s = puz('map').inst; await drag(lin(p, [p[0] - s.offsetX * k, p[1] - s.offsetY * k], 14)); await wait(1200);
+    const W = [32, 33, 25, 26, 18, 19, 11, 12, 13, 21, 22, 14, 6, 7], D = { 1: 'ArrowRight', '-1': 'ArrowLeft', 8: 'ArrowDown', '-8': 'ArrowUp' }; $('.gla-canvas').focus(); for (let i = 1; i < W.length; i++) { $('.gla-canvas').dispatchEvent(new KeyboardEvent('keydown', { key: D[W[i] - W[i - 1]], code: D[W[i] - W[i - 1]], bubbles: true, cancelable: true })); await wait(40); } await wait(3000); await step(.5); await leave(); });
+  T('道具間的圓形鐵盒', 'ev:cake', () => use('props.cake'));
+
+  scene('地下與舊館');
+  T('地下室：搖把、撬棍、保險絲', 'item:crank item:crowbar item:fuse', async () => { for (const i of ['base.crank', 'base.crowbar', 'base.fuse']) await use(i); });
+  T('衣櫃後的窄道：低光照出腳印', 'ev:foot', async () => { for (const i of ['dressing.closet.doorL', 'dressing.closet.doorR', 'dressing.closet.clothes']) await open(i).catch(() => { }); await open('dressing.wardrobe'); await trace('passage.foot2', 'torch'); });
+  T('舊館的保險絲', 'flag:oldwingPower', async () => { await open('fusebox:oldwing.lid'); await use('fusebox:oldwing', 1); await step(.6); const L = G.closeup.current.parts.map(p => String(typeof p.label === 'function' ? p.label(p) : p.label)), seat = L.find(l => /座|險絲/.test(l)), lever = L.find(l => /柄|閘/.test(l)); await tap(seat, 0, 1.2); if (!S().flags.oldwingPower) await tap(lever, 0, 1.2); await step(1); await leave(); });
+  T('鏡廳：六面鏡子把光送到石像', 'door:mirror.gate', async () => {
+    await use('beams.lamp'); await step(1); for (const [k, a] of Object.entries({ v0: 180, v2: 324, v4: 108, v1: 252, s: 150, m5: 258 })) { await use('beams.' + k, 1); await step(.7); const n = Math.round((((a - puz('beams').n[k]) % 360 + 540) % 360 - 180) / 6); mouse.move(480, 270); for (let i = 0; i < Math.abs(n); i++) { mouse.wheel(Math.sign(n) * 100); await step(.05); } ok(puz('beams').n[k] === a, '鏡子轉到位 ' + k, puz('beams').n[k]); await leave(); } if (!B.has('solved:beams')) { await use('beams.statue'); await step(3); } d.walk(P().x + 1.5, P().z + 1.5, { time: 2 }); await step(6); });
+  T('北塔的沈月白：她考妳一題', 'flag:shenFound ev:shen claim:shen_alone', () => talk('shen', [['ask', 'quiz'], ['ask', 'alone']], { say: 1, prefer: ['還在下', '走回去'] }));
+  T('大皮箱的三個號碼', 'ev:black item:blackreel', async () => { await use('trunk', 1); await step(.8); const L = G.closeup.current.parts.slice(0, 3).map(p => typeof p.label === 'function' ? p.label(p) : p.label); for (const [i, t] of [5, 8, 3].entries()) { const n = t - (puz('case')?.digits?.[i] ?? 0); if (n) await roll(L[i], 0, n); } await tap('銅扣', 0, 3); await tap('黑色片盤', 0, 1.5); await settle(); await leave(); });
+  T('窗邊的舊紅傘', 'star:umbrella', () => use('tower.umbrella'));
+  T('舊放映機：穿片、裝搖把、對焦，看白色那一卷的片尾', 'ev:credits', async () => {
+    const st = () => puz('projector'); await use('projector', 1); await step(.6); await tap('片盤架', 0, 1.5); for (let i = 0; i < 6 && !st()?.reel; i++) { const b = $$('button').filter(b => shown(b) && b.textContent.includes('白色')).at(-1); b?.click(); await wait(200); await step(.6); } await step(2);
+    const A = [[1.585, -.148], [1.33, -.1235], [1.12, -.2], [.9, -.1335], [.615, -.168]], at = p => at3(obj(G.closeup.current.parts[0]).parent.localToWorld(V(.1, p[0], p[1]))); for (let n = 0; n < 9 && (st()?.thread ?? 0) < 4; n++) { const f = part('片頭'); await drag(lin([f.x, f.y], at(A[(st().thread || 0) + 1]), 14), .03); await step(1); } ok(st().thread >= 4, '片子穿好了', st()); await step(1.5); await tap('方軸', 0, 1.5);
+    for (let i = 0; i < 40 && Math.abs(st().focus - .63) > .03; i++) { $(st().focus < .63 ? '[data-act=fp]' : '[data-act=fm]').click(); await step(.05); } document.activeElement?.blur(); G.input.hold('jump', true); dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ' })); for (let i = 0; i < 90 && !S().ev.credits; i++) await step(.5); dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', key: ' ' })); G.input.hold('jump', false); await settle(); await leave(); });
+
+  scene('銀星街');
+  T('自己的事務所：錄音機、螢光劑、望遠鏡', 'tool:recorder tool:luminol tool:scope', async () => { for (const i of ['agency.recorder', 'agency.luminol', 'agency.scope']) await use(i); });
+  T('指紋比對儀：紅封與威士忌杯', 'ev:print', async () => {
+    await use('print.agency', 1); await step(.6); const s = () => puz('print'); for (let i = 0; i < 5 && !/高|杯/.test(G.closeup.current.layer.el.textContent); i++) await tap('參考指紋', 0, .6); const lens = obj(G.closeup.current.parts[1]), c = () => at3(lens.getWorldPosition(V())), R = at3(obj(G.closeup.current.parts[0]).localToWorld(V(.165, 0, 0)))[0] - c()[0];
+    for (let r = 0; r < 4; r++) { for (let i = 0; i < 200 && Math.abs(s().ang) > 1.6; i++) { mouse.move(c()[0] + R, c()[1]); mouse.wheel(s().ang > 0 ? -100 : 100); d.step(.03); } for (const [u, v] of [[0, .7], [0, 0], [-.36, .3], [.32, .02], [-.12, -.42]]) await hit(...at3(lens.localToWorld(V(u * .139, v * .139, 0))), .3); await step(2.5); if (S().ev.print) break; await tap('參考指紋', 0, .6); } await settle(); await leave(); });
+  T('藍月：江曼妮說她沒離開過', 'claim:man_inside', () => talk('man', [['ask', 'night']], { say: 1 }));
+  T('江曼妮：她去過後台', 'broken:man_inside ev:man', () => talk('man', [['deny', 'man_inside', 'cake']], { say: 1 }));
+  T('海燕旅社：櫃檯的鑰匙', 'item:key203', () => use('hotel1.key203'));
+  T('203：床墊下的信封', 'ev:cash', () => use('room203.cash'));
+  T('203 的窗口拍同一個角度：被雨棚擋住', 'ev:angle2f', () => photo('203.window', [21.6, 0, -12], [16.2, 1.6, -30], 50));
+  T('屋頂西緣拍同一個角度', 'ev:angleroof', () => photo('hroof.edge', [21.45, 0, -9], [16.2, 1.6, -30], 50));
+  T('趙子衡：窗口、月光、錢', 'broken:zhao_moon broken:zhao_window broken:zhao_money flag:zhaoBroke', () => talk('zhao', [['deny', 'zhao_moon', 'man'], ['deny', 'zhao_window', 'angle2f'], ['deny', 'zhao_money', 'cash']], { say: 1 }));
+  T('203 暗房：未裁切的底片', 'ev:negative', () => use('room203.negative'));
+  T('霧港分局：周維安', 'claim:zhou_norep flag:zhouTrust', () => talk('zhou', [['ask', 'rule'], ['ask', 'solid']], { say: 1 }));
+  T('分局檔案室：總機紀錄', 'ev:calls', () => use('police.calls'));
+  T('高公館：花盆下的鑰匙，畫後的保險箱', 'item:gaokey ev:order', async () => {
+    await use('gaogarden.gaokey'); await open('gao2.painting'); await use('safe.gao', 1); await step(.8); const id = Object.keys(S().puzzles).find(k => /safe/.test(k)), s = () => puz(id), c = () => at3(obj(parts('轉盤')[0]).getWorldPosition(V())), turn = async n => { for (let i = 0; i < Math.abs(n); i++) { mouse.move(c()[0] + 50, c()[1]); mouse.wheel(n > 0 ? -100 : 100); d.step(.02); if (i % 20 === 0) await wait(1); } }, dir = async g => { await turn(g); }; const K = s().c, mod = x => ((x % 100) + 100) % 100;
+    await dir(300 + mod(K[0] - s().d)); await dir(-(200 + mod(s().d - K[1])) + 0); await dir(mod(K[2] - s().d) || 100); ok(s().w.every((x, i) => Math.min(mod(x - K[i]), mod(K[i] - x)) <= 1.01), '三個輪片都對準', s()); await tap('把手', 0, 3); await settle(); await leave(); await use('gao2.order'); });
+  T('高公館書房：渡輪船票、車鑰匙', 'ev:ferry item:trunkkey', async () => { await use('gao2.ferry'); await use('gao2.trunkkey'); });
+  T('月白的公寓：書背裡的日記', 'ev:diary', async () => { for (const i of ['flat.dict', 'flat.spine', 'flat.diary']) if (G.interact.get(i)) await use(i).catch(e => log('   ' + e.message)); });
+  T('港務小屋：汽笛只響過一次', 'ev:horn', () => use('harboroffice.log'));
+
+  scene('回到戲院對質');
+  T('寄物櫃把手上的血', 'ev:blood', async () => { for (let i = 0; i < 2 && G.lights.circuit('front') !== false && i < 1; i++) for (const t of [...G.interact.targets.values()].filter(t => /^booth\.sw/.test(t.id))) await use(t.id).catch(() => { }); await trace('locker.blood', 'luminol'); });
+  T('高啟明：紅封上是他的指紋', 'broken:gao_touch ev:gao flag:gaoBroke', () => talk('gao', [['deny', 'gao_touch', 'print']], { say: 1 }));
+  T('陸川：二十二點零一分的門', 'broken:lu_door', () => talk('lu', [['deny', 'lu_door', 'cctv']], { say: 1 }));
+  T('葉晴：她離開過', 'broken:ye_away', () => talk('ye', [['deny', 'ye_away', 'diary']], { say: 1 }));
+  T('沈月白：不是一個人', 'broken:shen_alone flag:shenTrust', () => talk('shen', [['deny', 'shen_alone', 'lu']], { say: 1 }));
+
+  scene('推理板');
+  const board = async () => { if (!$('.bd-bar')) await key('KeyQ', .5); }, pageOf = async p => { await board(); await click(`[data-do=page][data-page=${p}]`, .3); }, card = async (k, r) => { if (!S().board.cards.some(c => c.k === k && c.ref === r)) { await click(`[data-tk=${k}]`); await click(`.tr[data-r="${r}"]`, .2); } return S().board.cards.find(c => c.k === k && c.ref === r).id; };
+  T('關係圖：把東西釘上去，拉起紅線', '', async () => {
+    await pageOf('free'); for (const [a, b] of [[['who', 'gao'], ['ev', 'print']], [['ev', 'white'], ['ev', 'receipt']], [['ev', 'clock3'], ['ev', 'cctv']], [['who', 'ye'], ['ev', 'script']]]) { const x = await card(...a), y = await card(...b), n = S().board.links.length; await wait(300); await hit(...(() => { const r = $(`.cd[data-c="${x}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()); await click('[data-do=link]'); await wait(50); const r = $(`.cd[data-c="${y}"]`).getBoundingClientRect(); await hit(r.x + r.width / 2, r.y + r.height / 2); await wait(100); ok(S().board.links.length > n, '牽上紅線 ' + a[1] + '－' + b[1], S().board.links.length); } });
+  T('假說：誰、怎麼做、為什麼、何時、何處、月亮為什麼消失', '', async () => {
+    await pageOf('hypo'); for (const [q, v, e] of [['who', 'gao', 'print'], ['how', 'swap', 'film'], ['why', 'credit', 'credits'], ['when', 'b', 'clock3'], ['where', 'locker', 'receipt'], ['moon', 'stop', '']]) { await click(`[data-do=ask][data-q=${q}]`); await click(`[data-do=set][data-v=${v}]`); if (e) await click(`.tr[data-r=${e}]`); const h = S().board.hypo; ok(h[q] === v && (!e || h.proof[q].includes(e)), '假說 ' + q, [h[q], h.proof[q]]); } });
+
+  scene('指認');
+  /** 台上：讀完字幕，直到需要出示證物、做選擇或換到別的畫面 */
+  const stage = async stop => { for (let i = 0; i < 900; i++) { const t = G.ui.top()?.id; if (stop.includes(t)) return t; ok(!G.errors.some(e => /finale/.test(e)), '沒有錯誤', G.errors); d.key('KeyE'); await step(.25); await wait(4); } throw new Fail('台上停住了 ' + JSON.stringify(ui())); };
+  T('從推理板提出指控，走上舞台', 'flag:accused', async () => { await board(); await click('[data-do=accuse]', .5); if (G.ui.top()?.id === 'confirm') await click('[data-act=yes]', .5); ok(G.ui.top()?.id === 'charge', '指認書打開了', ui()); const on = $$('.charge [data-q][aria-pressed=true]').map(b => b.dataset.q + ':' + b.dataset.v); log('  指認書', on, '佐證', $$('.charge .chip').map(b => b.dataset.e)); ok(on.length === 6, '假說帶進了指認書', on); await click('[data-go]', .3); await click('[data-act=yes]', .3); });
+  T('五道防線：每一句都用證物回他', '', async () => {
+    let n = 0; for (;;) { const t = await stage(['pick', 'choose']); if (t === 'choose') break; const claim = $('.pick .pick-claim').textContent, pre = $$('.pick [data-e][aria-pressed=true]').map(b => b.dataset.e); let want = /監視器|大廳/.test(claim) ? 'clock3' : /導演/.test(claim) ? 'credits' : /寄/.test(claim) ? 'receipt' : /片盒|碰/.test(claim) ? 'print' : 'negative'; for (const e of pre) if (e !== want) $(`.pick [data-e=${e}]`).click(); if (!pre.includes(want)) $(`.pick [data-e=${want}]`).click(); log(`   ${$('.pick h2')?.textContent || ''}　${claim.slice(0, 40)}　已附 ${pre}　→ ${want}`); await click('.pick [data-act=ok]', .3); n++; } log('   用證物贏下', n, '輪'); });
+  T('最後一場放映：公開', 'flag:solvedPublic', async () => { log('   ', $$('.choose button').map(b => b.textContent.trim())); await button('把原版放上去'); ok(await stage(['report']) === 'report', '走到結案報告', ui()); });
+  T('結案報告：評價、推理、時間線、遺漏', '', async () => {
+    const R = S().ending.report, txt = () => $('.rep-pane').innerText.replace(/\s+/g, ' '); log('  ', $('.rep-head').innerText.replace(/\s+/g, ' ')); ok(R.acc === 100, '推理正確率 100%', R.acc); for (const t of ['sum', 'qa', 'time', 'miss']) { await click(`.report [data-tab=${t}]`); log(`   ${t}：${txt().slice(0, 260)}`); } const rows = $$('.rep-time tr'); await click('.report [data-tab=time]'); ok($$('.rep-time tr').length > 20, '時間線', rows.length); log('   已查證', $$('.rep-time tr.known').length, '/', $$('.rep-time tr').length); ok(R.lost === 0, '五輪全勝', R); ok(R.score >= 78, '評價', R.score); });
+
+  scene('回到指認之前');
+  list.push({ name: '報告上的「回到指認之前」', gives: [], real: 'rewind' });
+  const again = list.filter(t => /^(從推理板提出|五道防線)/.test(t.name || '')); for (const t of again) list.push({ ...t, name: '再一次：' + t.name });
+  T('最後一場放映：先問葉晴', 'flag:solvedPrivate', async () => { await button('先問葉晴'); ok(await stage(['report']) === 'report', '走到結案報告', ui()); log('  ', $('.rep-head').innerText.replace(/\s+/g, ' ')); ok(['public', 'private'].every(e => G.state.meta.endings.includes(e)), '兩個結局都收進檔案', G.state.meta.endings); });
+  T('收起報告，在清晨的霧港走走', '', async () => { await click('.report [data-act=walk]', 1); await wait(1500); await step(2); ok(!G.ui.stack.length && G.player.control !== false, '又能走動了', [ui(), G.player.control]); const a = P().clone(); d.hold('forward', 1.2); ok(P().distanceTo(a) > .5, '往前走得動', [a.toArray(), P().toArray(), G.world.current?.id]); });
+
+  /** 做第 i 件事。回傳 null（做到了）或說明 */
+  B.run = async i => { const t = list[i]; try { await t.run(); await step(.2); } catch (e) { return { why: e instanceof Fail ? e.message : e.stack, lack: t.gives.filter(q => !B.has(q)), ui: ui(), zone: G.world.current?.id, at: P().toArray().map(v => +v.toFixed(2)), time: G.clock.text(), err: G.errors.slice(-3) }; } const lack = t.gives.filter(q => !B.has(q)); return lack.length ? { why: '做完了，但是少了 ' + lack.join('、'), lack, ui: ui(), zone: G.world.current?.id, at: P().toArray().map(v => +v.toFixed(2)), time: G.clock.text(), err: G.errors.slice(-3) } : null; };
+  /** 收拾場面，並補上沒有拿到的東西 */
+  B.patch = async L => { try { G.dialogue.end?.(); G.closeup.current?.close(); G.ui.closeAll(); } catch (e) { log('    收拾時出錯', e.message); } await step(1); await wait(100); for (const q of L) { const [k, v, n] = q.split(':'), g = G.story; ({ ev: () => g.addEvidence(v, { silent: true }), item: () => g.giveItem(v, 1, { silent: true }), tool: () => g.giveTool(v, { silent: true }), flag: () => G.state.flag(v, true), star: () => g.addStar(v), claim: () => g.claim(v), broken: () => { g.claim(v); g.breakClaim(v, []); }, door: () => { const o = G.interact.openables.get(v); o.unlock?.(true); o.go(1); }, quest: () => g.quest(v, +(n || 0)), solved: () => { (S().puzzles[v] ||= {}).done = true; } })[k](); } await step(1); await settle(); };
+  B.save = () => { G.ui.closeAll(); d.step(.2); G.state.save('auto'); return JSON.stringify(S()); };
   return true;
 }
 
-module.exports = async ({ page, dev, shot, log, args }) => {
-  /* ═════════ 測試台 ═════════ */
-  class Fail extends Error { }
-  const bot = (name, ...a) => page.evaluate(([n, a]) => window.__bot[n](...a), [name, a]), wait = ms => page.waitForTimeout(ms), step = s => dev((d, s) => d.step(s), s), st = () => bot('state');
-  const must = (ok, what, more) => { if (!ok) throw new Fail(what + (more === undefined ? '' : '　' + JSON.stringify(more))); log('  ✓', what); };
-  const evid = async (...ids) => { await step(.1); const s = await st(); for (const id of ids) must(s.ev.includes(id), '證物 ' + id, s.ev); }, item = async (id, yes = true) => { const s = await st(); must(!!s.items[id] === yes, (yes ? '物品 ' : '用掉 ') + id, s.items); }, flag = async (...f) => { const s = await st(); for (const x of f) must(s.flags.includes(x), '旗標 ' + x, s.flags); }, zone = async z => { const s = await st(); must([].concat(z).includes(s.zone), '人在 ' + z, [s.zone, s.at]); };
-  const key = async (code, t = .1) => { await dev((d, c) => d.key(c), code); await step(t); };
-  const click = async sel => { const b = await page.$(sel); if (!b) throw new Fail('畫面上沒有 ' + sel); await b.click(); await step(.05); };
-  /** 走到節點或座標（門自己開） */
-  const go = async (to, z) => { const r = await bot('go', to); if (!r.ok) throw new Fail('走路：' + r.why + ' ' + JSON.stringify(r.at || '')); if (z) await zone(z); return r; };
-  /** 收起讀物、檢視；檢視時有「收下」就收下 */
-  const settle = async () => { for (let i = 0; i < 6; i++) { const u = await bot('ui'); if (!u.top || u.talk || ['closeup', 'instrument'].includes(u.top)) return u; if (u.top === 'inspect' && await page.$('.inspect [data-act=take]')) await click('.inspect [data-act=take]'); else await key('Escape', .3); await step(.3); await wait(30); } return bot('ui'); };
-  /** 走過去、對準、按 E，並把跳出來的東西看完收好 */
-  const use = async (id, { keep } = {}) => { const r = await bot('use', id); if (!r.ok) throw new Fail(`使用 ${id}：${r.why} ${JSON.stringify([r.focus, r.at])}`); return keep ? bot('ui') : settle(); };
-  const open = async id => { const r = await bot('open', id); if (!r.ok) throw new Fail(`${r.why} ${JSON.stringify([r.focus, r.at])}`); await settle(); };
-
-  /* —— 特寫中的手：真的滑鼠 —— */
-  const part = async (...a) => { const p = await bot('part', ...a); if (p.err) throw new Fail(p.err); return p; }, puz = k => bot('puzzle', k);
-  const tap = async (label, { n = 0, t = .45, bias } = {}) => { const p = await part(label, n, bias); await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.mouse.up(); await step(t); return p; };
-  const pull = async (a, b, { n = 12, t = .02 } = {}) => { await page.mouse.move(a.x, a.y); await step(.03); await page.mouse.down(); for (let i = 1; i <= n; i++) { await page.mouse.move(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n); if (t) await step(t); } await page.mouse.up(); await step(.1); };
-  const roll = async (label, dy, times = 1, n = 0) => { const p = await part(label, n); await page.mouse.move(p.x, p.y); for (let i = 0; i < times; i++) { await page.mouse.wheel(0, dy); await step(.03); } };
-  /** 繞著零件的軸心轉 rad（順時針為正） */
-  const spin = async (label, rad, { n = 0, per = .22 } = {}) => { const p = await part(label, n, [.75, 0]), r = Math.max(14, Math.hypot(p.x - p.ox, p.y - p.oy)), a0 = Math.atan2(p.y - p.oy, p.x - p.ox), N = Math.ceil(Math.abs(rad) / per); await page.mouse.move(p.x, p.y); await page.mouse.down(); for (let i = 1; i <= N; i++) { const a = a0 + rad * i / N; await page.mouse.move(p.ox + Math.cos(a) * r, p.oy + Math.sin(a) * r); await step(.02); } await page.mouse.up(); await step(.1); };
-  const leave = async () => { for (let i = 0; i < 4 && (await bot('ui')).top; i++) await key('Escape', .5); await step(.4); };
-
-  /* —— 談話、工具、公事包 —— */
-  const say = r => { for (const t of r.text || []) log('    ' + t.slice(0, 90)); };
-  /** 走過去談話。acts 為依序要做的事，最後一定離開 */
-  const talk = async (id, acts, { prefer = [], meet = true } = {}) => {
-    if (meet) { const r = await bot('meet', id); say(r); if (!r.ok) throw new Fail(`找 ${id} 談話：${r.why}`); } const S0 = await st(); log(`  〈${id}〉${S0.time}`);
-    for (const a of [...acts, ['leave']]) { const u = await bot('ui'); if (!u.talk) { if (a[0] === 'leave') break; throw new Fail(`${id} 提早結束談話，還沒 ${a.join(' ')}`); } const r = await bot('act', a, prefer); if (r.err) { await bot('act', ['leave']); throw new Fail(`${id}　${a.join(' ')}：${r.err} ${JSON.stringify(r.menu || r.ui || '')}`); } log('   ▸', a.join(' ')); say(r); }
-    must(!await dev(d => d.G.dialogue.active), '談話結束'); await step(.8); await settle(); };
-  const star = async id => must((await st()).stars.includes(id), '星票 ' + id), claim = async (...ids) => { const s = await st(); for (const i of ids) must(s.claims.includes(i), '聽過 ' + i, s.claims); }, broke = async (...ids) => { const s = await st(); for (const i of ids) must(s.broken.includes(i), '改口 ' + i, s.broken); };
-  const trace = async (id, tool) => { const r = await bot('trace', id, tool); if (!r.ok) throw new Fail(`痕跡 ${id}：${JSON.stringify(r)}`); log('  ✓ 痕跡', id); }, quest = async (id, n) => { const v = await dev((d, id) => d.G.story.quest(id), id); must(v >= n || v === true, `支線 ${id} ≥ ${n}`, v); };
-  /** 公事包裡組合兩件物品 */
-  const combine = async (a, b) => { await key('Tab', .4); await click('[data-tab=bag]').catch(() => { }); await click('.bag-side [data-f=item]'); await click(`.bag-cell[data-k=item][data-id=${a}]`); await click('.bag-sheet [data-do=combine]'); await click(`.bag-cell[data-k=item][data-id=${b}]`); await wait(900); await step(.3); for (let i = 0; i < 3 && (await bot('ui')).top; i++) await key('Escape', .4); };
-  const press = async (...codes) => { for (const c of codes) { await page.keyboard.press(c); await wait(30); await step(.12); } };
-  const button = async (re, sel = 'button') => { const p = await page.evaluate(([re, sel]) => { const b = [...document.querySelectorAll(sel)].find(b => b.offsetParent && !b.disabled && new RegExp(re).test((b.getAttribute('aria-label') || '') + b.textContent)); if (!b) return null; const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, [re, sel]); if (!p) throw new Fail('沒有按鈕 ' + re); await page.mouse.click(...p); await wait(60); };
-
-  /* ═════════ 章節 ═════════ */
-  const CH = [], T0 = Date.now(), chapter = (name, gives, f) => CH.push([name, f || gives, f ? gives : {}]); let failed = [];
-  /** 章裡的一件事。--soft 時失敗了先記下來，繼續做下一件（除錯用） */
-  const task = async (name, f) => { const t = Date.now(); log(' ·', name); try { await f(); } catch (e) { if (!args.soft) throw e; failed.push(name); log('  ✗ ' + (e instanceof Fail ? e.message : e.stack)); log('    ' + JSON.stringify(await bot('ui')) + JSON.stringify((await st()).at)); if (args.shots) await shot('fail-' + failed.length); await dev(d => { d.G.dialogue.end?.(); d.G.closeup.close?.(); d.G.ui.closeAll(); d.step(.6); }); await wait(200); } const s = (Date.now() - t) / 1000; if (s > 8) log(`   （${s.toFixed(0)} 秒）`); };
-
-  chapter('序幕', async () => {
-    await dev(d => { d.G.ui.title(); d.step(.2); }); await wait(300); if (args.shots) await shot('00-title'); await click('[data-act=new]'); await wait(500); await step(.5);
-    must(await dev(d => d.G.state.playing && d.G.prologue.active), '序幕開始');
-    await page.keyboard.down('Space'); for (let i = 0; i < 14; i++) { await step(.05); await wait(100); } await page.keyboard.up('Space');
-    for (let i = 0; i < 40 && await dev(d => d.G.prologue.active); i++) { await step(.2); await wait(120); const u = await bot('ui'); if (u.top) { log('  信：' + (await page.evaluate(() => G.ui.top().el.innerText)).replace(/\s+/g, ' ').slice(0, 60)); await key('Escape', .2); } }
-    must(!await dev(d => d.G.prologue.active), '序幕結束'); await wait(1500); await step(1); await zone('lobby'); await evid('letter');
-    const s = await dev(d => { const G = d.G; return { sealed: !!G.interact.sealed, input: G.input.enabled, control: G.player.control, seat: !!G.player.seat, ui: G.ui.stack.map(l => l.id), left: [...document.querySelectorAll('.pro-skip,.cine')].map(e => e.className), names: G.scene.children.concat(G.world.root.children).map(o => o.name).filter(n => /^~(aud|env|pro)/.test(n)), time: G.clock.text(), fade: G.render.grade.fade, view: !!G.view, main: G.story.quest('main') }; });
-    must(!s.sealed && s.input && s.control && !s.seat && !s.ui.length && !s.names.length && !s.view && s.main === 0, '略過序幕後恢復原狀', s); log('  ', JSON.stringify(s));
-    const t0 = await dev(d => d.G.state.S.time); await step(2); must(await dev((d, t) => d.G.state.S.time > t, t0), '時鐘在走');
-  });
-
-  chapter('售票大廳', { ev: ['ticket', 'clock3', 'poster', 'phone'], item: ['officekey', 'coin'], tool: ['uv', 'powder'], flag: ['dressingOpen'], star: ['clock'] }, async () => {
-    await task('碎票：六片拖回原位，打票、翻面、收進證物袋', async () => {
-      await use('ticket', { keep: true }); await wait(800); const C = [[258, 211], [478, 211], [704, 211], [258, 358], [478, 358], [704, 358]].map(([x, y]) => ({ x, y }));
-      await pull(C[1], C[2], { n: 6, t: 0 }); await wait(700); for (let g = 0; g < 9; g++) { const o = (await puz('ticket')).inst.order, s = o.findIndex((p, i) => p !== i); if (s < 0) break; await pull(C[o.indexOf(s)], C[s], { n: 6, t: 0 }); await wait(700); }
-      for (let i = 0; i < 3 && !(await st()).ev.includes('ticket'); i++) { await wait(1200); const b = await page.evaluate(() => { const b = [...document.querySelectorAll('.instrument button')].find(b => /打票|翻到|證物/.test(b.textContent)); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }); if (b) await page.mouse.click(b.x, b.y); }
-      await wait(1200); await step(.5); await settle(); await evid('ticket'); });
-    await task('售票亭的抽屜', async () => { for (const i of ['lobby.officekey', 'lobby.coin1', 'lobby.coin2']) await use(i); await item('officekey'); await item('coin'); await use('lobby.plaque'); });
-    await task('立鐘：修理牌、鐘面後的星票，再把慢了的鐘撥準', async () => {
-      await open('clock.case'); await use('clock3'); await evid('clock3'); await open('clock.face'); await step(1); await use('lobby.star.clock'); await star('clock');
-      await use('clock', { keep: true }); await step(1.2); for (let i = 0; i < 14; i++) { const o = (await puz('clock')).off; if (!o) break; await spin('撥針搖把', -o / 120 * Math.PI * 2); } must((await puz('clock')).off === 0, '鐘走準了', await puz('clock')); await leave(); });
-    await task('海報：從翹起的角往下撕', async () => { await use('poster', { keep: true }); await step(1); const a = await bot('local', 0, -.245, .04, 0); await page.mouse.move(a.x, a.y); await page.mouse.down(); for (let i = 1; i <= 20; i++) { await page.mouse.move(a.x + i * 6, a.y + i * 9); await step(.03); } await step(1); await page.mouse.up(); await step(.5); await settle(); await leave(); await evid('poster'); });
-    await task('寄物間：工具箱、失物簿', async () => { await open('lobby.cloakgate'); await use('lobby.tool.uv'); await use('lobby.tool.powder'); await use('lobby.lostbook'); await quest('brooch', 0); });
-    // 首映票背面寫著後台分機 427：從大廳的電話撥過去，化妝間的門會開
-    await task('撥 427', async () => { await use('phone.lobby', { keep: true }); await step(1); for (const k of '427') { await page.keyboard.press(k); await step(2.2); } for (let i = 0; i < 60 && !(await bot('ui')).talk; i++) await step(.4); say(await bot('turn')); await step(1.5); await leave(); await evid('phone'); await flag('dressingOpen'); });
-  });
-
-  chapter('舞台', { ev: ['mic', 'glass', 'tape', 'lu'], item: ['boothkey'], broken: ['lu_live'], star: ['flower'] }, async () => {
-    await task('麥克風、杯子、絹花', async () => { await go('stage.recorder', 'stage'); await use('stage.mic', { keep: true }); await key('KeyR', .8); await settle(); await evid('mic'); await use('stage.glass'); await evid('glass'); await use('stage.flower'); await star('flower'); });
-    await task('錄音機：兩盤各放一遍，辨認三個聲音，再把波形疊起來', async () => {
-      await use('recorder', { keep: true }); await step(1); await tap('播放'); await step(14); await tap('帶盒 A　下午彩排', { t: 1.5 }); await tap('播放'); await step(13.5);
-      for (const [t, k] of [[4.6, '汽笛'], [6.6, '汽笛'], [8.9, '杯子摔碎']]) { const p = await bot('spot', '記錄紙', (40 + t / 12 * 944) / 1024 * .7 - .35, .02, 0); await page.mouse.click(p.x, p.y); await wait(300); await button(k); await wait(300); await step(.4); }
-      await tap('疊合比對'); await wait(700); const S = () => puz('tape'), B = await page.evaluate(() => [...document.querySelectorAll('.instrument button')].map(b => { const r = b.getBoundingClientRect(); return { t: b.textContent.trim(), l: b.getAttribute('aria-label') || '', x: r.x + r.width / 2, y: r.y + r.height / 2 }; }).filter(b => /^[−+－＋-]$/.test(b.t) || /增|減|加|慢|快|早|晚/.test(b.l)));
-      for (const b of B) { const a = (await S()).inst; await page.mouse.click(b.x, b.y); await wait(40); const z = (await S()).inst; b.d = [z.speed - a.speed, z.shift - a.shift]; } for (let i = 0; i < 60; i++) { const s = (await S()).inst, k = s.speed !== 114 ? 0 : 1, w = k ? -6 - s.shift : 114 - s.speed; if (!w) break; const b = B.find(b => Math.sign(b.d[k]) === Math.sign(w) && b.d[k]); await page.mouse.click(b.x, b.y); await wait(25); }
-      await button('疊合比對', '.instrument button'); await wait(8500); await step(.5); await leave(); await evid('tape'); });
-    await task('陸川：那聲晚安是錄音', async () => { await talk('lu', [['ask', 'night'], ['ask', 'sound'], ['ask', 'door'], ['deny', 'lu_live', 'tape']]); await claim('lu_live', 'lu_horn', 'lu_door'); await broke('lu_live'); await evid('lu'); await item('boothkey'); });
-  });
-
-  chapter('化妝間與場記室', { ev: ['mirror', 'box', 'plan', 'script', 'ye', 'map', 'cake'], item: ['moonkey', 'propkey', 'oldphoto'], tool: ['magnifier'], broken: ['ye_clerk'], star: ['pearls'] }, async () => {
-    await task('放熱水，用手鏡讀鏡子上的反字', async () => { await go('dressing.center', 'dressing'); await use('dressing.hot'); await step(11); await use('dressing.fog', { keep: true }); await step(1); await tap('手鏡', { t: 1 }); for (let i = 0; i < 3 && !(await st()).ev.includes('mirror'); i++) { const p = await part('手鏡'), q = await bot('mirrorText'); await pull(p, { x: p.x + q[0], y: p.y + q[1] }, { n: 14, t: .05 }); await step(2); } await leave(); await evid('mirror'); });
-    await task('星形音樂盒：聽一遍，再把兩段旋律彈回去', async () => { await use('musicbox', { keep: true }); await step(1); await tap('發條', { t: 6.5 }); await press('5', '6', '5', '3', '4'); await step(9); await press('1', '4', '5', '6', '1', '7', '5'); await step(3.5); await leave(); await settle(); await evid('box'); await item('lens'); });
-    await task('旅行箱、珍珠、首飾盒、劇本', async () => { await use('dressing.plan'); await evid('plan'); await use('dressing.pearls'); await star('pearls'); await open('dressing.jewel'); await use('dressing.rosette'); await step(1); await use('dressing.moonkey'); await item('moonkey'); await use('dressing.play'); await use('dressing.halfA'); await item('halfA'); });
-    await task('場記室：分鏡本、半張照片、鏡框', async () => { await use('script.storyboard'); await evid('script'); await use('script.halfB'); await item('halfB'); await use('script.frame'); await item('frame'); });
-    await task('葉晴：她不是場記', async () => { await talk('ye', [['ask', 'job'], ['ask', 'camera'], ['ask', 'away'], ['deny', 'ye_clerk', 'box']]); await claim('ye_clerk', 'ye_corridor', 'ye_away'); await broke('ye_clerk'); await evid('ye'); });
-    await task('當著她的面拿後台鑰匙', async () => { await use('script.propkey', { keep: true }); await wait(100); await settle(); for (let i = 0; i < 10 && !(await bot('ui')).talk; i++) await step(.2); if ((await bot('ui')).talk) say(await bot('turn', ['月白請我來的'])); await settle(); await item('propkey'); });
-    await task('公事包：組合放大鏡與舊照片', async () => { await combine('lens', 'frame'); must((await st()).tools.includes('magnifier'), '鏡片＋鏡框＝放大鏡'); await combine('halfA', 'halfB'); await item('oldphoto'); await quest('ice', 0); });
-    await task('兩張平面圖疊起來，走出暗道', async () => {
-      await key('Tab', .4); await click('[data-tab=bag]'); await click('.bag-cell[data-k=ev][data-id=plan]'); await click('.bag-sheet [data-do=overlay]'); await wait(900); await button('倒轉'); await wait(900); const c = await page.evaluate(() => { const r = document.querySelector('.gla-canvas').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }), k = c[2] / 892, p = [c[0] + c[2] / 2, c[1] + c[3] / 2], s = (await puz('map')).inst; await page.mouse.move(...p); await page.mouse.down(); await page.mouse.move(p[0] - s.offsetX * k, p[1] - s.offsetY * k, { steps: 14 }); await wait(100); await page.mouse.up(); await wait(1200);
-      await page.focus('.gla-canvas'); const D = { 1: 'ArrowRight', '-1': 'ArrowLeft', 8: 'ArrowDown', '-8': 'ArrowUp' }; for (let i = 1; i < MAZE.length; i++) { await page.keyboard.press(D[MAZE[i] - MAZE[i - 1]]); await wait(30); } await wait(3000); await step(.5); for (let i = 0; i < 4 && (await bot('ui')).top; i++) await key('Escape', .4); await evid('map'); });
-    await task('道具間的蛋糕', async () => { await use('props.cake'); await evid('cake'); });
-  });
-
-  /* ═════════ 執行 ═════════ */
-  const dir = args.ck && path.resolve(args.ck); if (dir) fs.mkdirSync(dir, { recursive: true });
-  const at = n => { const i = CH.findIndex(([k], j) => k === n || String(j) === n); if (n && i < 0) throw new Error('沒有這一章：' + n + '　' + CH.map(c => c[0]).join('、')); return i; };
-  const from = args.from ? at(args.from) : 0, to = args.to ? at(args.to) : CH.length - 1; const ready = async () => { await page.evaluate('(' + install + ')(__dev)'); await page.addStyleTag({ content: '*{backdrop-filter:none!important;filter:none!important;box-shadow:none!important;text-shadow:none!important}' }); await page.evaluate(() => { G.warm.update = () => { }; }); }; await ready();   // 不繪圖，貼圖也就不必預熱
-  if (from) { const S = fs.readFileSync(path.join(dir, `${from - 1}.json`), 'utf8'); await dev((d, S) => { d.G.state.adopt(JSON.parse(S)); d.G.leaving = true; }, S); await page.evaluate(S => { sessionStorage.setItem('ss3d.adopt', S); sessionStorage.setItem('ss3d.boot', 'adopt'); G.leaving = true; }, S); await page.goto(page.url().replace('&fresh', '')); await page.waitForFunction('window.__ready'); await ready(); await dev(d => { d.G.begin(false); d.step(.5); }); }
-  const budget = +(args.budget || 1e9) * 1000;   // 排隊的時間不算在內；快到時限就停在章與章之間，下次接著跑
-  for (let i = from; i <= to; i++) {
-    if (Date.now() - T0 > budget) { log(`時間到，下次從第 ${i} 章接著跑`); break; } const [name, f, gives] = CH[i], t0 = Date.now(), n0 = failed.length; log(`\n── ${i}　${name}`);
-    try { await f(); } catch (e) { const s = await st().catch(() => null); log('  ✗ ' + (e instanceof Fail ? e.message : e.stack)); log('  ' + JSON.stringify(s)); log('  ' + JSON.stringify(await bot('ui').catch(() => null)) + ' ' + JSON.stringify(await dev(d => d.G.errors.slice(-3)))); if (args.shots) await shot('fail-' + i); throw new Error(`卡在第 ${i} 章「${name}」`); }
-    let s = await st(); const lack = Object.entries({ ev: s.ev, item: Object.keys(s.items), tool: s.tools, flag: s.flags, star: s.stars, broken: s.broken }).map(([k, a]) => [k, (gives[k] || []).filter(x => !a.includes(x))]).filter(([, a]) => a.length);
-    if (lack.length) { if (!args.soft) throw new Error(`第 ${i} 章「${name}」少了 ${JSON.stringify(lack)}`); log('  補上', JSON.stringify(lack)); await dev((d, L) => { const g = d.G.story; for (const [k, a] of L) for (const x of a) ({ ev: () => g.addEvidence(x, { silent: true }), item: () => g.giveItem(x, 1, { silent: true }), tool: () => g.giveTool(x, { silent: true }), flag: () => d.G.state.flag(x, true), star: () => g.addStar?.(x) ?? g.star?.(x), broken: () => { g.claim(x); g.breakClaim(x, []); } })[k](); d.step(.5); }, lack); await settle(); s = await st(); }
-    log(`  ${((Date.now() - t0) / 1000).toFixed(0)} 秒　${s.time}　證物 ${s.ev.length}　星票 ${s.stars.length}${s.err ? '　遊戲錯誤 ' + s.err : ''}`);
-    if (dir) fs.writeFileSync(path.join(dir, i + '.json'), await dev(d => { const G = d.G; G.ui.closeAll(); d.step(.2); G.state.save('auto'); return JSON.stringify(G.state.S); }));
-  }
-  if (failed.length) throw new Error('沒有做成：' + failed.join('、'));
+/* ═════════ 頁面外：會重新載入頁面的幾件事，與執行 ═════════ */
+const REAL = {
+  /** 標題畫面 → 開始調查 → 按住空白鍵略過序幕。略過之後一切要恢復原狀 */
+  async prologue({ page, dev, log, shot, args, boot, must }) {
+    const step = s => dev((d, s) => d.step(s), s); await dev(d => { d.G.ui.title(); d.step(.2); }); await page.waitForTimeout(300); if (args.shots) await shot('00-title'); await page.click('[data-act=new]'); await page.waitForTimeout(500); await step(.5); must(await dev(d => d.G.state.playing && d.G.prologue.active), '序幕開始');
+    await page.keyboard.down('Space'); for (let i = 0; i < 14; i++) { await step(.05); await page.waitForTimeout(100); } await page.keyboard.up('Space');
+    for (let i = 0; i < 40 && await dev(d => d.G.prologue.active); i++) { await step(.2); await page.waitForTimeout(120); const t = await dev(d => { const l = d.G.ui.top(); if (!l) return null; const s = l.el.innerText.replace(/\s+/g, ' ').slice(0, 60); d.key('Escape'); return s; }); if (t) log('  信：' + t); }
+    must(!await dev(d => d.G.prologue.active), '序幕結束'); await page.waitForTimeout(1500); await step(1); await boot();
+    const s = await dev(d => { const G = d.G; return { zone: G.world.current?.id, letter: !!G.state.S.ev.letter, sealed: !!G.interact.sealed, input: G.input.enabled, control: G.player.control, seat: !!G.player.seat, ui: G.ui.stack.map(l => l.id), names: G.scene.children.concat(G.world.root.children).map(o => o.name).filter(n => /^~(aud|env|pro)/.test(n)), time: G.clock.text(), view: !!G.view, main: G.story.quest('main') }; });
+    must(s.zone === 'lobby' && s.letter && !s.sealed && s.input && s.control && !s.seat && !s.ui.length && !s.names.length && !s.view && s.main === 0, '略過序幕後恢復原狀', s); const t0 = await dev(d => d.G.state.S.time); await step(2); must(await dev((d, t) => d.G.state.S.time > t, t0), '時鐘在走');
+  },
+  /** 報告上的「回到指認之前」：頁面重新載入，回到提出指控的那一刻，證物都在，結局不在 */
+  async rewind({ page, dev, log, boot, must, ready }) {
+    const was = await dev(d => ({ ev: Object.keys(d.G.state.S.ev).length, t: d.G.state.S.time, top: d.G.ui.top()?.id })); must(was.top === 'report', '報告還開著', was); await Promise.all([page.waitForNavigation({ timeout: 200000 }), page.click('.report [data-act=pre]')]); await ready(); await dev(d => { d.G.begin(false); d.step(.5); }); await boot();
+    const s = await dev(d => { const S = d.G.state.S; return { ev: Object.keys(S.ev).length, ending: S.ending, ended: !!S.flags.ended, accused: S.flags.accused, zone: d.G.world.current?.id, hypo: S.board?.hypo?.who, ui: d.G.ui.stack.map(l => l.id), endings: d.G.state.meta.endings, err: d.G.errors.slice(0, 3) }; }); log('  ', JSON.stringify(s)); must(s.ev === was.ev && !s.ending && !s.ended && s.hypo === 'gao' && !s.ui.length && s.endings.includes('public'), '回到指認之前', s);
+  },
 };
+
+module.exports = async ({ page, dev, shot, log, args }) => {
+  const T0 = Date.now(), dir = args.ck && path.resolve(args.ck), must = (v, what, more) => { if (!v) throw new Error(what + (more === undefined ? '' : '　' + JSON.stringify(more))); log('  ✓', what); }; if (dir) fs.mkdirSync(dir, { recursive: true });
+  const ready = () => page.waitForFunction('window.__ready'); await page.exposeFunction('__say', t => log(t));
+  // 不繪圖就不必算模糊與陰影
+  const boot = async () => { await page.evaluate('(' + install + ')(__dev)'); await page.addStyleTag({ content: '*{backdrop-filter:none!important;filter:none!important;box-shadow:none!important;text-shadow:none!important}' }); }; await boot();
+  const list = await page.evaluate(() => __bot.tasks.map(({ name, gives, scene, real }) => ({ name, gives, scene, real }))), file = t => path.join(dir, t.name.replace(/[\s/：:]/g, '_') + '.json');
+  if (args.list) { list.forEach((t, i) => log(t.scene ? '── ' + t.scene : `${i}　${t.name}　${t.gives.join(' ')}`)); return; }
+  const at = n => { const i = /^\d+$/.test(n) ? +n : list.findIndex(t => t.name?.includes(n) || t.scene === n); if (!list[i]) throw new Error('沒有這件事：' + n); return i; }, prev = i => { while (--i >= 0) if (!list[i].scene) return i; return -1; };
+  let from = 0; if (args.from !== undefined) from = at(String(args.from)); else if (dir) for (let i = list.length - 1; i >= 0; i--) if (list[i].name && fs.existsSync(file(list[i])) && list[i].name === fs.readFileSync(path.join(dir, 'last'), 'utf8')) { from = i + 1; break; } const to = args.to !== undefined ? at(String(args.to)) : list.length - 1, budget = +(args.budget || 1e9) * 1000, failed = [];
+  if (prev(from) >= 0 && !await dev(d => d.G.state.S.flags.prologue)) { const S = fs.readFileSync(file(list[prev(from)]), 'utf8'); await dev(d => { d.G.leaving = true; }); await page.evaluate(S => { sessionStorage.setItem('ss3d.adopt', S); sessionStorage.setItem('ss3d.boot', 'adopt'); location.reload(); }, S).catch(() => { }); await page.waitForTimeout(500); await ready(); await dev(d => { d.G.begin(false); d.step(.5); }); await boot(); } else if (prev(from) >= 0) { await dev(d => { d.G.begin(false); d.step(.5); }); }
+  for (let i = from; i <= to; i++) {
+    const t = list[i]; if (t.scene) { log(`\n── ${t.scene}`); continue; } if (Date.now() - T0 > budget) { log(`時間到，下次從「${t.name}」接著玩`); break; } const t0 = Date.now(); log(` · ${i}　${t.name}`); let r = null;
+    if (t.real) { try { await REAL[t.real]({ page, dev, log, shot, args, boot, must, ready }); } catch (e) { r = { why: e.stack, lack: [] }; } } else r = await page.evaluate(i => __bot.run(i), i); const s = await dev(d => ({ t: d.G.clock.text(), z: d.G.world.current?.id, e: Object.keys(d.G.state.S.ev).length, err: d.G.errors.length }));
+    log(r ? '  ✗ ' + r.why : `  ✓ ${t.gives.join(' ')}`, `　${s.t}　${s.z}　證物 ${s.e}　${((Date.now() - t0) / 1000).toFixed(0)} 秒${s.err ? '　遊戲錯誤 ' + s.err : ''}`); if (r) { log('    ' + JSON.stringify({ ...r, why: undefined })); failed.push(t.name); if (args.shots) await shot('fail-' + i); if (!args.soft || t.real) break; await page.evaluate(L => __bot.patch(L), r.lack); }
+    if (dir) { fs.writeFileSync(file(t), await page.evaluate(() => __bot.save())); fs.writeFileSync(path.join(dir, 'last'), t.name); }
+  }
+  if (failed.length) throw new Error('沒有做成：' + failed.join('、')); log('\n全部做到了');
+};
+/** 有存檔就直接從那裡開機，省一次重新載入 */
+module.exports.boot = args => { try { const d = path.resolve(args.ck), last = fs.readFileSync(path.join(d, 'last'), 'utf8'); return args.from === undefined ? fs.readFileSync(path.join(d, last.replace(/[\s/：:]/g, '_') + '.json'), 'utf8') : null; } catch { return null; } };
 module.exports.install = install;   // sim.mjs 也用得上：不開瀏覽器就能先試走一段
