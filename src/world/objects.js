@@ -80,7 +80,7 @@ Object.assign(Zone.prototype, {
     }
     const metal = style === 'metal', locked = () => !!(o.lock && !saved(id + '#u', 0) && (o.lock.when ? o.lock.when() : true));
     const op = new Openable({ id, parts, sign: o.swing || saved(id + '#s', 1), initial: o.opened ? 1 : 0, speed: o.speed || 1.25, sounds: metal ? { open: 'metaldoor', close: 'metaldoor', shut: 'metalshut' } : { open: 'dooropen', close: 'doorclose', shut: 'doorshut' }, onOpen: a => o.onOpen?.(a), onRest: a => { if (a.open && o.auto) setTimeout(() => { if (a.open && !a.dragging) a.go(0); }, o.auto * 1000); } });
-    op.zone = zone.id; op.door = true; op.locked = locked; op.at = frame.world([0, 1, 0]); op.normal = new THREE.Vector3(Math.sin(frame.yaw()), 0, Math.cos(frame.yaw())); op.width = w; op.lockDef = o.lock;
+    op.zone = zone.id; op.door = true; op.clear = style === 'glass'; op.locked = locked; op.at = frame.world([0, 1, 0]); op.normal = new THREE.Vector3(Math.sin(frame.yaw()), 0, Math.cos(frame.yaw())); op.width = w; op.lockDef = o.lock;
     op.unlock = quiet => { if (!locked()) return; G.state.obj(id + '#u', 1); if (!quiet) G.audio?.sfx?.('unlock', { at: op.at }); G.bus.emit('unlock', { id }); };
     const jiggle = (n = 1) => { for (const hd of handles) { let q = 0; G.interact.animate({ tick(dt) { q += dt * 5; hd.obj.rotation.z = Math.sin(Math.min(q, Math.PI)) * .7 * n; return q < Math.PI; } }); } };
     op.jiggle = jiggle;

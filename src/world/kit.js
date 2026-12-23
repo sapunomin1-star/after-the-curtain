@@ -4,6 +4,7 @@ import { G } from '../core/g.js';
 import { Builder, Target, M, quat, surfaceOf } from './builder.js';
 import { mat, ownMat } from '../engine/materials.js';
 import { GROUP } from '../engine/physics.js';
+import { SIGHT } from './sight.js';
 
 /* ───────── 世界登錄 ───────── */
 export function makeWorld() {
@@ -16,17 +17,21 @@ export function makeWorld() {
     at(p) { let best = null; for (const z of zones.values()) for (const b of z.bounds) if (p.x >= b[0] && p.x <= b[3] && p.y >= b[1] - .3 && p.y <= b[4] && p.z >= b[2] && p.z <= b[5]) { const v = (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]); if (!best || v < best.v) best = { z, v }; } return best?.z || null; },
     enter(z, force) {
       if (!z || (z === w.current && !force)) return;
-      const from = w.current; w.current = z;
-      const vis = new Set([z.id, ...(z.sees || [])]);
-      for (const y of zones.values()) y.group.visible = vis.has(y.id);
-      w.visible = vis;
+      const from = w.current; w.current = z; w.lookedFrom = null;
+      w.look();
       G.lights.setAmbient(z.ambient[0], z.ambient[1], z.ambient[2]);
       if (!G.state.S.visited[z.id]) { G.state.S.visited[z.id] = G.state.S.time; G.bus.emit('discover', z); }
       G.bus.emit('zone', { zone: z, from });
     },
+    /** 重新決定哪些區域可見：z.sees 之中，被關著的門完全擋住的略過（SIGHT 由 tools/sight.cjs 以視線取樣產生） */
+    look() {
+      const z = w.current, ops = G.interact.openables, shut = b => { const l = SIGHT[z.id < b ? z.id + '|' + b : b + '|' + z.id]; return !!l && l.every(id => { const o = ops.get(id); return o && o.amount < .012 && o.goal < .012; }); };
+      const vis = new Set([z.id]); let key = ''; for (const id of z.sees || []) { if (shut(id)) key += id + ' '; else vis.add(id); }
+      if (key === w.shutKey && z === w.lookedFrom) return; w.shutKey = key; w.lookedFrom = z; w.visible = vis; for (const y of zones.values()) y.group.visible = vis.has(y.id); G.cull?.changed();
+    },
     /** 過場時固定顯示某區 */
     pinned: null,
-    update() { if (w.pinned) { w.enter(w.pinned); return; } const z = w.at(G.player.view); if (z) { w.enter(z); if (G.player.grounded) w.safe = G.player.pos.toArray(); } },
+    update() { if (w.pinned) { w.enter(w.pinned); return; } const z = w.at(G.player.view); if (z) { w.enter(z); w.look(); if (G.player.grounded) w.safe = G.player.pos.toArray(); } },
     /** 該處上方是否有屋頂（雨水遮蔽） */
     covered(x, y, z) { for (const r of w.roofs) if (x > r[0] && x < r[2] && z > r[1] && z < r[3] && y < r[4]) return true; return false; },
   };

@@ -25,6 +25,7 @@ export function makeCull() {
     rescan: scan, zones,
     /** 照相、監視器等另設鏡頭時，暫時全部顯示 */
     all(on = true) { for (const l of zones.values()) for (const e of l) if (on) show(e, true); t = 0; },
+    changed() { t = 1; },
     update(dt) {
       if ((t += dt) < .13) return; t = 0; const cam = G.camera, k = .0098 * Math.tan(cam.fov * Math.PI / 360) / .767, every = G.tools?.active === 'scope' || G.recon?.active; eye.setFromMatrixPosition(cam.matrixWorld);
       const see = [...G.world.visible]; if (see.length) { const id = see[again++ % see.length]; if (again % 6 === 0 || !zones.has(id)) scan(id); }

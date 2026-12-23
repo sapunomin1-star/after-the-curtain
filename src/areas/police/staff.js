@@ -1,10 +1,10 @@
 // 茶水更衣室：制服櫃、行軍床、爐子與麥茶、小收音機。
 import { I, ware } from '../../props/interior.js';
-import { G, PI, H, S, E, W, F, CH, DARK, OAK, GREY, IRON, wood, plain, plate, sheet, say, sfx, hand, print, rule, stamp, room, leafBuild, labelMat, wallRot, trust, zhouHere } from './parts.js';
+import { G, PI, H, S, E, W, F, CH, DARK, OAK, GREY, IRON, wood, plain, sign, sheet, say, sfx, hand, print, rule, stamp, room, leafBuild, labelMat, wallRot, trust, zhouHere } from './parts.js';
 import { roomLamp } from './structure.js';
 
 export function staff(z) {
-  roomLamp(z, 'police.staffsw', [16.1, CH, 11.0], [17.88, 1.3, 14.35], W, { intensity: 8, label: '更衣室的燈' });
+  roomLamp(z, 'police.staffsw', [16.1, CH, 11.0], [17.88, 1.3, 14.35], W, { intensity: 6, distance: 6, label: '更衣室的燈' });
   const near = () => (G.interact.openables.get('police.staff')?.amount || 0) > .02;
   room(z, [[14.0, 7, 18.1, 15]], () => { tea(z); cot(z); lockers(z); }, near);
 }
@@ -12,10 +12,10 @@ function tea(z) {
   I.longTable(z, { at: [16.0, F, 7.46], rot: 0, w: 1.5, d: .56 }); const y = F + .762, s = I.stove(z, { id: 'police.stove', at: [15.75, y, 7.44], rot: 0, style: 'table' });
   I.kettle(z, { id: 'police.kettle', at: s.burner(0, 0), rot: .6, physical: true }); I.cup(z, { at: [16.36, y, 7.42], fill: '#6a4a1e' }); I.cup(z, { at: [16.5, y, 7.56] }); { const b = z.at([16.62, y, 7.36]); b.cyl({ at: [0, 0, 0], r: .05, h: .15, seg: 22, mat: plain('#40594c', .35) }); b.cyl({ at: [0, .15, 0], r: .051, h: .018, seg: 22, mat: plain('#c9a558', .3) }); b.plane({ c: [0, .08, .0506], size: [.06, .05], mat: labelMat('麥茶', { w: 128, h: 100 }) }); }
   z.look({ id: 'police.barley', at: [16.62, y + .09, 7.38], size: [.13, .2, .13], label: '麥茶罐', text: ['打開來有炒過頭的香味。罐底墊著一張紙條：「不要泡太濃，你會做夢。」', '半罐。照刻度算，一天一匙，剛好夠到月底。'] });
-  I.basin(z, { id: 'police.basin', at: [14.75, F, 7.15], rot: 0, style: 'wall', soap: true }); plate(z, [14.75, 1.62, 7.15], 0, '衣冠不整　民眾不敢開口', .5, .13, {});
+  I.basin(z, { id: 'police.basin', at: [14.75, F, 7.15], rot: 0, style: 'wall', soap: true }); sign(z, 'dress', [14.75, 1.62, 7.15], 0, .5);
   const c = I.wallCupboard(z, { id: 'police.cupboard', at: [17.24, 1.42, 7.15], rot: 0, w: .8, shelves: 2 });
   z.item({ id: 'police.mug', name: '沒有主人的茶杯', desc: '七個杯子，七個名字。這一個的名字被刮掉了，還是跟大家擺在一起。', take: false, inside: 'police.cupboard.door0', at: c.shelf(0, -.2, .02, .001), rot: .5, build: b => { ware.cup(b, 0, 0, 0, { color: '#d9d2bc' }); } }); for (let i = 0; i < 4; i++) I.cup(z, { at: c.shelf(1, -.28 + i * .17, 0) });
-  z.reading({ id: 'police.rota', inside: 'police.cupboard.door1', title: '值班表', label: '門內的值班表', style: 'type', at: c.shelf(0, .2, -.1, .11), rot: wallRot(0, .02), build: sheet('rota', .15, .2, (x, w, h) => { print(x, '十一月　夜班', w / 2, 14, 16, { a: 'center', w: 700 }); for (let i = 0; i < 9; i++) { rule(x, 12, 52 + i * 26, w - 24); hand(x, '周', 90 + (i % 3) * 30, 44 + i * 26, 15); } }), pages: ['<h3>十一月　夜班</h3><p>一日　許<s></s>　→　<span class="hand">周</span><br>三日　廖　→　<span class="hand">周</span><br>八日　許　→　<span class="hand">周</span><br>十日　許　→　<span class="hand">周</span><br>十六日　廖　→　<span class="hand">周</span></p><p class="hand">許：小孩發燒。　廖：老婆生日。<br>不用還。</p>'] });
+  z.reading({ id: 'police.rota', inside: 'police.cupboard.door1', title: '值班表', label: '門內的值班表', style: 'type', at: c.shelf(0, .2, -.1, .11), rot: wallRot(0, .02), build: sheet('rota', .15, .2, (x, w, h) => { print(x, '十一月　夜班', w / 2, 22, 16, { w: 700 }); for (let i = 0; i < 9; i++) { rule(x, 12, 52 + i * 26, w - 24); hand(x, '周', 90 + (i % 3) * 30, 44 + i * 26, 15); } }), pages: ['<h3>十一月　夜班</h3><p>一日　許<s></s>　→　<span class="hand">周</span><br>三日　廖　→　<span class="hand">周</span><br>八日　許　→　<span class="hand">周</span><br>十日　許　→　<span class="hand">周</span><br>十六日　廖　→　<span class="hand">周</span></p><p class="hand">許：小孩發燒。　廖：老婆生日。<br>不用還。</p>'] });
   I.trashBin(z, { id: 'police.bin', at: [17.55, F, 8.3], color: '#5a5f58' }); I.chair(z, { at: [16.15, F, 8.35], rot: .3 + PI, seat: 'wood', sit: 'police.teaseat' });
 }
 function cot(z) {
@@ -25,7 +25,7 @@ function cot(z) {
   const n = I.nightstand(z, { id: 'police.ns', at: [14.36, F, 10.93], rot: E }), D = n.drawers[0], r = I.radio(z, { id: 'police.radio', at: n.on(0, -.02), rot: E, style: 'bakelite', on: false, brand: '海燕' });
   z.reading({ id: 'police.wife', title: '便當盒底下的紙條', label: '摺好的紙條', style: 'letter', parent: D.node, inside: D.id, at: [.04, D.floor + .004, -.13], rot: .1, build: sheet('wife', .12, .16, (x, w, h) => { for (let i = 0; i < 5; i++) hand(x, ['茶在保溫壺裡。', '鞋子要塞報紙。', '', '電影票在口袋，', '不要又忘了看。'][i], 12, 26 + i * 34, 17); }), pages: ['<p class="hand">茶在保溫壺裡。<br>鞋子濕了要塞報紙。</p><p class="hand">電影票在制服口袋，最後一排。<br>這次看完再回來。<br>看完告訴我她最後有沒有上船。</p>'] });
   // 床頭牆上
-  z.reading({ id: 'police.clip', title: '貼在牆上的剪報', label: '剪報', style: 'news', at: [14.16, 1.5, 12.2], rot: wallRot(E, .03), build: sheet('clip', .2, .15, (x, w, h) => { print(x, '本刊更正', 14, 12, 26, { w: 800 }); for (let i = 0; i < 6; i++) { x.fillStyle = '#5a5142'; x.fillRect(14, 58 + i * 22, w - 40 - (i * 31 % 70), 5); } }, { c: '#cfc19a' }), pages: ['<h3>本刊更正</h3><p>本報四十六年二月九日所載「碼頭工人竊糖一船」，經查並無其事。</p><p>特此更正。</p><p class="sub">（登在第六版，藥品廣告的右下角。三公分見方。）</p>'] });
+  z.reading({ id: 'police.clip', title: '貼在牆上的剪報', label: '剪報', style: 'news', at: [14.16, 1.5, 12.2], rot: wallRot(E, .03), build: sheet('clip', .2, .15, (x, w, h) => { print(x, '本刊更正', 14, 26, 26, { w: 800, a: 'left' }); for (let i = 0; i < 6; i++) { x.fillStyle = '#5a5142'; x.fillRect(14, 58 + i * 22, w - 40 - (i * 31 % 70), 5); } }, { c: '#cfc19a' }), pages: ['<h3>本刊更正</h3><p>本報四十六年二月九日所載「碼頭工人竊糖一船」，經查並無其事。</p><p>特此更正。</p><p class="sub">（登在第六版，藥品廣告的右下角。三公分見方。）</p>'] });
 }
 /** 四只制服櫃，門可開 */
 function lockers(z) {

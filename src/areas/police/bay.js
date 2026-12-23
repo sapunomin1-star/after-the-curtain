@@ -1,10 +1,10 @@
 // 機具間：收報機、指紋比對機、打孔卡檢索機、鑑識櫃、打字桌。
 import { I } from '../../props/interior.js';
-import { G, PI, H, S, E, W, F, CH, DARK, wood, plain, atlas, notice, plate, sheet, say, tool, MODELS, trust, hasKeys, zhouHere, watched, labelMat, rule, print, hand } from './parts.js';
+import { G, PI, H, S, E, W, F, CH, DARK, wood, plain, atlas, notice, sign, sheet, say, tool, MODELS, trust, hasKeys, zhouHere, watched, labelMat, rule, print, hand } from './parts.js';
 
 const free = () => trust() || (hasKeys() && !zhouHere());
 export function bay(z) {
-  const f = I.fluorescent(z, { at: [28.0, CH, 10.9], rot: H, circuit: 'police', drop: .55, intensity: 9, distance: 8, color: '#dfe8d0' }), g = I.pendant(z, { at: [28.0, CH, 7.9], circuit: 'police', style: 'cone', drop: 1.0, intensity: 5, distance: 5.5, color: '#ffce90' }); z.toggle({ id: 'police.baysw', at: [26.05, 1.3, 12.258], rot: 0, lights: [f, g], plate: plain('#d8cfb4', .5), label: '機具間的燈' });
+  const f = I.fluorescent(z, { at: [28.0, CH, 10.9], rot: H, circuit: 'police', drop: .55, intensity: 6, distance: 6.5, color: '#d6e2cc' }), g = I.pendant(z, { at: [28.0, CH, 7.9], circuit: 'police', style: 'cone', drop: 1.0, intensity: 5, distance: 5.5, color: '#ffce90' }); z.toggle({ id: 'police.baysw', at: [26.05, 1.3, 12.258], rot: 0, lights: [f, g], plate: plain('#d8cfb4', .5), label: '機具間的燈' });
   /* 收報機與下了七個月的棋 */
   const T1 = I.longTable(z, { at: [28.05, F, 7.6], rot: 0, w: 2.0, d: .72 }), y = F + .762; G.puzzles.telex(z, { at: [28.6, y, 7.56], rot: 0 }); I.stool(z, { at: [28.3, F, 8.35], h: .45 });
   { const b = z.at([27.62, y, 7.6], .12); b.box({ at: [0, 0, 0], size: [.36, .022, .4], mat: wood('#a77a45'), bevel: .003 }); for (let i = 0; i < 9; i++) b.box({ c: [-.144 + i * .036, .0225, 0], size: [.0014, .0008, .33], mat: plain('#2a1a10') }); for (let i = 0; i < 10; i++) b.box({ c: [0, .0225, -.162 + i * .036], size: [.29, .0008, .0014], mat: plain('#2a1a10') }); for (const [i, q, r] of [[4, 9, 1], [3, 7, 1], [1, 4, 1], [6, 5, 1], [2, 2, 1], [4, 0, 0], [5, 1, 0], [2, 3, 0], [7, 4, 0], [6, 6, 0], [0, 6, 0]]) { b.cyl({ at: [-.144 + i * .036, .022, -.162 + q * .036], r: .0145, h: .009, seg: 16, mat: wood('#d9b478') }); b.cyl({ at: [-.144 + i * .036, .031, -.162 + q * .036], r: .0095, h: .0006, seg: 12, mat: plain(r ? '#9c2a20' : '#1c1c1a', .6) }); } }
@@ -14,7 +14,7 @@ export function bay(z) {
   /* 比對機 */
   I.longTable(z, { at: [29.47, F, 10.3], rot: W, w: 1.44, d: .72 }); G.puzzles.comparator(z, { id: 'police', at: [29.5, y, 10.32], rot: W }); I.papers(z, { at: [29.4, y, 9.72], rot: W, n: 4, kind: 'letter' });
   z.look({ id: 'police.prints10', at: [29.4, y + .02, 9.72], size: [.28, .05, .28], label: '指紋卡的樣本', text: ['十格手指，每一格旁邊都寫了「請放鬆」。', '最上面一張是周維安自己的。示範用。'] });
-  plate(z, [29.85, 1.95, 10.3], W, '機具借用　請先登記', .62, .16, {});
+  sign(z, 'tools', [29.85, 1.95, 10.3], W, .6);
   /* 打孔卡 */
   G.puzzles.punchcards(z, { at: [29.5, F, 12.75], rot: W });
   /* 鑑識櫃 */

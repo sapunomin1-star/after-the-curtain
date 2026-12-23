@@ -64,6 +64,8 @@ export function dado(z, { along = 'x', a, b, face, dir = 1, y = 0, h = 1.15, mat
   let cur = a; const seg = (p, q) => { if (q - p < .02) return; const m = (p + q) / 2, L = q - p, k = face + dir * t / 2, kc = face + dir * (t + .012) / 2; z.box(along === 'x' ? { at: [m, y, k], size: [L, h, t], mat } : { at: [k, y, m], size: [t, h, L], mat }); if (cap) z.box(along === 'x' ? { at: [m, y + h, kc], size: [L, .045, t + .012], mat: cap } : { at: [kc, y + h, m], size: [t + .012, .045, L], mat: cap }); };
   for (const [p, q] of [...gaps].sort((u, v) => u[0] - v[0])) { seg(cur, p); cur = q; } seg(cur, b);
 }
+/** 有東西要拿的層架：X.shelf 給 solid:false，再用這個補背板、層板與立柱的碰撞，手才伸得進去 */
+export function shelfSolid(z, { at, rot = 0, w, h, d }, levels) { const B = z.at(at, rot); B.solid({ c: [0, h / 2, -d / 2 + .02], size: [w, h, .04], surface: 'metal' }); for (const s of [-1, 1]) B.solid({ c: [s * (w / 2 - .02), h / 2, 0], size: [.05, h, d], surface: 'metal' }); for (const y of levels) B.solid({ c: [0, y - .015, 0], size: [w, .03, d], surface: 'metal' }); }
 /** 每個區域可見時才更新 */
 export const live = (z, fn) => G.updaters.add(dt => { if (G.state.playing && G.world.isVisible(z.id)) fn(dt); });
 

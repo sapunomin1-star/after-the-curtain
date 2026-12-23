@@ -1,0 +1,22 @@
+// 由 tools/sight.cjs 產生：兩區之間只靠這些門（或機關）相通；全部關著時互相看不見，就不必繪製。
+export const SIGHT = {
+  'hall|lobby': ['hall.main'],
+  'cctv|foyer': ['cctv.door'],
+  'foyer|office': ['office.door'],
+  'booth|foyer': ['booth.door'],
+  'booth|catwalk': ['booth.cat'],
+  'corrW|hall': ['hall.sideW'],
+  'corrE|hall': ['hall.sideE'],
+  'corrW|stage': ['stage.west'],
+  'corrE|stage': ['stage.east'],
+  'corrE|eastlane': ['corrE.lane'],
+  'stage|understage': ['stage.trap'],
+  'backstage|dressing': ['dressing.door'],
+  'backstage|props': ['props.door'],
+  'backstage|basement': ['base.door'],
+  'alley|backstage': ['back.door'],
+  'oldhall|passage': ['old.door'],
+  'basement|understage': ['under.door'],
+  'electric|understage': ['under.doorE'],
+  'alley|oldhall': ['old.front'],
+};

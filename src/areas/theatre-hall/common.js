@@ -47,6 +47,12 @@ const progBack = () => paint('hall:progb', 420, 600, (x, w, h) => { paperBase(x,
 /** 掉在地上的節目單：at 地面點，slope 沿坡 */
 export function programme(B, at, yaw, { open, slope = -.053, flip } = {}) { const b = B.at([at[0], at[1] + .006, at[2]], [slope, 0, 0]).at([0, 0, 0], yaw), t = open ? .16 : .01; for (const s of open ? [-1, 1] : [1]) { const k = b.at([0, 0, 0], [0, 0, s * t]); k.plane({ c: [s * .053, .004, 0], size: [.105, .15], rot: [-H2, 0, 0], mat: open || flip ? progBack() : progCover() }); k.plane({ c: [s * .053, .002, 0], size: [.105, .15], rot: [H2, 0, 0], mat: progCover() }); } }
 
+/* ───────── 燈罩併桶 ───────── */
+/** 同一個開關底下的一組燈共用發光材質（同名材質取第一份），少幾次繪製 */
+export function share(z, lights) { const rep = {}; z.shared ||= new Map(); for (const e of lights) if (e?.mats) e.mats = [...new Set(e.mats.map(m => { const k = m.name || 'glow'; rep[k] ||= m; if (rep[k] !== m) z.shared.set(m, rep[k]); return rep[k]; }))]; return lights; }
+/** 收尾：先把共用的發光材質併成一桶，再合併成網格 */
+export function finish(z) { const t = z.target.buckets; for (const [k, b] of [...t]) { const m = z.shared?.get(b.material); if (!m) continue; const q = t.get(m.uuid); if (q) q.join(b); else { b.material = m; t.set(m.uuid, b); } t.delete(k); } z.finish(); return z; }
+
 /* ───────── 動畫與文字 ───────── */
 export const tween = (sec, fn, done) => { let t = 0; G.interact.animate({ tick(dt) { t = min(1, t + dt / sec); fn(smooth(t), t); if (t < 1) return true; done?.(); return false; } }); };
 export const sfx = (n, at, vol = 1, rate) => G.audio?.sfx?.(n, { at: at?.isVector3 ? at : at?.obj ? at.obj.getWorldPosition(new THREE.Vector3()) : at ? new THREE.Vector3(...at) : undefined, vol, rate });

@@ -1,15 +1,15 @@
 // 拘留室：兩間鐵柵小室、量身高的牆、代管物品的桌子。
 import { I } from '../../props/interior.js';
 import { X } from '../../props/exterior.js';
-import { G, PI, H, S, E, W, F, CH, DARK, OAK, IRON, wood, plain, plate, sheet, say, sfx, hand, print, rule, room, bars, labelMat, atlas, paperBase, flag } from './parts.js';
+import { G, PI, H, S, E, W, F, CH, DARK, OAK, IRON, wood, plain, WASH, SLATE, sheet, say, sfx, hand, print, rule, room, bars, labelMat, atlas, paperBase, flag } from './parts.js';
 import { roomLamp } from './structure.js';
 
 const BZ = 17.5;
 export function cells(z) {
-  const lamp = roomLamp(z, 'police.cellsw', [18.9, CH, 16.2], [19.95, 1.3, 15.02], 0, { intensity: 6.5, distance: 7.5, style: 'cone', color: '#ffd59a', label: '拘留室的燈' }); I.bulb(z, { at: [22.0, CH, 18.9], id: 'police.cellbulb', drop: .7, on: true, intensity: 4.5, distance: 5, circuit: 'police' });
+  const lamp = roomLamp(z, 'police.cellsw', [18.9, CH, 16.2], [19.95, 1.3, 15.02], 0, { intensity: 5, distance: 6.5, style: 'cone', color: '#ffd59a', label: '拘留室的燈' }); I.bulb(z, { at: [22.0, CH, 18.9], id: 'police.cellbulb', drop: .7, on: true, intensity: 4.5, distance: 5, circuit: 'police' });
   const near = () => (G.interact.openables.get('police.cells')?.amount || 0) > .02;
   /* 小室：前柵、隔牆 */
-  const WHITE = ['plasterworn', { color: '#8f8e7e', tile: 3 }]; z.wall({ from: [17.5, BZ - .06], to: [17.5, 20.85], y: 0, h: CH, t: .12, mat: WHITE }); z.wall({ from: [20.9, BZ - .06], to: [20.9, 20.85], y: 0, h: CH, t: .12, mat: WHITE });
+  const WHITE = WASH; z.wall({ from: [17.5, BZ - .06], to: [17.5, 20.85], y: 0, h: CH, t: .12, mat: WHITE }); z.wall({ from: [20.9, BZ - .06], to: [20.9, 20.85], y: 0, h: CH, t: .12, mat: WHITE });
   const front = (x0, x1) => bars(z.at([(x0 + x1) / 2, F, BZ]), x1 - x0, 2.6, {}), post = x => z.box({ at: [x, F, BZ], size: [.05, CH - F, .05], mat: IRON, solid: true });
   front(14.17, 16.02); front(16.98, 17.42); front(17.58, 19.4); front(20.36, 20.82); for (const x of [16.0, 17.0, 19.38, 20.38]) post(x); for (const [x0, x1] of [[14.15, 17.44], [17.56, 20.84]]) { z.box({ c: [(x0 + x1) / 2, 2.66, BZ], size: [x1 - x0, .08, .06], mat: IRON }); for (let i = 0; i < 9; i++) z.cyl({ at: [x0 + .2 + i * (x1 - x0 - .4) / 8, 2.7, BZ], r: .01, h: CH - 2.7, seg: 6, mat: IRON }); }
   room(z, [[14, 14.9, 23.1, 21]], () => {
@@ -41,11 +41,11 @@ function two(z) {
 function desk(z) {
   const paper = atlas('pol:cells', 512, { ruler: { w: 200, h: 500, draw: (x, w, h) => { paperBase(x, w, h, { c: '#cfc6a6', seed: 3 }); for (let i = 0; i <= 25; i++) { const y = h * i / 25; x.fillStyle = '#2b2520'; x.fillRect(0, y, w * (i % 5 ? .22 : .42), i % 5 ? 2 : 4); if (i % 5 === 0) print(x, String(200 - i * 4), w * .5, y + 4, 22); } for (const [y, t] of [[.74, '阿許家的　七歲'], [.86, '七歲半'], [.62, '廖家老大']]) { x.fillStyle = '#8a2a22'; x.fillRect(w * .4, h * y, w * .5, 3); hand(x, t, w * .42, h * y - 12, 15, { c: '#8a2a22' }); } } } });
   { const b = z.at([23.03, 1.5, 17.1], W); b.box({ c: [0, 0, .004], size: [.44, 1.02, .008], mat: OAK }); paper(b, 'ruler', { c: [0, 0, .0095], w: .4 }); z.look({ id: 'police.ruler', at: [23.0, 1.45, 17.1], rot: W, size: [.42, 1, .03], label: '量身高的尺', text: ['給嫌犯量身高用的。紅線有三道，最高的一道到我的腰。', '「阿許家的　七歲」，「七歲半」。半年長了四公分。'] }); }
-  X.lamp; I.longTable(z, { at: [22.66, F, 19.5], rot: W, w: 1.5, d: .66 }); const y = F + .762;
+  I.longTable(z, { at: [22.66, F, 19.5], rot: W, w: 1.5, d: .66 }); const y = F + .762;
   { const b = z.at([22.6, y, 19.75], W); b.box({ at: [0, 0, 0], size: [.42, .012, .3], mat: 'metal' }); for (const s of [-1, 1]) { b.box({ at: [s * .205, 0, 0], size: [.012, .035, .3], mat: 'metal' }); b.box({ at: [0, 0, s * .145], size: [.42, .035, .012], mat: 'metal' }); } }
   z.item({ id: 'police.harmonica', name: '口琴', desc: '有三個音是啞的。剩下的剛好夠吹完一首歌。', take: false, at: [22.62, y + .026, 19.86], rot: H + .15, inspect: { hint: '背面刻了字。' }, build: b => { b.box({ c: [0, 0, 0], size: [.115, .02, .028], mat: ['metal', { color: '#a9adac', rough: .28 }], bevel: .005 }); b.box({ c: [0, 0, .0135], size: [.1, .009, .003], mat: plain('#5c3a22') }); b.plane({ c: [0, -.0102, 0], size: [.09, .018], rot: [H, 0, 0], mat: labelMat('阿水　結婚五週年', { w: 300, h: 60, size: 30, border: false, bg: '#a5a9a6', fg: '#2a2a28' }) }); } });
   z.item({ id: 'police.wallet', name: '皮夾', desc: '四塊錢、一張愛國獎券、一張太太的照片。照片比錢乾淨。', take: false, at: [22.58, y + .022, 19.66], rot: .3, build: b => { b.box({ c: [0, 0, 0], size: [.11, .014, .085], mat: ['leather', { color: '#4a2c1a' }], bevel: .004 }); b.box({ c: [.006, .0085, 0], size: [.09, .002, .06], mat: plain('#e0d3ae', .9) }); } });
-  z.reading({ id: 'police.tray', title: '代管物品單', label: '代管物品單', style: 'type', at: [22.62, y + .004, 19.3], rot: W + .08, build: sheet('ptray', .16, .22, (x, w, h) => { print(x, '代管物品單', w / 2, 16, 18, { a: 'center', w: 700 }); for (let i = 0; i < 7; i++) rule(x, 16, 62 + i * 30, w - 32); hand(x, '廖阿水', 70, 54, 18); }), pages: ['<h3>代管物品單</h3><p>姓名：廖阿水　　事由：酒後在街上唱歌<br>收容：二十一時十分<br>離開：二十三時整，太太領回</p><p>口琴一支。皮夾一只（四元）。皮帶一條。鞋帶一副。</p><p class="hand">東西忘了拿。明天會來，每次都是。</p>', '<p class="sub">（背面，值班員附記）</p><p class="hand">唱的是〈港口的月〉，兩段。第二段歌詞記錯了，但是比原來的好。</p>'] });
+  z.reading({ id: 'police.tray', title: '代管物品單', label: '代管物品單', style: 'type', at: [22.62, y + .004, 19.3], rot: W + .08, build: sheet('ptray', .16, .22, (x, w, h) => { print(x, '代管物品單', w / 2, 25, 18, { w: 700 }); for (let i = 0; i < 7; i++) rule(x, 16, 62 + i * 30, w - 32); hand(x, '廖阿水', 70, 54, 18); }), pages: ['<h3>代管物品單</h3><p>姓名：廖阿水　　事由：酒後在街上唱歌<br>收容：二十一時十分<br>離開：二十三時整，太太領回</p><p>口琴一支。皮夾一只（四元）。皮帶一條。鞋帶一副。</p><p class="hand">東西忘了拿。明天會來，每次都是。</p>', '<p class="sub">（背面，值班員附記）</p><p class="hand">唱的是〈港口的月〉，兩段。第二段歌詞記錯了，但是比原來的好。</p>'] });
   z.item({ id: 'police.board', name: '編號牌', desc: '拍存檔照片時拿在胸前的木牌。數字是活動的，停在 0021。', take: false, at: [22.86, y + .075, 18.95], rot: [-.18, W, 0], build: b => { b.box({ c: [0, 0, 0], size: [.26, .14, .012], mat: plain('#1c1f1e', .7), bevel: .003 }); b.plane({ c: [0, 0, .0068], size: [.23, .1], mat: labelMat('0021', { w: 300, h: 130, size: 90, bg: '#1c1f1e', fg: '#e0dac4', border: false }) }); b.plane({ c: [0, 0, -.0068], size: [.23, .1], rot: [0, PI, 0], mat: labelMat('四十六年　用畢請歸位', { w: 300, h: 130, size: 26, bg: '#2a2e2c', fg: '#b9b39c', border: false }) }); } });
   I.basin(z, { id: 'police.cellbasin', at: [21.6, F, 20.85], rot: S, style: 'wall' }); I.stool(z, { at: [21.95, F, 19.5] });
   { // 拍存檔照的老相機
