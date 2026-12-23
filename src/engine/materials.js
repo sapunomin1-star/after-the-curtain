@@ -131,21 +131,37 @@ export function mat(name, opts = {}) {
   return m;
 }
 const vcCache = new Map();
+/** 頂點色以 16 位元整數儲存，範圍 0–TINT（染色後的亮度可能超過 1） */
+export const TINT = 4;
+const RGH = [.13, .3, .45, .62, .92], nearest = (l, v) => l.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
+/** 粗糙度、金屬度相近的素色件改用同一份材質，減少繪製次數 */
+export function simpler(m) {
+  const b = m.userData.base; if (!b || m.transparent) return m; const two = m.side === THREE.DoubleSide;
+  if (b.startsWith('plain{') && !m.emissive.getHex()) return two ? mat('plain', { rough: nearest([.45, .8], m.roughness), side: 2 }) : m.metalness >= .4 ? mat('plain', { rough: nearest([.16, .34, .5], m.roughness), metal: .78 }) : mat('plain', { rough: nearest(RGH, m.roughness) });
+  if (b.startsWith('metal{') && !two && !m.emissive.getHex()) return m.roughness < .25 ? mat('metal', { rough: .16, normal: .12 }) : mat('metal', { rough: .37, normal: .4 });
+  return m;
+}
 /** 供合併後的靜態網格使用：白底＋頂點色 */
 export function mergedMaterial(m) {
   const key = m.userData.base; if (!key) return m;
-  if (!vcCache.has(key)) { const c = m.clone(); c.color.set('#ffffff'); c.vertexColors = true; c.name = m.name + '*'; vcCache.set(key, c); }
+  if (!vcCache.has(key)) { const c = m.clone(); c.color.setScalar(TINT); c.vertexColors = true; c.name = m.name + '*'; vcCache.set(key, c); }
   return vcCache.get(key);
 }
 /** 每個需要獨立變化（例如開關燈）的材質請用這個，不會與其他物件共用 */
 export function ownMat(name, opts = {}) { const m = mat(name, opts).clone(); m.userData = { ...m.userData, shared: false, base: undefined }; return m; }
 
-/** 以 2D canvas 畫出一張貼圖（招牌、文件、海報、螢幕）。draw(ctx, w, h) */
-export function drawTexture(w, h, draw, { srgb = true } = {}) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const x = c.getContext('2d'); draw(x, w, h);
-  const t = new THREE.CanvasTexture(c); t.anisotropy = anisotropy; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  t.userData.redraw = fn => { x.clearRect(0, 0, w, h); fn(x, w, h); t.needsUpdate = true; };
+/** 以 2D canvas 畫出一張貼圖（招牌、文件、海報、螢幕）。draw(ctx, w, h)
+ *  第一次要上傳顯示卡時才真正作畫，上傳後立刻釋放畫布；draw 因此不可有副作用。
+ *  keep：呼叫者會直接在 tex.image 上作畫，畫布必須留著 */
+export function drawTexture(w, h, draw, { srgb = true, keep = false } = {}) {
+  let c = null, fn = draw, redraws = 0;
+  const t = new THREE.CanvasTexture({ width: w, height: h }); t.anisotropy = anisotropy; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  const paint = () => { const n = document.createElement('canvas'); n.width = w; n.height = h; c = n; fn(n.getContext('2d'), w, h); return n; };
+  Object.defineProperty(t.source, 'data', { configurable: true, get: () => c || paint(), set: v => { c = v; } });
+  t.onUpdate = () => { if (!keep) c = null; };
+  // 反覆重畫的（螢幕、儀表）保留畫布，避免每次重新配置
+  t.userData.redraw = f => { fn = f; if (++redraws > 2) keep = true; if (keep && c) { const x = c.getContext('2d'); x.clearRect(0, 0, w, h); f(x, w, h); } else c = null; t.needsUpdate = true; };
+  if (keep) paint();
   return t;
 }
 export function pictureMat(tex, { rough = .7, metal = 0, glow = 0, transparent = false, side } = {}) {

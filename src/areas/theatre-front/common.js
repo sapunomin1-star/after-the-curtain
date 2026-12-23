@@ -1,6 +1,8 @@
 // 銀星大戲院前段共用：色票、裝飾藝術線腳、護牆板、柱、燈具、紙張。
 import { THREE, G } from '../../puzzles/documents/kit.js';
 import { paint, paperBase, hand, handWrap, print } from '../../props/models.js';
+import { Zone } from '../../world/kit.js';
+import { mat, mergedMaterial } from '../../engine/materials.js';
 
 export { THREE, G, paint, paperBase, hand, handWrap, print };
 export const PI = Math.PI, TAU = PI * 2, H2 = 4.5;
@@ -16,6 +18,39 @@ export const K = {
 };
 export const GLOW = '#ffdca4';
 
+/* ───────── 省繪製次數：相近材質併桶、同組燈罩共用、遠處小物不畫 ───────── */
+const RGH = [.13, .3, .45, .62, .92], near = (l, v) => l.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a), TWO = THREE.DoubleSide, GL = new Map();
+/** 粗糙度、金屬度相近的素色件改用同一份材質；玻璃依透明度歸成幾級 */
+function simpler(m) {
+  const b = m.userData.base; if (!b) return m; const two = m.side === TWO;
+  if (b.startsWith('plain{') && !m.transparent && !m.emissive.getHex()) return mergedMaterial(mat('plain', two ? { rough: .6, side: 2 } : m.metalness >= .4 ? { rough: near([.16, .34, .5], m.roughness), metal: .78 } : { rough: near(RGH, m.roughness) }));
+  if (b.startsWith('metal{') && !two && !m.transparent) return mergedMaterial(mat('metal', m.roughness < .25 ? { rough: .16, normal: .12 } : { rough: .37, normal: .4 }));
+  if (b === 'fabric{}' || b === 'velvet{}') return mergedMaterial(mat(b.slice(0, 6), { side: 2 }));
+  const g = /^([tx]glass)/.exec(b); if (g) { const k = g[1] + near([.05, .16, .34, .6, .78], m.opacity) + two; if (!GL.has(k)) GL.set(k, mergedMaterial(m)); return GL.get(k); }
+  return m;
+}
+function fuse(target, share) {
+  const out = new Map(); for (const b of target.buckets.values()) {
+    if (!b.i.length) continue; const m = share?.get(b.material) || simpler(b.material), q = out.get(m.uuid); if (!q) { b.material = m; out.set(m.uuid, b); continue; }
+    const base = q.p.length / 3; for (const k of ['p', 'n', 'u', 'c']) for (const v of b[k]) q[k].push(v); for (const i of b.i) q.i.push(base + i);
+  } target.buckets = out;
+}
+const light = n => { const done = n.done, child = n.child; n.done = function (o) { fuse(this.target); return done.call(this, o); }; n.child = function (...a) { return light(child.apply(this, a)); }; return n; };
+/** 建立區域：之後在此區建立的動態節點都會先併桶再成形 */
+export function area(def) { const z = new Zone(def), node = z.node; z.node = function (...a) { return light(node.apply(this, a)); }; z.shared = new Map(); return z; }
+/** 同一個開關（或沒有開關）的一組燈共用燈罩材質 */
+export function share(z, lights) { const l = lights.filter(e => e?.mats?.length), m = l[0]?.mats[0]; if (m) for (const e of l) { for (const x of e.mats) if (x !== m) z.shared.set(x, m); e.mats = [m]; } return lights; }
+/** 收尾：併桶、合併成網格 */
+export function finish(z) { fuse(z.target, z.shared); z.finish(); return z; }
+/** 關著的箱櫃裡的東西不畫（遠處小物由 world/cull.js 統一處理） */
+export const thin = (ids, boxes = []) => G.cull.boxes(...boxes);
+/** 倒角薄板：正面加四道斜邊，十個三角形。c 為板心，+z 朝外 */
+export function panel(B, { c, size: [w, h, d], b = .012, mat, rot = 0 }) {
+  const X = w / 2, Y = h / 2, x = X - b, y = Y - b, z0 = -d / 2, z1 = d / 2, P = [], N = [], U = [], q = (n, ...v) => { const l = Math.hypot(...n); for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...v[i]); N.push(n[0] / l, n[1] / l, n[2] / l); U.push(v[i][0], v[i][1]); } };
+  const o = [[-X, -Y, z0], [X, -Y, z0], [X, Y, z0], [-X, Y, z0]], f = [[-x, -y, z1], [x, -y, z1], [x, y, z1], [-x, y, z1]]; q([0, 0, 1], ...f); [[0, -d, b], [d, 0, b], [0, d, b], [-d, 0, b]].forEach((n, i) => { const j = (i + 1) % 4; q(n, o[i], o[j], f[j], f[i]); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return B.geom(g, mat, { c, rot, uv: 1 });
+}
+
 /** 五角星輪廓 */
 export function star(r, k = .42, n = 5, rot = 0) { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = PI / 2 + rot + i * PI / n, q = i % 2 ? r * k : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } s.closePath(); return s; }
 
@@ -23,12 +58,13 @@ export function star(r, k = .42, n = 5, rot = 0) { const s = new THREE.Shape(); 
 export function along(z, a, b, y = 0) { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); return { B: z.at([a[0], y, a[1]], Math.atan2(-dz, dx)), L }; }
 const cut = (L, skip) => { let c = 0; const out = []; for (const [a, b] of [...skip].sort((p, q) => p[0] - q[0])) { if (a > c + .02) out.push([c, a]); c = Math.max(c, b); } if (c < L - .02) out.push([c, L]); return out; };
 
+const face = panel;
 /** 護牆板：踢腳、凸板、銅線、壓頂。skip:[[起,迄]…] 為門窗處（局部距離） */
 export function dado(z, a, b, { y = 0, h = 1.12, skip = [], step = .78, mat = K.walnut, panel = K.walnut2, cap = K.gold, base = K.ebony } = {}) {
   const { B, L } = along(z, a, b, y);
   for (const [p, q] of cut(L, skip)) {
     const w = q - p, c = (p + q) / 2; B.box({ c: [c, h / 2, .012], size: [w, h, .024], mat, skip: ['nz', 'ny'] }); B.box({ c: [c, .085, .022], size: [w, .17, .044], mat: base, skip: ['nz', 'ny'] }); B.box({ c: [c, h + .018, .026], size: [w, .036, .052], mat, skip: ['nz'] }); B.box({ c: [c, h - .05, .028], size: [w, .014, .012], mat: cap, skip: ['nz'] });
-    const n = Math.max(1, Math.round(w / step)), s = w / n; for (let i = 0; i < n; i++) { if (s < .3) break; const x = p + (i + .5) * s; B.box({ c: [x, h * .53, .029], size: [s - .16, h - .46, .012], mat: panel, bevel: .004 }); B.box({ c: [x, h * .53, .036], size: [s - .3, h - .6, .01], mat, bevel: .004 }); }
+    const n = Math.max(1, Math.round(w / step)), s = w / n; for (let i = 0; i < n; i++) { if (s < .3) break; const x = p + (i + .5) * s; face(B, { c: [x, h * .53, .03], size: [s - .16, h - .46, .014], mat: panel }); face(B, { c: [x, h * .53, .042], size: [s - .3, h - .6, .012], mat }); }
   }
 }
 /** 天花線：三階石膏加一道銅線；cove 給材質時在凹槽放一條暗燈 */
@@ -55,8 +91,8 @@ export function ceilingLamp(z, at, { r = .36, intensity = 16, distance = 9, circ
 }
 /** 扇形壁燈：乳白玻璃扇葉，局部 +z 朝室內，at＝牆面燈座中心 */
 export function fanSconce(z, at, rot, { intensity = 7, distance = 6, circuit = 'front', s = 1, priority, id } = {}) {
-  const B = z.at(at, rot, s), m = z.glowMat('#ffe0ac', 1.5); B.box({ c: [0, -.05, .02], size: [.1, .24, .04], mat: K.gold, bevel: .008 }); B.box({ c: [0, -.12, .06], size: [.16, .05, .1], mat: K.gold, bevel: .01 });
-  for (let i = -3; i <= 3; i++) { const a = i * .24, L = .3 - Math.abs(i) * .022, b = B.at([0, -.1, .07 - Math.abs(i) * .006], [0, 0, -a]); b.box({ c: [0, L / 2, 0], size: [.052, L, .014], mat: m, bevel: .005 }); b.box({ c: [.03, L / 2 - .02, .002], size: [.006, L - .02, .02], mat: K.gold }); }
+  const B = z.at(at, rot, s), m = z.glowMat('#ffe0ac', 1.5); B.box({ c: [0, -.05, .02], size: [.1, .24, .04], mat: K.gold, bevel: .008, seg: 1 }); B.box({ c: [0, -.12, .06], size: [.16, .05, .1], mat: K.gold, bevel: .01, seg: 1 });
+  for (let i = -3; i <= 3; i++) { const a = i * .24, L = .3 - Math.abs(i) * .022, b = B.at([0, -.1, .07 - Math.abs(i) * .006], [0, 0, -a]); face(b, { c: [0, L / 2, .004], size: [.052, L, .012], mat: m, b: .006 }); b.box({ c: [.03, L / 2 - .02, .002], size: [.006, L - .02, .02], mat: K.gold }); }
   return z.light({ at: B.world([0, .16, .28]), color: '#ffd09a', intensity, distance, circuit, mats: [m], priority, id });
 }
 /** 直紋布條、紙張等小物的紙面材質 */
@@ -64,7 +100,7 @@ export const sheet = (key, w, h, draw, o) => paint('tf:' + key, w, h, draw, o);
 /** 平放在桌上的紙（局部原點在紙心） */
 export const flat = (B, w, h, mat, back) => { B.box({ c: [0, 0, 0], size: [w, .0016, h], mat: ['plain', { color: '#d8cbaa' }], skip: ['py'] }); B.plane({ c: [0, .0011, 0], size: [w, h], rot: [-PI / 2, 0, 0], mat }); if (back) B.plane({ c: [0, -.0011, 0], size: [w, h], rot: [PI / 2, 0, 0], mat: back }); };
 /** 貼牆的紙或框：局部 +z 朝外 */
-export const pinned = (B, w, h, mat, { frame, t = .006 } = {}) => { if (frame) { B.box({ c: [0, 0, .008], size: [w + .05, h + .05, .016], mat: frame, bevel: .004 }); B.plane({ c: [0, 0, .0168], size: [w, h], mat }); } else { B.box({ c: [0, 0, t / 2], size: [w, h, t], mat: ['plain', { color: '#d8cbaa' }], skip: ['pz', 'nz'] }); B.plane({ c: [0, 0, t + .0004], size: [w, h], mat }); } };
+export const pinned = (B, w, h, mat, { frame, t = .006 } = {}) => { if (frame) { B.box({ c: [0, 0, .008], size: [w + .05, h + .05, .016], mat: frame, bevel: .004, seg: 1 }); B.plane({ c: [0, 0, .0168], size: [w, h], mat }); } else { B.box({ c: [0, 0, t / 2], size: [w, h, t], mat: ['plain', { color: '#d8cbaa' }], skip: ['pz', 'nz'] }); B.plane({ c: [0, 0, t + .0004], size: [w, h], mat }); } };
 /** 銅／漆牌 */
 export function plate(key, lines, { w = 640, h = 200, bg = '#2a1a10', fg = '#e6c98c', border = true, glow = 0, rough = .4, metal = .3 } = {}) {
   return paint('tfp:' + key, w, h, (x, W, H) => { x.fillStyle = bg; x.fillRect(0, 0, W, H); if (border) { x.strokeStyle = fg; x.lineWidth = Math.max(2, H * .02); x.strokeRect(H * .07, H * .07, W - H * .14, H - H * .14); } lines.forEach(([t, y, s, o = {}]) => print(x, t, (o.x ?? .5) * W, y * H, s, { c: o.c || fg, w: o.w || 700, ls: o.ls || 0, f: o.f, a: o.a })); }, { rough, metal, glow });
@@ -97,7 +133,7 @@ export const zhaoCard = paperPair('zhaocard', .09, .055, (x, w, h) => { paperBas
 export function flowerStand(z, at, rot, { to = '首映誌慶', from = '南洋影業公司　敬賀', seed = 1, h = 1.55 } = {}) {
   const B = z.at(at, rot), r = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(seed * 977 + 13), C = [['#b8332b', '#d9b54a', '#efe6d2'], ['#c9743a', '#efe6d2', '#a02a48'], ['#d9b54a', '#efe6d2', '#c2506a']][seed % 3];
   for (const a of [-.5, PI / 3 * 2 - .5, PI / 3 * 4 - .5]) B.cyl({ c: [Math.sin(a) * .16, h * .36, Math.cos(a) * .16], r: .012, h: h * .76, seg: 6, rot: [Math.cos(a) * -.17, 0, Math.sin(a) * .17], mat: K.oak }); B.lathe({ at: [0, h * .62, 0], seg: 20, points: [[.001, 0], [.13, .01], [.2, .14], [.22, .22]], mat: ['wood', { color: '#9a7440', side: 2 }] });
-  for (let i = 0; i < 46; i++) { const a = r() * TAU, e = r(), R = .32 * Math.sqrt(e), y = h * .62 + .24 + (1 - e) * .24 + r() * .04; B.sphere({ c: [Math.sin(a) * R, y, Math.cos(a) * R], r: .035 + r() * .025, seg: 7, scale: [1, .7, 1], mat: ['plain', { color: C[Math.floor(r() * 3)], rough: .8 }] }); } for (let i = 0; i < 16; i++) { const a = i * TAU / 16; B.box({ c: [Math.sin(a) * .33, h * .62 + .22, Math.cos(a) * .33], size: [.07, .006, .2], rot: [.35, a, 0], mat: ['plain', { color: '#33502f', side: 2 }] }); }
+  for (let i = 0; i < 46; i++) { const a = r() * TAU, e = r(), R = .32 * Math.sqrt(e), y = h * .62 + .24 + (1 - e) * .24 + r() * .04; B.sphere({ c: [Math.sin(a) * R, y, Math.cos(a) * R], r: .035 + r() * .025, seg: 6, rings: 4, scale: [1, .7, 1], mat: ['plain', { color: C[Math.floor(r() * 3)], rough: .8 }] }); } for (let i = 0; i < 16; i++) { const a = i * TAU / 16; B.box({ c: [Math.sin(a) * .33, h * .62 + .22, Math.cos(a) * .33], size: [.07, .006, .2], rot: [.35, a, 0], mat: ['plain', { color: '#33502f', side: 2 }] }); }
   const rib = (t, k) => sheet('rib' + t, 120, 900, (x, w, H) => { x.fillStyle = '#a3241f'; x.fillRect(0, 0, w, H); x.fillStyle = 'rgba(0,0,0,.12)'; for (let i = 0; i < 9; i++) x.fillRect(i * 14, 0, 4, H); { const n = [...t].length, q = Math.min(84, 820 / n); print(x, t, w / 2, (H - q * (n - 1)) / 2, q * .82, { v: true, ls: q * .18, c: '#f0d48a', w: 800 }); } }, { side: 2 }); for (const [s, t] of [[-1, to], [1, from]]) B.plane({ c: [s * .13, h * .43, .27], size: [.1, .8], rot: [-.1, s * .12, s * .03], mat: rib(t) });
   B.solid({ at: [0, 0, 0], size: [.42, h * .9, .42] });
 }

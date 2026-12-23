@@ -5,10 +5,12 @@ import { foyer } from './theatre-front/foyer.js';
 import { office, cctvRoom } from './theatre-front/office.js';
 import { booth } from './theatre-front/booth.js';
 import { shell } from './theatre-front/shell.js';
+import { thin } from './theatre-front/common.js';
 export { WINDOWS } from './theatre-front/common.js';
 
 /** 各區各自建立；其中一區出錯時，其他區仍可走動 */
 export function build() {
   const T = {};
   for (const f of [lobby, foyer, cctvRoom, office, booth, shell]) try { f(T); } catch (e) { console.error('theatre-front.' + f.name, e); G.errors.push(`theatre-front.${f.name}: ${e.stack || e}`); }
+  thin(['lobby', 'foyer', 'cctv', 'office', 'booth', 'theatre.shell'], ['lobby.toolbox', 'office.mirror.door0', 'office.liquor.lowR', 'booth.cot.mattress']);
 }

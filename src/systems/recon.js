@@ -15,7 +15,7 @@ const HOLDS = { none: ['空手', null], white: ['白色片盤', 'reel_white'], b
 const FLOORS = [['x', '外觀'], [2, '屋頂'], [1, '二樓'], [0, '一樓'], [-1, '地下']];
 /* 站位的說法。沒列到的用區域名稱 */
 const PLACE = {
-  'lobby.ticket': '售票亭前', 'lobby.phone': '大廳電話旁', 'lobby.pillar': '大廳柱子旁', 'lobby.stairW': '大廳西側樓梯口', 'lobby.stairE': '大廳東側樓梯口', 'foyer.stairW': '二樓西側樓梯頂', 'foyer.stairE': '二樓東側樓梯頂', 'foyer.sofa': '休息廊沙發', 'foyer.sofa2': '休息廊沙發', 'foyer.office': '經理室門外', 'foyer.booth': '放映間門外', 'foyer.cctv': '監視器室門外',
+  'lobby.ticket': '售票亭前', 'lobby.phone': '大廳電話旁', 'lobby.pillar': '大廳柱子旁', 'lobby.stairW': '大廳西側樓梯口', 'lobby.stairE': '大廳東側樓梯口', 'foyer.stairW': '二樓西側樓梯頂', 'foyer.stairE': '二樓東側樓梯頂', 'foyer.sofa': '休息廊沙發西側', 'foyer.sofa2': '休息廊沙發東側', 'foyer.office': '經理室門外', 'foyer.booth': '放映間門外', 'foyer.cctv': '監視器室門外',
   'office.window': '經理室窗邊', 'booth.projector': '放映間．放映機旁', 'booth.window': '放映間．東窗前', 'booth.locker': '放映間．寄物櫃前', 'booth.table': '放映間．工作桌', 'hall.aisle': '觀眾席走道', 'hall.front': '觀眾席前排', 'hall.b07': '觀眾席 B 排 07', 'hall.last': '觀眾席最後一排', 'corrE.door': '東側門內', 'cat.gallery': '貓道北端',
   'stage.center': '舞台中央', 'stage.recorder': '側台錄音機旁', 'stage.edge': '舞台邊緣', 'stage.wingE': '東側側台', 'stage.stairTop': '側台樓梯頂', 'stage.stairFoot': '側台樓梯口', 'back.west': '後台走道西側', 'back.mid': '後台走道', 'back.east': '後台走道東側', 'back.vest': '後門內', 'back.stairFoot': '地下樓梯口', 'dressing.mirror': '化妝間．梳妝鏡前', 'dressing.wardrobe': '化妝間．衣櫃前',
   'old.stair': '舊館樓梯口', 'tower.window': '北塔．窗邊', 'tower.projector': '北塔．放映機旁', 'tower.stair': '北塔樓梯口', 'street.theatre': '戲院門口', 'street.marquee': '戲院雨棚下', 'street.crossN': '銀星街', 'street.crossS': '藍月門口', 'street.east': '東巷巷口', 'street.hotel': '旅社門口', 'street.agency': '事務所樓下',
@@ -93,7 +93,9 @@ const VS = `varying vec3 vW,vN,vC; void main(){ vec4 p=vec4(position,1.); vec3 n
  p=instanceMatrix*p; n=mat3(instanceMatrix)*n;
 #endif
  vec4 w=modelMatrix*p; vW=w.xyz; vN=mat3(modelMatrix)*n;
-#ifdef USE_COLOR
+#ifdef USE_COLOR_ALPHA
+ vC=color.rgb*4.;
+#elif defined(USE_COLOR)
  vC=color.rgb;
 #else
  vC=vec3(-1.);
@@ -177,7 +179,7 @@ const btn = (act, icon, label, cls = '') => `<button type="button" class="ib ${c
 const sfx = (n, o) => G.audio?.sfx?.(n, o), hms = t => { const s = Math.round(t); return `${fmt(s)}:${String(s % 60).padStart(2, '0')}`; }, pct = t => (t - T0) / (T1 - T0) * 100, span = s => s >= 60 ? `${Math.floor(s / 60)} 分${s % 60 ? ` ${Math.round(s % 60)} 秒` : '鐘'}` : `${Math.round(s)} 秒`;
 const ta = id => /^(shen|ye|man)$/.test(id) ? '她' : '他';
 const html = (el, s) => { if (el._h !== s) { el._h = s; el.innerHTML = s; } };
-const FRAME = `<header class="rc-top"><h2>現場重建</h2><nav class="rc-floors" role="group" aria-label="樓層">${FLOORS.map(([f, n]) => `<button type="button" data-act="floor" data-f="${f}">${n}</button>`).join('')}</nav><div class="rc-tools">${btn('undo', 'undo', '復原')}${btn('saves', 'save', '版本')}${btn('reset', 'load', '全部清空', 'rc-reset')}${btn('help', 'help', '操作說明')}${btn('close', 'close', '離開')}</div></header>
+const FRAME = `<header class="rc-top"><h2>現場重建</h2><nav class="rc-floors" role="group" aria-label="樓層">${FLOORS.map(([f, n]) => `<button type="button" data-act="floor" data-f="${f}">${n}</button>`).join('')}</nav><div class="rc-tools">${btn('undo', 'undo', '復原')}${btn('saves', 'save', '版本')}${btn('reset', 'load', '全部清空', 'rc-reset').replace(/ d="[^"]*"/, ' d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"')}${btn('help', 'help', '操作說明')}${btn('close', 'close', '離開')}</div></header>
 <aside class="rc-cast" aria-label="人物"></aside>
 <aside class="rc-side"><nav role="tablist"><button type="button" role="tab" data-act="tab" data-t="move">走位</button><button type="button" role="tab" data-act="tab" data-t="say">證詞</button><button type="button" role="tab" data-act="tab" data-t="check">比對</button></nav><div class="rc-body"></div></aside>
 <footer class="rc-time"><div class="rc-play"><button type="button" class="ib" data-act="play" aria-label="播放"></button><output class="rc-clock"></output><div class="rc-speed" role="group" aria-label="播放速度">${[1, 2, 4, 8].map(n => `<button type="button" data-act="speed" data-n="${n}">${n}×</button>`).join('')}</div></div><div class="rc-line"><div class="rc-ruler">${Array.from({ length: 7 }, (_, i) => `<i style="left:${i / 6 * 100}%"><b>${fmt(T0 + i * 300)}</b></i>`).join('')}</div><div class="rc-lanes"></div><div class="rc-head"><b></b></div></div></footer>
@@ -274,7 +276,7 @@ export function makeRecon() {
     box.innerHTML = L.map(([n]) => `<span class="rc-zone">${esc(n)}</span>`).join('') + CAST.map(id => `<span class="rc-name" data-id="${id}" style="--c:${PEOPLE[id].color}"><b>${PEOPLE[id].name}</b><i></i></span>`).join(''); A.zl = L.map(([, p], i) => [box.children[i], V(p)]); A.nl = CAST.map((id, i) => [box.children[L.length + i], id]);
   }
   const boxesOn = new Float32Array(80); let tagN = 0;
-  function put(el, p, show, zone) { if (show) { v.copy(p).project(G.camera); show = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; } const X = show ? (v.x + 1) / 2 * innerWidth : 0, Y = show ? (1 - v.y) / 2 * innerHeight : 0; if (show && zone) { const w = el._w ||= el.offsetWidth / 2 + 5; for (let i = 0; i < tagN; i += 3) if (Math.abs(boxesOn[i] - X) < boxesOn[i + 2] + w && Math.abs(boxesOn[i + 1] - Y) < 19) { show = false; break; } if (show && tagN < 78) { boxesOn[tagN] = X; boxesOn[tagN + 1] = Y; boxesOn[tagN + 2] = w; tagN += 3; } } if (el._on !== show) { el._on = show; el.style.visibility = show ? 'visible' : 'hidden'; } if (!show) return; el.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%)`; }
+  function put(el, p, show, zone) { if (show) { v.copy(p).project(G.camera); show = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; } const X = show ? (v.x + 1) / 2 * innerWidth : 0, Y = show ? (1 - v.y) / 2 * innerHeight : 0; if (Y < 56) show = false; if (show && zone) { const w = el._w ||= el.offsetWidth / 2 + 5; for (let i = 0; i < tagN; i += 3) if (Math.abs(boxesOn[i] - X) < boxesOn[i + 2] + w && Math.abs(boxesOn[i + 1] - Y) < 19) { show = false; break; } if (show && tagN < 78) { boxesOn[tagN] = X; boxesOn[tagN + 1] = Y; boxesOn[tagN + 2] = w; tagN += 3; } } if (el._on !== show) { el._on = show; el.style.visibility = show ? 'visible' : 'hidden'; } if (!show) return; el.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%)`; }
   function tags() {
     if (!A.zl) return; const orb = A.mode === 'orbit'; tagN = 0; for (const [el, p] of A.zl) put(el, p, orb, true);
     for (const [el, id] of A.nl) { const f = A.figs.get(id), s = A.state.get(id), on = !!(f && s?.on && !R().hide[id] && f.g.visible && (orb || f.seen || A.w.to === id)); put(el, v2.copy(s?.p || v2).setY((s?.p.y || 0) + (orb ? 2.15 : 1.95)), on); if (!on) continue; const x = !orb && !f.seen ? '看不見' : s.bad ? '來不及' : A.floor !== 'x' && f.lv !== A.floor && orb ? FLOORS.find(q => q[0] === f.lv)?.[1] || '' : HOLDS[s.h]?.[1] ? HOLDS[s.h][0] : ''; if (el._x !== x) { el._x = x; el.lastChild.textContent = x; } const c = `rc-name ${A.sel === id ? 'on' : ''} ${s.bad || (!orb && !f.seen) ? 'bad' : ''}`; if (el._c !== c) { el._c = c; el.className = c; } }

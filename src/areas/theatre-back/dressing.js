@@ -104,6 +104,6 @@ export function dressing() {
 
   /* ───── 燈 ───── */
   const c = I.chandelier(z, { at: [-9.9, 3.4, -52.6], arms: 6, r: .38, drop: .72, intensity: 9, distance: 9 }); z.toggle({ id: 'dressing.sw', at: [-8.95 - .28, 1.28, -49.594], rot: N, label: '吊燈開關', lights: [c.light] });
-  z.nav({ 'dressing.in': [-10, 0, -50.6], 'dressing.east': [-7.9, 0, -51.4], 'dressing.north': [-11.6, 0, -54.6], 'dressing.alcove': [-12.9, 0, -49.95], 'dressing.alcove2': [-12.75, 0, -51.3] }, [['p.dressing', 'dressing.in', 'dressing.door'], ['dressing.in', 'dressing.center'], ['dressing.in', 'dressing.east'], ['dressing.east', 'dressing.mirror'], ['dressing.center', 'dressing.mirror'], ['dressing.center', 'dressing.wardrobe'], ['dressing.wardrobe', 'dressing.north'], ['dressing.center', 'dressing.north'], ['dressing.wardrobe', 'p.wardrobe', 'dressing.wardrobe']]);
+  z.nav({ 'dressing.in': [-10, 0, -50.6], 'dressing.east': [-7.9, 0, -51.4], 'dressing.north': [-11.6, 0, -54.6], 'dressing.alcove': [-12.9, 0, -49.95], 'dressing.alcove2': [-12.75, 0, -51.3] }, [['p.dressing', 'dressing.in', 'dressing.door'], ['dressing.in', 'dressing.center'], ['dressing.in', 'dressing.east'], ['dressing.east', 'dressing.mirror'], ['dressing.center', 'dressing.mirror'], ['dressing.center', 'dressing.wardrobe'], ['dressing.wardrobe', 'dressing.north'], ['dressing.center', 'dressing.north'], ['dressing.wardrobe', 'p.wardrobe', 'dressing.wardrobe'], ['dressing.alcove', 'dressing.alcove2'], ['dressing.alcove2', 'dressing.wardrobe']]);
   z.finish(); return z;
 }

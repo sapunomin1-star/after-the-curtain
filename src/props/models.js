@@ -211,10 +211,10 @@ const laneShot = (w, h, full) => layer(w, h, x => {
   x.restore(); FIG.rain(x, w, h, 420, .4); x.save(); x.filter = 'blur(1px)'; x.drawImage(x.canvas, 0, 0); x.restore(); FIG.mono(x, w, h, { g: .34 }); FIG.vignette(x, w, h, .5);
 });
 /** 遊戲開始後改用相機系統拍出的真實畫面；沒有就用手繪版 */
-const shotOf = (id, w, h) => { let c = null; if (G.state?.playing) try { c = G.tools?.photo?.(id); } catch { c = null; } if (c?.width) return c; c = laneShot(w, h, id === 'negative'); c.drawn = true; return c; };
+const shotOf = (id, w, h) => { let c = null; if (G.state?.playing && !G.render?.busy) try { c = G.tools?.photo?.(id); } catch { c = null; } if (c?.width) return c; c = laneShot(w, h, id === 'negative'); c.drawn = true; return c; };
 const LIVE = []; let liveHook = 0;
 /** 需要實拍畫面的材質：先畫手繪版，進入遊戲後重畫一次 */
-const livePaint = (key, w, h, draw, opt) => { const m = paint(key, w, h, draw, opt); if (!m.userData.live) { m.userData.live = 1; if (!G.state?.playing) LIVE.push([m, draw]); if (!liveHook && G.bus) { liveHook = 1; G.bus.on('zone', () => { if (!LIVE.length || !G.state.playing || G.tools?.missing) return; const q = LIVE.splice(0); setTimeout(() => q.forEach(([a, d]) => { try { a.map.userData.redraw(d); } catch (e) { console.warn('照片重繪', e); } }), 400); }); } } return m; };
+const livePaint = (key, w, h, draw, opt) => { const m = paint(key, w, h, draw, opt); if (!m.userData.live) { m.userData.live = 1; if (!G.state?.playing) LIVE.push([m, draw]); if (!liveHook && G.bus) { liveHook = 1; G.bus.on('zone', () => { if (!LIVE.length || !G.state.playing || G.tools?.missing) return; const q = LIVE.splice(0); setTimeout(() => q.forEach(([a, d]) => { try { a.map.userData.redraw(d); void a.map.image; } catch (e) { console.warn('照片重繪', e); } }), 400); }); } } return m; };
 
 /* ───────── 原創電影海報 ───────── */
 export const POSTERS = {
@@ -613,7 +613,7 @@ T.torch = { rot: [.35, -.6, .1], build(B) { // 金屬手電筒，燈頭朝 +z
 /* ═════════ 總表 ═════════ */
 const V3 = new THREE.Vector3();
 /** 量出 build 的包圍盒（公尺）。回傳 { min, max, size }，結果會快取 */
-const bounds = def => { if (def._b) return def._b; const t = new Target(); def.build(new Builder(t)); const lo = new THREE.Vector3(1e9, 1e9, 1e9), hi = lo.clone().negate(); for (const b of t.buckets.values()) { const p = b.p; for (let i = 0; i < p.length; i += 3) { V3.set(p[i], p[i + 1], p[i + 2]); lo.min(V3); hi.max(V3); } } return def._b = { min: lo, max: hi, size: hi.clone().sub(lo) }; };
+const bounds = def => { if (def._b) return def._b; const t = new Target(); def.build(new Builder(t)); const lo = new THREE.Vector3(1e9, 1e9, 1e9), hi = lo.clone().negate(); for (const b of t.buckets.values()) { const p = b.p.view(); for (let i = 0; i < p.length; i += 3) { V3.set(p[i], p[i + 1], p[i + 2]); lo.min(V3); hi.max(V3); } } return def._b = { min: lo, max: hi, size: hi.clone().sub(lo) }; };
 const STAND = new Set(['mic', 'mirror', 'blood', 'fuse', 'glasscup', 'camera', 'uv', 'powder', 'luminol', 'recorder', 'scope', 'torch', 'cake']);
 /** 每個 id 的模型：{ name, build(B), rot, rest(原點到底部), size, kind:'evidence'|'item'|'tool', flat } */
 export const MODELS = {};

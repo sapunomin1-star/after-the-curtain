@@ -1,10 +1,9 @@
 // 銀星大戲院外殼：正面、雨遮與跑馬燈、直立霓虹、三面外牆、女兒牆、前段屋頂。
 // 每面牆只做邊界線外側 0.15；內側由各室內區負責。z -19 以北的屋面（y 9.5）屬於 roof 區，這裡只做到牆頂與女兒牆。
-import { Zone } from '../../world/kit.js';
 import { ZONES, PORTALS } from '../../world/layout.js';
 import { X } from '../../props/exterior.js';
 import { anim } from '../../props/exterior/core.js';
-import { THREE, G, K, PI, TAU, GLOW, WINDOWS, holes, star, sheet, flat, pinned, plate, backdrop, paperBase, hand, print } from './common.js';
+import { THREE, G, area, finish, share, panel, K, PI, TAU, GLOW, WINDOWS, holes, star, sheet, flat, pinned, plate, backdrop, paperBase, hand, print } from './common.js';
 
 const W = v => v.toArray(), F = -6.85, ROOF1 = 8.3, ROOF2 = 9.5, ROOF3 = 3.75, STEP = -19, BACK = -49.5, N = -56;
 /** 後台對後巷的兩扇毛玻璃窗（與 theatre-back 的 WINDOWS 相同位置） */
@@ -14,7 +13,7 @@ const M = {
   teal: ['plain', { color: '#1f4a48', rough: .35, metal: .2 }], tin: ['plain', { color: '#39403f', rough: .5, metal: .5 }], iron: ['metal', { color: '#33383a' }], gilt: ['plain', { color: '#c49a50', metal: .8, rough: .32 }],
 };
 
-export function shell(T) { const z = new Zone(ZONES['theatre.shell']); T.shell = z; walls(z); front(z); marquee(z); signs(z); posters(z); sides(z); roofs(z); glow(z); z.finish(); return z; }
+export function shell(T) { const z = area(ZONES['theatre.shell']); T.shell = z; walls(z); front(z); marquee(z); signs(z); posters(z); sides(z); roofs(z); glow(z); finish(z); return z; }
 
 function walls(z) {
   const p = PORTALS, side = (s, k) => {
@@ -73,16 +72,16 @@ function signs(z) {
   const blade = X.neon(z, { at: [-4.8, 7.5, F + .98], text: '銀星', size: 1.32, vertical: true, color: '#ff5140', border: '#63e0d6', back: 'box', blade: true, double: true, flicker: .12, circuit: 'front' }); z.light({ at: [-3.6, 7.4, -4.9], color: '#ff6a52', intensity: 15, distance: 9, circuit: 'front', priority: 1.1 }); for (const y of [6.0, 9.2]) z.box({ c: [-4.8, y, F + .16], size: [.08, .08, .5], mat: M.iron });
   X.letters(z, { at: [.0, 9.1, F + .13], text: '銀星大戲院', size: .92, depth: .1, gap: .62, lit: '#ffcf7a', circuit: 'front' });
   // 屋頂的招牌開關箱
-  const B = z.at([-6.2, ROOF1 + .75, -7.17], PI); B.box({ c: [0, 0, .07], size: [.42, .56, .14], mat: M.tin, bevel: .006 }); z.cyl({ at: [-6.2, ROOF1, -7.24], r: .02, h: .5, seg: 8, mat: M.iron }); B.plane({ c: [0, .17, .1412], size: [.3, .08], mat: plate('neonbox', [['招牌電源', .54, 70]], { w: 420, h: 112, bg: '#d8cdab', fg: '#262019', metal: 0, rough: .8 }) });
+  const B = z.at([-6.2, ROOF1 + .75, -7.17], PI); B.box({ c: [0, 0, .07], size: [.42, .56, .14], mat: M.tin, bevel: .006, seg: 1 }); z.cyl({ at: [-6.2, ROOF1, -7.24], r: .02, h: .5, seg: 8, mat: M.iron }); B.plane({ c: [0, .17, .1412], size: [.3, .08], mat: plate('neonbox', [['招牌電源', .54, 70]], { w: 420, h: 112, bg: '#d8cdab', fg: '#262019', metal: 0, rough: .8 }) });
   z.toggle({ id: 'theatre.shell.neon', at: W(B.world([0, -.06, .142])), rot: PI, style: 'breaker', label: '霓虹招牌的電源', on: true, onChange: on => { blade.set?.(on); if (!on) G.ui.caption('整面牆暗了一截。街對面，有人抬起頭。'); } });
 }
 
 function posters(z) {
-  const P = [['tide', -5.15, 1], ['tide', 5.15, 1], ['redumb', -7.0, 0], ['nightcar', 7.0, 0]]; for (const [film, x, big] of P) { X.posterFrame(z, { film, at: [x, 2.12, F + .05], w: big ? .98 : .86, h: big ? 1.42 : 1.24, lit: true, circuit: 'front' }); }
+  const n0 = z.lights.length, P = [['tide', -5.15, 1], ['tide', 5.15, 1], ['redumb', -7.0, 0], ['nightcar', 7.0, 0]]; for (const [film, x, big] of P) { X.posterFrame(z, { film, at: [x, 2.12, F + .05], w: big ? .98 : .86, h: big ? 1.42 : 1.24, lit: true, circuit: 'front' }); } share(z, z.lights.slice(n0));
   z.look({ id: 'theatre.shell.posterW', at: [-5.15, 2.12, F + .12], size: [1, 1.44, .08], label: '《潮汐以南》海報', text: ['玻璃框裡的海報是新的。「高啟明　作品」那一行，比片名還亮。', '框的下緣塞著一朵被雨打濕的白花。'] }); z.look({ id: 'theatre.shell.posterE', at: [5.15, 2.12, F + .12], size: [1, 1.44, .08], label: '《潮汐以南》海報', text: ['同一張海報。這一張的右下角重貼過，邊緣翹了起來。'] });
   { const b = z.at([-4.93, 1.36, F + .12]); for (let i = 0; i < 9; i++) { const a = i * 2.4; b.sphere({ c: [Math.cos(a) * .02 * (i % 3), .02 + (i % 2) * .008, Math.sin(a) * .012], r: .018, seg: 7, scale: [1, .5, .8], mat: K.flat('#e9e6da', .8) }); } b.cyl({ c: [.0, -.04, 0], r: .003, h: .1, seg: 5, rot: [0, 0, .4], mat: K.flat('#40583a') }); }
   z.reading({ id: 'theatre.shell.times', at: [3.36, 1.62, F + .3], title: '放映時刻', style: 'card', build: b => pinned(b, .36, .5, sheet('times', 540, 750, (x, w, h) => { x.fillStyle = '#16302e'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d9b566'; x.lineWidth = 6; x.strokeRect(18, 18, w - 36, h - 36); print(x, '放映時刻', w / 2, 84, 62, { c: '#e6c98c', w: 800 }); [['十一月十六日', 170, 40], ['晚　七時四十分', 250, 48], ['《潮汐以南》', 340, 58], ['首映　全院滿座', 420, 42], ['十七日起', 530, 40], ['每日三場', 600, 48]].forEach(([s, y, q]) => print(x, s, w / 2, y, q, { c: '#efe3c2' })); }), { frame: K.gold }), pages: ['<p class="big">放映時刻</p><p>十一月十六日　晚七時四十分<br>《潮汐以南》首映　全院滿座</p><p>十七日起　每日三場</p><p class="hand">「十七日起」下面的場次還沒有填。粉筆擱在框邊，已經濕了。</p>'] });
-  z.look({ id: 'theatre.shell.newspaper', at: [-3.36, .16, F + .5], size: [.4, .12, .3], label: '淋濕的報紙', text: ['頭版被踩了一腳。「潮汐以南　今晚首映」。沈月白的名字印錯了一個字，月日。'] }); { const b = z.at([-3.36, .012, F + .52], .5); b.box({ c: [0, .006, 0], size: [.36, .014, .26], mat: K.flat('#a39c88', .7), bevel: .004 }); }
+  z.look({ id: 'theatre.shell.newspaper', at: [-3.36, .16, F + .5], size: [.4, .12, .3], label: '淋濕的報紙', text: ['頭版被踩了一腳。「潮汐以南　今晚首映」。沈月白的名字印錯了一個字，月日。'] }); { const b = z.at([-3.36, .012, F + .52], .5); b.box({ c: [0, .006, 0], size: [.36, .014, .26], mat: K.flat('#a39c88', .7), bevel: .004, seg: 1 }); }
 }
 
 /* 側牆與後牆：壁柱、封死的窗、褪色的牆面字、管線 */
@@ -129,7 +128,7 @@ function roofs(z) {
   // 正面招牌背後的角鋼架
   for (const x of [-3.6, -1.2, 1.2, 3.6]) { z.tube({ points: [[x, ROOF1, -8.5], [x, 9.3, -7.8], [x, 10.05, -7.16]], r: .025, seg: 6, steps: 2, mat: M.iron }); z.box({ at: [x, ROOF1, -8.5], size: [.22, .05, .22], mat: M.cap }); } z.box({ c: [0, 9.0, -8.0], size: [7.6, .04, .04], mat: M.iron });
   X.ventilator(z, { at: [6.4, ROOF1, -11.6], r: .34, h: .95, speed: 1.6 }); X.ventilator(z, { at: [9.4, ROOF1, -15.4], r: .26, h: .8, speed: 2.4 }); X.skylight(z, { at: [-9.6, ROOF1, -11.6], w: 2, d: 1.4 }); X.antenna(z, { at: [11.6, ROOF1, -9.2], h: 2.4 });
-  z.box({ at: [10.2, ROOF1, -12.4], size: [1.1, .72, .8], mat: M.tin, solid: true, bevel: .01 }); for (let i = 0; i < 9; i++) z.box({ c: [9.75 + i * .11, ROOF1 + .4, -11.99], size: [.05, .5, .02], mat: M.iron }); z.tube({ points: [[9.7, ROOF1 + .5, -12.6], [8.8, ROOF1 + .4, -12.9], [8.2, ROOF1 + .06, -13.2], [6.6, ROOF1 + .05, -13.4], [6.4, ROOF1 + .05, -11.9]], r: .05, seg: 10, steps: 40, mat: M.tin });
+  z.box({ at: [10.2, ROOF1, -12.4], size: [1.1, .72, .8], mat: M.tin, solid: true, bevel: .01, seg: 1 }); for (let i = 0; i < 9; i++) z.box({ c: [9.75 + i * .11, ROOF1 + .4, -11.99], size: [.05, .5, .02], mat: M.iron }); z.tube({ points: [[9.7, ROOF1 + .5, -12.6], [8.8, ROOF1 + .4, -12.9], [8.2, ROOF1 + .06, -13.2], [6.6, ROOF1 + .05, -13.4], [6.4, ROOF1 + .05, -11.9]], r: .05, seg: 10, steps: 40, mat: M.tin });
   for (const [x, q, w, d, s] of [[-4.4, -13.6, 2.2, 1.3, 1], [3.6, -15.2, 1.7, 1, 2], [8.3, -9.2, 1.4, .9, 3], [-11.2, -16.2, 1.5, 1, 4]]) X.puddle(z, { at: [x, ROOF1 + .004, q], w, d, seed: s });
   X.crate(z, { id: 'theatre.shell.roofcrate', at: [-10.8, ROOF1, -8.4], size: [.56, .42, .46], label: '舊字模箱', variant: 'plain' });
   // 換下來的招牌字：靠在女兒牆邊

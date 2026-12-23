@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { G } from '../../core/g.js';
 import { Openable } from '../../world/objects.js';
-import { mat } from '../../engine/materials.js';
+import { mat, mergedMaterial } from '../../engine/materials.js';
 import { Atlas, bench, tween, wait, sfx, where, FONT, ink, ground, enamel, IRON, MODELS } from './shared.js';
 
 const ROW = '甲乙', N = 7, PW = .28, PH = .43, Y0 = .72, FZ = .2, DW = .262, DH = .405, WR = .0155, T = Math.PI * 2, W = N * PW;
@@ -36,7 +36,7 @@ export const lockers = api => function (zone, { id = 'lockers', at, rot = 0 }) {
     n.box({ c: [DW / 2 - .012, .012, .0065], size: [.15, .058, .007], mat: 'brass', bevel: .003 }); for (const s of [-1, 1]) n.box({ c: [DW / 2 - .012, .012 + s * .0235, .013], size: [.13, .008, .02], mat: 'brass', bevel: .002 }); for (const s of [-1, 1]) n.box({ c: [DW / 2 - .012 + s * .068, .012, .013], size: [.01, .055, .02], mat: 'brass', bevel: .002 });
     n.box({ c: [DW - .035, -.062, .007], size: [.028, .085, .006], mat: 'brass', bevel: .002 }); n.tube({ points: [[DW - .035, -.036, .008], [DW - .035, -.04, .03], [DW - .035, -.062, .035], [DW - .035, -.084, .03], [DW - .035, -.088, .008]], r: .0055, seg: 10, steps: 20, mat: 'brass' }); for (const y of [-.14, .14]) n.cyl({ c: [.001, y, 0], r: .005, h: .05, seg: 10, mat: 'brass' });
     n.done(); const brass = n.meshes[0].geometry; n.meshes = []; return { panel, brass }; })();
-  const vc = m => { const c = mat(...(Array.isArray(m) ? m : [m])).clone(); c.vertexColors = true; c.color.set('#fff'); return c; };
+  const vc = m => { return mergedMaterial(mat(...(Array.isArray(m) ? m : [m]))).clone(); };
   const inst = (g, m, n) => { const o = new THREE.InstancedMesh(g, m, n); o.castShadow = o.receiveShadow = true; zone.group.add(o); return o; };
   const uvInst = m => { m = m.clone(); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iuv;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv=iuv.xy+uv*iuv.zw;'); }; m.customProgramCacheKey = () => 'iuv'; return m; };
   const panels = inst(parts.panel, vc(green), N * 2), brasses = inst(parts.brass, vc('brass'), N * 2);

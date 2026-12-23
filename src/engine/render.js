@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three-addons';
 import { G, damp } from '../core/g.js';
 import { QUALITY } from './lights.js';
+import { casters } from '../world/builder.js';
 
 export function makeRenderer(canvas) {
   const params = new URLSearchParams(location.search);
@@ -12,6 +13,8 @@ export function makeRenderer(canvas) {
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.outputColorSpace = THREE.SRGBColorSpace;
   r.info.autoReset = false;
+  // 靜態場景的投影用合併網格，只在畫陰影貼圖的瞬間顯示
+  const shadowPass = r.shadowMap.render; r.shadowMap.render = (lights, scene, camera) => { for (const m of casters) m.visible = true; shadowPass.call(r.shadowMap, lights, scene, camera); for (const m of casters) m.visible = false; };
   const api = { r, level, q, scale: 1, post: null, grade: { sat: 1, tint: new THREE.Color(1, 1, 1), vignette: .9, grain: .05, fade: 0, mono: 0, blur: 0, warp: 0 }, exposure: 1.05, fps: 60, auto: G.state.prefs.quality === 'auto' && !params.has('q') };
 
   const post = q.post ? makePost(r, q) : null; api.post = post;
@@ -34,10 +37,12 @@ export function makeRenderer(canvas) {
   };
   /** hold 為 true 時略過 3D 繪圖：不透明的介面（公事包）完全遮住場景時使用 */
   api.hold = false;
+  /** 正在繪圖：貼圖的延遲作畫若需要另外算圖，此時不可進行 */
+  api.busy = false;
   api.render = (scene, camera, dt) => {
     if (api.hold) return;
     r.info.reset(); r.toneMappingExposure = api.exposure;
-    if (post) post.render(scene, camera, api, dt); else r.render(scene, camera);
+    api.busy = true; if (post) post.render(scene, camera, api, dt); else r.render(scene, camera); api.busy = false;
   };
   api.resize();
   return api;

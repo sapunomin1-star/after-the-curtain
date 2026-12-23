@@ -11,7 +11,7 @@ const V3 = THREE.Vector3, V = p => p?.isVector3 ? p.clone() : new V3(...p), T = 
 const LAG = 180, T0 = T(21, 50), T1 = T(22, 12), WIND = 40, W = 256, H = 192;       // 時刻皆為畫面上的鐘；真實時間要加 LAG
 /* 固定鏡頭。zones 為會被畫出來的區域 */
 const CAMS = [
-  { id: 'lobby', name: '大廳樓梯', short: '樓梯', zone: 'lobby', zones: ['lobby', 'foyer', 'street', 'theatre.shell'], at: [8.3, 3.5, -18.4], look: [11.7, 1.75, -11.8], fov: 60 },
+  { id: 'lobby', name: '大廳樓梯', short: '樓梯', zone: 'lobby', zones: ['lobby', 'foyer', 'street', 'theatre.shell'], at: [11, 3.6, -18.5], look: [10.25, 1.25, -10.5], fov: 66 },
   { id: 'corrE', name: '東側走廊', short: '走廊', zone: 'corrE', zones: ['corrE', 'lobby'], at: [11.7, 3.45, -19.7], look: [12.7, .7, -29], fov: 66 },
   { id: 'alley', name: '戲院後門', short: '後門', zone: 'alley', zones: ['alley', 'theatre.shell', 'eastlane', 'quay'], at: [7.4, 3.2, -57.3], look: [12.6, .8, -56.9], fov: 68 },
   { id: 'stage', name: '主舞台', short: '舞台', zone: 'stage', zones: ['stage', 'hall'], at: [11.6, 5.2, -40], look: [-2, .2, -43.6], fov: 68 },
@@ -21,8 +21,8 @@ const CAMS = [
 const E0 = STAIRS.lobbyE.from, E1 = STAIRS.lobbyE.to, TOP = [E1[0], E1[1], E1[2] + .7], FOOT = [E0[0], 0, E0[2] - .75];
 const RUNS = [
   { id: 'lu', who: 'lu', dir: 'down', t: T(21, 57, 3), v: 1.3, path: [TOP, E1, E0, FOOT, [12.5, 0, -17], [12.5, 0, -19.6]] },
-  { id: 'gaoUp', who: 'gao', dir: 'up', t: T(21, 58, 2), v: 1.12, path: [[4.8, 0, -12.2], [9.6, 0, -15.3], FOOT, E0, E1, TOP] },
-  { id: 'gaoDown', who: 'gao', dir: 'down', t: T(22, 4, 1), v: 1.32, path: [TOP, E1, E0, FOOT, [9.6, 0, -15.2], [4.2, 0, -12.6]] },
+  { id: 'gaoUp', who: 'gao', dir: 'up', t: T(21, 58, 2), v: 1.12, path: [[3.6, 0, -10.6], [8.4, 0, -13.2], [11, 0, -14.85], FOOT, E0, E1, TOP] },
+  { id: 'gaoDown', who: 'gao', dir: 'down', t: T(22, 4, 1), v: 1.32, path: [TOP, E1, E0, FOOT, [11, 0, -14.85], [8.4, 0, -13.2], [3.2, 0, -10.8]] },
 ].map(r => { const p = r.path.map(V), c = [0]; for (let i = 1; i < p.length; i++) c.push(c[i - 1] + p[i].distanceTo(p[i - 1])); return { ...r, p, c, len: c.at(-1), end: r.t + c.at(-1) / r.v }; });
 /* 十點整，碼頭的報時燈：十下 */
 const LIGHT = { t: T(22, 0), n: 10, gap: 1.9, on: .55 }; const lightAt = t => { const d = t - LIGHT.t; if (d < 0 || d > LIGHT.n * LIGHT.gap) return 0; const q = d % LIGHT.gap; return q < LIGHT.on ? Math.sin(q / LIGHT.on * PI) ** .5 : 0; };
@@ -59,11 +59,12 @@ export function makeCCTV() {
 
   /* ───── 把世界暫時布置成某一台鏡頭看到的樣子，畫完還原 ───── */
   const sv = { g: [], l: [], n: [], k: [] }, near = [], cv = new V3();
+  const KEY = { kind: 'point', pos: new V3(11.2, 3.75, -15.6), c: new THREE.Color('#ffe6c4'), intensity: 17, level: 1, distance: 11, _s: 1e9 };   // 首映夜大廳全亮：樓梯口那盞
   function shoot(target, cam, zones, zoneId, { tape = 0, flash = 0 } = {}) {
     const W_ = G.world, L = G.lights, X = G.weather, S = G.scene, r = G.render.r, z = W_.zone(zoneId), old = r.getRenderTarget(), out = z.indoor === false; sv.g.length = sv.l.length = sv.n.length = sv.k.length = near.length = 0;
     for (const q of W_.zones.values()) { sv.g.push(q.group, q.group.visible); q.group.visible = zones.includes(q.id); }
     for (const n of G.npcs.list?.values?.() || []) { const o = n.obj; if (!o?.isObject3D) continue; sv.n.push(o, o.visible); o.visible = !tape && !!n.fig && !n.offstage && !n.gone && zones.includes(n.zone?.id || n.zone); }
-    for (const e of L.emitters) { if (!zones.includes(e.zone) || e.follow || !(tape ? e.on !== false || e.circuit === 'front' : e.lit())) continue; const d = e.pos.distanceToSquared(cam.position); if (d > 900) continue; e._s = e.priority * e.intensity * e.level / (4 + d); near.push(e); } near.sort((a, b) => b._s - a._s);
+    for (const e of L.emitters) { if (!zones.includes(e.zone) || e.follow || !(tape ? e.on !== false || e.circuit === 'front' : e.lit())) continue; const d = e.pos.distanceToSquared(cam.position); if (d > 900) continue; e._s = e.priority * e.intensity * e.level / (4 + d); near.push(e); } if (tape) near.push(KEY); near.sort((a, b) => b._s - a._s);
     let i = 0, j = 0; const put = (l, e) => { sv.l.push(l, l.intensity, l.distance, l.color.getHex(), l.position.x, l.position.y, l.position.z); if (!e) { l.intensity = 0; return; } l.position.copy(e.pos); l.color.copy(e.c); l.distance = e.distance; l.intensity = e.intensity * e.level * 2.3; l.updateMatrixWorld(); };
     for (const l of L.pool) { while (i < near.length && near[i].kind !== 'point') i++; put(l, near[i++]); } for (const l of L.spots) { while (j < near.length && near[j].kind !== 'spot') j++; const e = near[j++]; sv.k.push(l, l.angle, l.penumbra, l.target.position.x, l.target.position.y, l.target.position.z); put(l, e); if (e) { l.angle = e.angle || .6; l.penumbra = e.penumbra ?? .6; l.target.position.copy(e.pos).add(e.dir); l.target.updateMatrixWorld(); if (l.castShadow) l.shadow.needsUpdate = true; } }
     if (flash > 0 && glow) { const l = L.pool.at(-1); l.position.copy(glow.position); l.position.y += .3; l.color.set('#cfe6ff'); l.distance = 12; l.intensity = flash * 46; l.updateMatrixWorld(); }
@@ -112,7 +113,7 @@ export function makeCCTV() {
     const names = [...CAMS.map(c => c.name), '錄影重放', '錄影機'], plates = pictureMat(drawTexture(512, 448, x => names.forEach((s, i) => { const y = i * 64; x.fillStyle = '#11181a'; x.fillRect(0, y, 512, 64); x.strokeStyle = '#8f8a78'; x.lineWidth = 3; x.strokeRect(5, y + 5, 502, 54); label(x, s.split('').join(' '), 256, y + 34, 38); })), { rough: .5 });
     const plate = (B, i, x, y, w = .2) => { const g = new THREE.PlaneGeometry(w, w / 8), uv = g.attributes.uv; for (let k = 0; k < 4; k++) uv.setY(k, 1 - (i + 1 - uv.getY(k)) / 7); B.geom(g, plates, { c: [x, y, .0385], uv: 'keep' }); };
     const uni = (tex, sig) => ({ t: { value: tex }, ov: { value: null }, pw: { value: 0 }, sig: { value: sig }, time: { value: 0 }, zoom: { value: 1 }, bright: { value: 0 }, contrast: { value: 1.08 }, track: { value: 0 }, seed: { value: Math.random() * 40 }, flash: { value: 0 } });
-    const screen = (bay, x, y, w, h, U) => { const B = bays[bay], g = new THREE.Mesh(crt(w, h), new THREE.ShaderMaterial({ vertexShader: SCREEN_V, fragmentShader: SCREEN_F, uniforms: U })); g.position.set(x, y, -.004); const p = new THREE.Group(); p.position.set(bay ? (bay === 1 ? -.49 : .49) : 0, 0, 0); p.rotation.y = bay ? (bay === 1 ? A : -A) : 0; p.add(g); n.obj.add(p); return g; };
+    const screen = (bay, x, y, w, h, U) => { const B = bays[bay], g = new THREE.Mesh(crt(w, h), new THREE.ShaderMaterial({ vertexShader: SCREEN_V, fragmentShader: SCREEN_F, uniforms: U })); g.position.set(x, y, .004); const p = new THREE.Group(); p.position.set(bay ? (bay === 1 ? -.49 : .49) : 0, 0, 0); p.rotation.y = bay ? (bay === 1 ? A : -A) : 0; p.add(g); n.obj.add(p); return g; };
     const overlay = (w, h) => { const t = drawTexture(w, h, () => { }); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
     const SPOT = { lobby: [1, -.40, 1.70, .46, .345, .62, .455], corrE: [1, -.40, 1.215, .46, .345, .62, .455], alley: [2, .40, 1.70, .46, .345, .62, .455], stage: [0, -.237, 1.832, .32, .24, .44, .33], foyer: [0, .237, 1.832, .32, .24, .44, .33] };
     CAMS.forEach((c, i) => { const [bay, x, y, sw, sh, w, h] = SPOT[c.id], B = bays[bay][0], U = uni(null, 0); U.ov.value = overlay(256, 192); bezel(B, x, y, w, h, sw, sh); plate(B, i, x, y - h / 2 + (h - sh) / 4 + .001, bay ? .22 : .17); D.feeds.push({ c, U, mesh: screen(bay, x, y + .012, sw, sh, U), z: null, rt: null, cam: null, p: 0, ox: 0, stamp: '' }); });

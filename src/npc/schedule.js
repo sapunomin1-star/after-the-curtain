@@ -44,8 +44,8 @@ export const SCHEDULE = {
   ye: [
     e(0, 'script.desk', '在場記室對表', 'write', { mood: 'tense', lines: ['第六場，第三條。……第七場。', '燈，提早兩秒。', '白膠又用完了。'] }),
     e(h(22, 50), 'script.desk', '在場記室', 'desk', { mood: 'away', lines: ['二十二點十分。……不對。', '少了一個呼吸。'] }),
-    e(h(23, 15), 'stage.edge', '在台前核對走位', 'read', { mood: 'calm', lines: ['從這裡到側門，二十一步。', '她站在這裡的話，光會太硬。'] }),
-    e(h(23, 52), 'stage.edge', '站在台前', 'arms', { mood: 'sad', lines: ['八百個位子。', '……沒有人喊停。'] }),
+    e(h(23, 15), 'stage.edge', '在台前核對走位', 'read', { yaw: -.84, mood: 'calm', lines: ['從這裡到側門，二十一步。', '她站在這裡的話，光會太硬。'] }),
+    e(h(23, 52), 'stage.edge', '站在台前', 'arms', { yaw: -.84, mood: 'sad', lines: ['八百個位子。', '……沒有人喊停。'] }),
     e(h(24, 22), 'cafe.bar', '在藍月吧台', 'sitdrink', { mood: 'tired', lines: ['這首歌快了半拍。', '不用糖，謝謝。'] }),
     e(h(25, 30), 'dressing.center', '在女主角化妝間', 'arms', { mood: 'sad', lines: ['燈還熱著。', '花要換水了。'] }),
     e(h(26, 30), 'script.desk', '在場記室', 'write', { mood: 'tired', lines: ['潮水表……五點五十二分。', '名單。每一個名字都要對。'] }),

@@ -1,4 +1,5 @@
 // 進入點：載入系統與區域、主迴圈、開始／讀取流程。
+import { makeCull } from './world/cull.js';
 import * as THREE from 'three';
 import { G, damp } from './core/g.js';
 import { makeBus } from './core/bus.js';
@@ -45,7 +46,7 @@ async function boot() {
   const scene = G.scene = new THREE.Scene(), camera = G.camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, .05, 220); scene.add(camera); G.render.resize();
   scene.environment = makeEnvironment(G.render.r); scene.environmentIntensity = .55;
   G.ui = makeUI($('#ui')); G.input = makeInput(canvas); G.clock = makeClock(); G.story = makeStory(); G.ui.applyPrefs();
-  G.physics = await makePhysics(); G.lights = makeLights(scene, q); G.weather = makeWeather(scene, q); G.world = makeWorld(); scene.add(G.world.root); G.nav = makeNav(); G.interact = makeInteract(); G.player = makePlayer(camera); G.inspect = makeInspect(G.render); G.closeup = makeCloseup();
+  G.physics = await makePhysics(); G.lights = makeLights(scene, q); G.weather = makeWeather(scene, q); G.world = makeWorld(); scene.add(G.world.root); G.nav = makeNav(); G.interact = makeInteract(); G.player = makePlayer(camera); G.cull = makeCull(); G.inspect = makeInspect(G.render); G.closeup = makeCloseup();
   await progress(.15, '調整燈光與膠卷');
   const mods = await Promise.all(SYSTEMS.map(([, load], i) => load().then(m => m, e => { if (!G.dev || params.has('strict')) fail(e, SYSTEMS[i][0]); return null; })));
   for (let i = 0; i < SYSTEMS.length; i++) { const [name, , make] = SYSTEMS[i]; try { G[name] = mods[i] ? mods[i][make]() : stub(name); } catch (e) { fail(e, name); G[name] = stub(name); } }
@@ -83,7 +84,7 @@ function tick(dt) {
     G.closeup.update(dt, G.camera); if (G.view) G.view(G.camera, dt); G.world.update();
     autosave += dt; if (autosave > 45 && !G.ui.blocking() && G.player.grounded) { autosave = 0; if (G.state.dirty) G.state.save('auto'); }
   } else if (G.view) { G.view(G.camera, dt); G.world.update(); } else titleCamera(dt);
-  for (const u of G.updaters) u(dt); G.physics.writeBack(); G.weather.update(dt, G.camera); G.lights.update(dt, G.camera); G.inspect.update(dt); G.audio.update?.(dt);
+  for (const u of G.updaters) u(dt); G.physics.writeBack(); G.cull.update(dt); G.weather.update(dt, G.camera); G.lights.update(dt, G.camera); G.inspect.update(dt); G.audio.update?.(dt);
 }
 G.updaters = new Set();
 function draw(dt) { G.render.render(G.scene, G.camera, dt); G.inspect.render(G.render.r); }

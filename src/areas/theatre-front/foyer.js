@@ -1,31 +1,30 @@
 // 二樓：休息廊。挑空欄杆、大吊燈、沙發區、圓形絨椅、鋼琴、劇照牆、陳列櫃。
-import { Zone } from '../../world/kit.js';
 import { ZONES } from '../../world/layout.js';
 import { I, ctx, ware, fedora } from '../../props/interior.js';
 import { sitSpot } from '../../props/interior/seats.js';
 import { X } from '../../props/exterior.js';
 import { MODELS } from '../../props/models.js';
-import { THREE, G, K, PI, TAU, GLOW, IN, H2 as Y, WINDOWS, star, along, dado, cornice, pilaster, fanSconce, ceilingLamp, sheet, flat, pinned, plate, holes, programme, paperBase, hand, print } from './common.js';
+import { THREE, G, area, finish, share, panel, K, PI, TAU, GLOW, IN, H2 as Y, WINDOWS, star, along, dado, cornice, pilaster, fanSconce, ceilingLamp, sheet, flat, pinned, plate, holes, programme, paperBase, hand, print } from './common.js';
 
 const W = v => v.toArray(), C = 8.05;
 /** 高啟明此刻是否在經理室 */
 export const gaoIn = () => { try { const n = G.npcs?.get?.('gao'); return !!n && !n.gone && n.zone === 'office'; } catch { return false; } };
 
 export function foyer(T) {
-  const z = new Zone(ZONES.foyer); z.circuit = 'front'; T.foyer = z;
+  const z = area(ZONES.foyer); z.circuit = 'front'; T.foyer = z;
   z.floor({ rect: [-13.85, -14.5, 13.85, -7.15], y: Y, t: .3, mat: K.carpet, under: K.ceil, holes: [[-4.6, -12.1, 4.6, -7], [-14, -14.35, -11.6, -8.4], [11.6, -14.35, 14, -8.4]] });
   z.wall({ from: [-14, -7.075], to: [14, -7.075], y: Y, h: 3.6, t: .15, mat: K.teal, openings: holes('s', 'foyer', -14, Y) }); for (const [s, k] of [[-1, 'w'], [1, 'e']]) z.wall({ from: [s * 13.925, -14.5], to: [s * 13.925, -7], y: Y, h: 3.6, t: .15, mat: K.teal, openings: holes(k, 'foyer', -14.5, Y) });
   z.wall({ from: [-14, -14.425], to: [14, -14.425], y: Y, h: 3.6, t: .15, mat: K.teal, openings: [[-10, .95], [-5.5, .95], [1, .95]].map(([x, w]) => ({ at: x + 14, w, h: 2.1, y: 0 })) }); z.ceiling({ rect: [-13.9, -14.45, 13.9, -7.1], y: C, t: .08, mat: K.ceil });
   windows(z); voidEdge(z); trim(z); doors(z); T.chandelier = lights(z); sofas(z); east(z); stills(z);
   z.nav({ 'fy.w1': [-10.4, Y, -7.95], 'fy.w2': [-10.1, Y, -11.2], 'fy.w3': [-7.1, Y, -11.3], 'fy.w4': [-7.4, Y, -13.4], 'fy.m1': [-2.4, Y, -13.35], 'fy.e2': [10.4, Y, -13.35], 'fy.e1': [10.5, Y, -7.95], 'fy.e3': [6.6, Y, -13.35], 'fy.sw1': [-12.7, Y, -8.15], 'fy.se1': [12.7, Y, -8.15] },
     [['lb.sw0', 'fy.sw1'], ['lb.se0', 'fy.se1'], ['fy.sw1', 'foyer.stairW'], ['fy.se1', 'foyer.stairE'], ['foyer.stairW', 'fy.w1'], ['fy.w1', 'fy.w2'], ['fy.w2', 'foyer.cctv'], ['fy.w2', 'fy.w3'], ['fy.w3', 'foyer.sofa'], ['fy.w3', 'foyer.sofa2'], ['fy.w3', 'fy.w4'], ['fy.w4', 'foyer.cctv'], ['fy.w4', 'foyer.office'], ['foyer.office', 'fy.m1'], ['fy.m1', 'foyer.booth'], ['foyer.booth', 'fy.e3'], ['fy.e3', 'fy.e2'], ['fy.e2', 'fy.e1'], ['fy.e1', 'foyer.stairE']]);
-  z.finish(); return z;
+  finish(z); return z;
 }
 
 function windows(z) {
   for (const o of WINDOWS.filter(o => o.zone === 'foyer')) {
     const rot = o.side === 's' ? 0 : o.side === 'e' ? PI / 2 : -PI / 2; z.window({ c: o.c, w: o.w, h: o.h, rot, panes: [3, 4], frame: K.bronze, depth: .16 });
-    const B = z.at(o.c, rot + PI), d = .15; for (const s of [-1, 1]) B.box({ c: [s * (o.w / 2 + .07), 0, d + .02], size: [.14, o.h + .3, .04], mat: K.walnut, skip: ['nz'] }); B.box({ c: [0, o.h / 2 + .1, d + .03], size: [o.w + .36, .2, .06], mat: K.walnut, skip: ['nz'] }); B.box({ c: [0, o.h / 2 + .1, d + .062], size: [o.w + .1, .02, .008], mat: K.gold }); B.box({ c: [0, -o.h / 2 - .02, d + .06], size: [o.w + .3, .05, .16], mat: K.creamMarble, bevel: .008 });
+    const B = z.at(o.c, rot + PI), d = .15; for (const s of [-1, 1]) B.box({ c: [s * (o.w / 2 + .07), 0, d + .02], size: [.14, o.h + .3, .04], mat: K.walnut, skip: ['nz'] }); B.box({ c: [0, o.h / 2 + .1, d + .03], size: [o.w + .36, .2, .06], mat: K.walnut, skip: ['nz'] }); B.box({ c: [0, o.h / 2 + .1, d + .062], size: [o.w + .1, .02, .008], mat: K.gold }); B.box({ c: [0, -o.h / 2 - .02, d + .06], size: [o.w + .3, .05, .16], mat: K.creamMarble, bevel: .008, seg: 1 });
   }
   for (const [x, id] of [[-9.4, 'a'], [-6.6, 'b'], [6.6, 'c'], [9.4, 'd']]) I.curtains(z, { id: 'foyer.curtain.' + id, at: [x, 7.86, IN.s], rot: PI, w: 1.9, h: 2.85, kind: 'velvet', color: '#6d1a1f', valance: true, open: true });
   for (const x of [-12.7, -3, 0, 3, 12.7]) { const B = z.at([x, 7.86, IN.s], PI); B.box({ c: [0, .02, .08], size: [2, .28, .14], mat: K.red, bevel: .02 }); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) B.cyl({ c: [s * (.98 - i * .07), -1.42, .08 + (i % 2) * .03], r: .05, r2: .04, h: 2.86, seg: 8, mat: K.red }); }
@@ -38,7 +37,7 @@ function voidEdge(z) {
     const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), B = z.at([(a[0] + b[0]) / 2, Y, (a[1] + b[1]) / 2], Math.atan2(-dz, dx)), s = inward, n = Math.round(L / .13), h = 1.02;
     B.box({ c: [0, -.14, s * .03], size: [L + .1, .42, .1], mat: K.cream }); B.box({ c: [0, -.34, s * .07], size: [L + .16, .06, .1], mat: K.cream }); for (const y of [-.02, -.24]) B.box({ c: [0, y, s * .083], size: [L + .1, .018, .008], mat: K.gold }); B.box({ c: [0, -.3, s * .125], size: [L + .1, .02, .02], mat: cove });
     B.box({ at: [0, 0, 0], size: [L + .1, .08, .14], mat: K.darkMarble }); B.box({ c: [0, h, 0], size: [L + .1, .06, .11], mat: K.walnut, bevel: .02 }); B.box({ c: [0, h - .06, 0], size: [L, .025, .035], mat: K.gold }); B.box({ c: [0, .15, 0], size: [L, .025, .035], mat: K.gold }); B.box({ c: [0, .78, 0], size: [L, .018, .025], mat: K.gold });
-    for (let i = 0; i <= n; i++) { const x = -L / 2 + i * L / n; B.box({ c: [x, .52, 0], size: [i % 2 ? .012 : .02, .74, .02], mat: K.gold }); } const p = Math.max(1, Math.round(L / 1.55)); for (let i = 0; i <= p; i++) { const x = -L / 2 + i * L / p; B.box({ at: [x, 0, 0], size: [.12, h + .05, .14], mat: K.walnut, bevel: .006 }); B.box({ c: [x, h + .08, 0], size: [.16, .04, .17], mat: K.gold, bevel: .008 }); if (i < p) { const q = x + L / p / 2; B.torus({ c: [q, .47, 0], r: .19, t: .012, seg: 6, steps: 32, mat: K.gold }); B.extrude({ shape: star(.15), depth: .02, at: [q, .47, -.01], mat: K.gold }); } }
+    for (let i = 0; i <= n; i++) { const x = -L / 2 + i * L / n; B.box({ c: [x, .52, 0], size: [i % 2 ? .012 : .02, .74, .02], mat: K.gold }); } const p = Math.max(1, Math.round(L / 1.55)); for (let i = 0; i <= p; i++) { const x = -L / 2 + i * L / p; B.box({ at: [x, 0, 0], size: [.12, h + .05, .14], mat: K.walnut, bevel: .006, seg: 1 }); B.box({ c: [x, h + .08, 0], size: [.16, .04, .17], mat: K.gold, bevel: .008, seg: 1 }); if (i < p) { const q = x + L / p / 2; B.torus({ c: [q, .47, 0], r: .19, t: .012, seg: 6, steps: 32, mat: K.gold }); B.extrude({ shape: star(.15), depth: .02, at: [q, .47, -.01], mat: K.gold }); } }
     B.solid({ c: [0, h / 2 + .03, 0], size: [L + .1, h + .1, .13], surface: 'metal' });
   };
   rail([-4.6, IN.s], [-4.6, -12.1], 1); rail([4.6, -12.1], [4.6, IN.s], 1); rail([4.6, -12.1], [-4.6, -12.1], -1);
@@ -69,7 +68,8 @@ function lights(z) {
   z.light({ kind: 'spot', at: [0, C - .3, -9.9], dir: [0, -1, -.16], angle: 1.02, penumbra: .9, intensity: 90, distance: 16, color: '#ffd9a0', shadow: true, circuit: 'front', priority: 1.3 });
   const wall = [[-8, PI], [8, PI], [-4.8, PI], [4.8, PI]].map(([x, r]) => fanSconce(z, [x, Y + 1.95, IN.s - .1], r, { intensity: 7, distance: 6 })); wall.push(...[-7.75, 3.3, 8.2].map(x => fanSconce(z, [x, Y + 1.95, IN.fn + .1], 0, { intensity: 8, distance: 6.5 })));
   const top = [ceilingLamp(z, [-9.2, C - .07, -11], { r: .4, intensity: 18, distance: 9 }), ceilingLamp(z, [9.2, C - .07, -11], { r: .4, intensity: 18, distance: 9 })];
-  const B = z.at([-3.2, Y + 1.28, IN.fn + .092]); B.box({ c: [0, 0, .003], size: [.24, .16, .006], mat: K.gold, bevel: .002 }); [['chand', -.07, '大吊燈', [ch.light].filter(Boolean)], ['wall', 0, '休息廊壁燈', wall], ['top', .07, '休息廊頂燈', top]].forEach(([k, x, label, l]) => z.toggle({ id: 'foyer.sw.' + k, at: W(B.world([x, 0, .006])), label, lights: l })); return ch.light;
+  share(z, wall); share(z, top);
+  const B = z.at([-3.2, Y + 1.28, IN.fn + .092]); B.box({ c: [0, 0, .003], size: [.24, .16, .006], mat: K.gold, bevel: .002, seg: 1 }); [['chand', -.07, '大吊燈', [ch.light].filter(Boolean)], ['wall', 0, '休息廊壁燈', wall], ['top', .07, '休息廊頂燈', top]].forEach(([k, x, label, l]) => z.toggle({ id: 'foyer.sw.' + k, at: W(B.world([x, 0, .006])), label, lights: l })); return ch.light;
 }
 
 function sofas(z) {
@@ -101,7 +101,7 @@ function east(z) {
   I.chair(z, { id: 'foyer.deskchair', at: [10.35, Y, -11.6], rot: PI / 2, seat: 'leather', sit: 'foyer.desksit' });
   // 陳列櫃
   const S = I.glassCabinet(z, { id: 'foyer.cabinet', at: [5.9, Y, IN.fn + .3], circuit: 'front', light: true });
-  z.item({ id: 'foyer.badge', name: '帶位員名牌', desc: '琺瑯掉了一角。', take: false, inside: 'foyer.cabinet.doorL', at: (p => [p[0], p[1] + .008, p[2]])(S.shelf(2, -.2, 0)), rot: [0, .2, 0], build: b => { b.box({ c: [0, 0, 0], size: [.09, .008, .036], mat: K.gold, bevel: .002 }); b.plane({ c: [0, .0043, 0], size: [.084, .03], rot: [-PI / 2, 0, 0], mat: plate('badge', [['帶位　07', .54, 90]], { w: 420, h: 150, bg: '#efe8d2', fg: '#1f3a4c' }) }); b.plane({ c: [0, -.0043, 0], size: [.084, .03], rot: [PI / 2, 0, 0], mat: plate('badgeb', [['沈 月 白', .54, 70, { f: 'kai', w: 500 }]], { w: 420, h: 150, bg: '#9a7a40', fg: '#3a2a14', border: false }) }); } });
+  z.item({ id: 'foyer.badge', name: '帶位員名牌', desc: '琺瑯掉了一角。', take: false, inside: 'foyer.cabinet.doorL', at: (p => [p[0], p[1] + .008, p[2]])(S.shelf(2, -.2, 0)), rot: [0, .2, 0], build: b => { b.box({ c: [0, 0, 0], size: [.09, .008, .036], mat: K.gold, bevel: .002, seg: 1 }); b.plane({ c: [0, .0043, 0], size: [.084, .03], rot: [-PI / 2, 0, 0], mat: plate('badge', [['帶位　07', .54, 90]], { w: 420, h: 150, bg: '#efe8d2', fg: '#1f3a4c' }) }); b.plane({ c: [0, -.0043, 0], size: [.084, .03], rot: [PI / 2, 0, 0], mat: plate('badgeb', [['沈 月 白', .54, 70, { f: 'kai', w: 500 }]], { w: 420, h: 150, bg: '#9a7a40', fg: '#3a2a14', border: false }) }); } });
   z.item({ id: 'foyer.firstticket', name: '開館第一張票', desc: '票根上印著「北塔放映室　一樓」。', take: false, inside: 'foyer.cabinet.doorR', at: (p => [p[0], p[1] + .003, p[2]])(S.shelf(2, .22, .02)), rot: [0, -.1, 0], build: b => flat(b, .13, .055, sheet('first', 650, 275, (x, w, h) => { paperBase(x, w, h, { c: '#dcc896', seed: 31, stain: 1.4 }); x.strokeStyle = '#1f3a34'; x.lineWidth = 5; x.strokeRect(14, 14, w - 28, h - 28); print(x, '銀星大戲院', 210, 80, 58, { w: 800, c: '#1f3a34' }); print(x, '北塔放映室　一樓', 210, 150, 36, { c: '#1f3a34' }); print(x, '一九二八', 210, 214, 44, { c: '#8a2a20' }); print(x, '001', 540, 140, 96, { f: 'latin', c: '#8a2a20', w: 800 }); }), sheet('firstb', 650, 275, (x, w, h) => { paperBase(x, w, h, { c: '#d6c28e', seed: 33 }); hand(x, '遷館日撿到。北塔已封。', 40, 150, 44, { c: '#3a3024' }); })) });
   I.mantelClock(z, { at: S.shelf(3, .1, 0), stopped: [9, 40], style: 'carriage' }); X.reel(z, { at: S.shelf(1, -.2, 0), kind: 'grey' }); X.filmCan(z, { at: S.shelf(1, .22, 0), n: 2, label: '夜車' });
   // 被留下的東西
@@ -120,7 +120,7 @@ function stills(z) {
     x.fillStyle = '#5a4b32'; x.fillRect(0, 540, w, 100); for (let i = 0; i < 24; i++) { const a = 60 + i * 34, b = 528 + (i % 3) * 14; x.fillStyle = i % 4 ? '#2b2418' : '#d8c89c'; x.fillRect(a, b, 18, 56); x.fillStyle = '#c4b184'; x.beginPath(); x.arc(a + 9, b - 8, 8, 0, 7); x.fill(); } x.fillStyle = 'rgba(255,240,200,.08)'; x.fillRect(0, 0, w, 60); print(x, '銀星大戲院開館紀念　一九二八年', w / 2, h - 24, 28, { c: '#efe2bd' });
   });
   const B = z.at([4.6, Y + 1.7, IN.fn]);
-  z.item({ id: 'foyer.photo1928', name: '開館那天的照片', desc: '一九二八年。戲院旁邊立著一座塔，塔身掛著直招牌。', take: false, at: W(B.world([0, 0, .02])), build: b => { b.box({ c: [0, 0, 0], size: [.7, .53, .024], mat: K.walnut, bevel: .006 }); b.plane({ c: [0, 0, .0125], size: [.62, .44], mat: old }); b.plane({ c: [0, 0, -.0125], size: [.62, .44], rot: PI, mat: sheet('p1928b', 900, 640, (x, w, h) => { paperBase(x, w, h, { c: '#c9b88c', seed: 40 }); hand(x, '左邊是北塔，放映機在最上面。', 80, 190, 46, { c: '#33291c' }); hand(x, '遷館以後，塔就封了。', 80, 280, 46, { c: '#33291c' }); hand(x, '那台手搖的太重，沒有搬。', 80, 370, 46, { c: '#33291c' }); }) }); }, onTake: () => G.story.note('一九二八年的開館照：舊戲院左側有一座「北塔」，放映機在塔頂。', { src: '二樓休息廊', id: 'foyer.photo1928' }) });
+  z.item({ id: 'foyer.photo1928', name: '開館那天的照片', desc: '一九二八年。戲院旁邊立著一座塔，塔身掛著直招牌。', take: false, at: W(B.world([0, 0, .02])), build: b => { b.box({ c: [0, 0, 0], size: [.7, .53, .024], mat: K.walnut, bevel: .006, seg: 1 }); b.plane({ c: [0, 0, .0125], size: [.62, .44], mat: old }); b.plane({ c: [0, 0, -.0125], size: [.62, .44], rot: PI, mat: sheet('p1928b', 900, 640, (x, w, h) => { paperBase(x, w, h, { c: '#c9b88c', seed: 40 }); hand(x, '左邊是北塔，放映機在最上面。', 80, 190, 46, { c: '#33291c' }); hand(x, '遷館以後，塔就封了。', 80, 280, 46, { c: '#33291c' }); hand(x, '那台手搖的太重，沒有搬。', 80, 370, 46, { c: '#33291c' }); }) }); }, onTake: () => G.story.note('一九二八年的開館照：舊戲院左側有一座「北塔」，放映機在塔頂。', { src: '二樓休息廊', id: 'foyer.photo1928' }) });
   const S = [[-8.72, 'usher', ['一九五八年，帶位小姐合照。後排左邊那個，手裡還抓著手電筒。', '她旁邊的女孩別過臉去，只拍到半邊短髮。']], [-3.95, 'crew', ['《夜車》劇組合照。高啟明坐在正中央，戴著導演的帽子。', '真正拿著分鏡本的人站在最旁邊，手擋在臉前面。']], [-1.6, 'set', ['冰廠碼頭的外景。雨是用三支水管噴的。']], [2.55, 'fire', ['一九五三年遷館，工人抬著觀眾席的椅子過街。', '照片角落，舊館的門上已經釘了兩塊木板。']], [7.4, 'premiere', ['《紅傘》首映。沈月白一手拿花，一手拉著鏡頭外的人。', '拉著的那隻手上，戴著碼錶的繩子。']], [9.35, 'sea', ['《潮汐以南》劇照。海、鐵軌、沒有船。']]];
   S.forEach(([x, k, text], n) => { const w = n % 2 ? .46 : .54, h = n % 2 ? .58 : .4, y = Y + 1.72, b = z.at([x, y, IN.fn]); pinned(b, w, h, sheet('still' + k, Math.round(w * 900), Math.round(h * 900), (c, p, q) => still(c, p, q, k)), { frame: n % 2 ? K.gold : K.walnut }); z.look({ id: 'foyer.still.' + k, at: [x, y, IN.fn + .03], size: [w, h, .05], label: '劇照', text }); });
 }

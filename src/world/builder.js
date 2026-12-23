@@ -2,7 +2,7 @@
 // 座標約定：x 向東、z 向南、y 向上。box/cyl 的 at 是「底面中心」，c 是「體中心」。
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three-addons';
-import { mat, mergedMaterial } from '../engine/materials.js';
+import { mat, mergedMaterial, simpler, TINT } from '../engine/materials.js';
 
 const V = (a, b = 0, c = 0) => Array.isArray(a) ? new THREE.Vector3(a[0], a[1], a[2]) : a?.isVector3 ? a.clone() : new THREE.Vector3(a, b, c);
 const E = new THREE.Euler(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), N3 = new THREE.Matrix3(), ONE = new THREE.Vector3(1, 1, 1);
@@ -10,9 +10,18 @@ export const quat = r => { if (r?.isQuaternion) return r.clone(); if (Array.isAr
 /** 材質寫法：'wood'、['wood',{color:'#654'}]、或 THREE.Material */
 export const M = m => m?.isMaterial ? m : Array.isArray(m) ? mat(m[0], m[1]) : typeof m === 'string' ? mat(m) : mat('plain');
 
+/* 可增長的型別陣列：建造期間的暫存比一般陣列省一半以上記憶體 */
+export class Grow {
+  constructor(T = Float32Array) { this.a = new T(96); this.length = 0; }
+  room(n) { if (this.length + n > this.a.length) { const b = new this.a.constructor(Math.max(this.a.length * 2, this.length + n)); b.set(this.a.subarray(0, this.length)); this.a = b; } }
+  push(x, y, z) { const n = arguments.length; this.room(n); const a = this.a; let i = this.length; a[i++] = x; if (n > 1) a[i++] = y; if (n > 2) a[i++] = z; this.length = i; }
+  append(o, add = 0) { this.room(o.length); if (!add) this.a.set(o.a.subarray(0, o.length), this.length); else for (let i = 0, k = this.length; i < o.length; i++) this.a[k + i] = o.a[i] + add; this.length += o.length; }
+  view() { return this.a.subarray(0, this.length); }
+  *[Symbol.iterator]() { for (let i = 0; i < this.length; i++) yield this.a[i]; }
+}
 /* 幾何桶：累積三角形，最後合併 */
 class Bucket {
-  constructor(material) { this.material = material; this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; }
+  constructor(material) { this.material = material; this.p = new Grow(); this.n = new Grow(); this.u = new Grow(); this.c = new Grow(); this.i = new Grow(Uint32Array); }
   add(g, m, tint) {
     const pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv, base = this.p.length / 3, v = new THREE.Vector3();
     N3.getNormalMatrix(m); const flip = m.determinant() < 0;
@@ -25,22 +34,57 @@ class Bucket {
     if (g.index) { const ix = g.index; for (let i = 0; i < ix.count; i += 3) push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); }
     else for (let i = 0; i < pos.count; i += 3) push(i, i + 1, i + 2);
   }
+  /** 併入另一桶 */
+  join(b) { const base = this.p.length / 3; for (const k of ['p', 'n', 'u', 'c']) this[k].append(b[k]); this.i.append(b.i, base); }
+  /** 位置 12 位元組、法線 4、貼圖座標 8、頂點色 8 */
   build() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.setIndex(this.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1));
+    const g = new THREE.BufferGeometry(), N = this.p.length / 3, n = this.n.a, c = this.c.a, nn = new Int8Array(N * 4), cc = new Uint16Array(N * 4);
+    for (let i = 0; i < N; i++) { for (let k = 0; k < 3; k++) { nn[i * 4 + k] = Math.round(Math.max(-1, Math.min(1, n[i * 3 + k])) * 127); cc[i * 4 + k] = Math.round(Math.max(0, Math.min(1, c[i * 3 + k] / TINT)) * 65535); } cc[i * 4 + 3] = 65535; }
+    const set = (k, a, size, norm) => g.setAttribute(k, new THREE.BufferAttribute(a, size, norm));
+    set('position', this.p.a.slice(0, this.p.length), 3); set('normal', nn, 4, true); set('uv', this.u.a.slice(0, this.u.length), 2); set('color', cc, 4, true);
+    g.setIndex(new THREE.BufferAttribute(N > 65535 ? this.i.a.slice(0, this.i.length) : Uint16Array.from(this.i.view()), 1));
     g.computeBoundingSphere(); g.computeBoundingBox();
-    return g;
+    this.p = this.n = this.u = this.c = this.i = new Grow(); return g;
   }
 }
-const WHITE = new THREE.Color(1, 1, 1);
+const WHITE = new THREE.Color(1, 1, 1), CASTER = [new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })];
+/** 只在畫陰影貼圖時才顯示的合併網格 */
+export const casters = [];
 export class Target {
   constructor(group) { this.group = group; this.buckets = new Map(); }
   push(g, material, m) {
-    const own = !material.userData.base, mm = own ? material : mergedMaterial(material), tint = own ? WHITE : material.userData.tint;
+    const own = !material.userData.base, mm = own ? material : mergedMaterial(simpler(material)), tint = own ? WHITE : material.userData.tint;
     let b = this.buckets.get(mm.uuid); if (!b) this.buckets.set(mm.uuid, b = new Bucket(mm));
     b.add(g, m, tint);
+  }
+  /** 靜態場景：整區共用一組頂點與索引緩衝，各材質只是其中一段；大區域再依位置切塊，讓視錐剔除有效。
+   *  投影另以兩個合併網格（單面、雙面）代替，陰影貼圖每區只需畫兩次 */
+  flushStill() {
+    const two = m => m.side === THREE.DoubleSide, kind = m => m.transparent || m.isMeshBasicMaterial || m.alphaTest > 0 ? 2 : two(m) ? 1 : 0;
+    const list = [...this.buckets.values()].filter(b => b.i.length).sort((a, b) => kind(a.material) - kind(b.material)); this.buckets.clear(); if (!list.length) return [];
+    let N = 0, I = 0; for (const b of list) { N += b.p.length / 3; I += b.i.length; }
+    const P = new Float32Array(N * 3), nn = new Int8Array(N * 4), U = new Float32Array(N * 2), cc = new Uint16Array(N * 4), X = N > 65535 ? new Uint32Array(I) : new Uint16Array(I);
+    const at = (a, size, norm) => { const t = new THREE.BufferAttribute(a, size, norm); return t; }, drop = t => { t.onUpload(function () { this.array = new this.array.constructor(0); }); return t; };
+    const pos = at(P, 3), nor = drop(at(nn, 4, true)), uv = drop(at(U, 2)), col = drop(at(cc, 4, true)), idx = at(X, 1), out = [], CELL = 15; let v0 = 0, i0 = 0; const ends = [0, 0], sph = [null, null];
+    for (const b of list) {
+      const n = b.p.length / 3, p = b.p.a, q = b.n.a, c = b.c.a, ix = b.i.a, T = b.i.length / 3, k = kind(b.material), M = b.material;
+      P.set(b.p.view(), v0 * 3); U.set(b.u.view(), v0 * 2);
+      for (let i = 0; i < n; i++) { const o = (v0 + i) * 4; for (let j = 0; j < 3; j++) { nn[o + j] = Math.round(Math.max(-1, Math.min(1, q[i * 3 + j])) * 127); cc[o + j] = Math.round(Math.max(0, Math.min(1, c[i * 3 + j] / TINT)) * 65535); } cc[o + 3] = 65535; }
+      const cells = new Map(), big = T > 1500; if (big) for (let t = 0; t < T; t++) { const a = ix[t * 3] * 3, d = ix[t * 3 + 1] * 3, e = ix[t * 3 + 2] * 3, key = Math.floor((p[a] + p[d] + p[e]) / 3 / CELL) * 4096 + Math.floor((p[a + 2] + p[d + 2] + p[e + 2]) / 3 / CELL); let l = cells.get(key); if (!l) cells.set(key, l = new Grow(Uint32Array)); l.push(t); }
+      const parts = big && cells.size > 1 ? [...cells.values()] : [null];
+      for (const l of parts) {
+        const m = l ? l.length : T, start = i0, lo = new THREE.Vector3(1e9, 1e9, 1e9), hi = new THREE.Vector3(-1e9, -1e9, -1e9), w = new THREE.Vector3();
+        for (let r = 0; r < m; r++) { const t = l ? l.a[r] : r; for (let j = 0; j < 3; j++) { const e = ix[t * 3 + j]; X[i0++] = v0 + e; w.set(p[e * 3], p[e * 3 + 1], p[e * 3 + 2]); lo.min(w); hi.max(w); } }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setAttribute('uv', uv); g.setAttribute('color', col); g.setIndex(idx); g.setDrawRange(start, m * 3);
+        g.boundingBox = new THREE.Box3(lo, hi); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
+        const mesh = new THREE.Mesh(g, M); mesh.castShadow = k === 2 && M.alphaTest > 0 && !M.transparent; mesh.receiveShadow = !M.isMeshBasicMaterial; if (M.transparent) mesh.renderOrder = 2; this.group.add(mesh); out.push(mesh);
+        if (k < 2) sph[k] = sph[k] ? sph[k].union(g.boundingBox) : g.boundingBox.clone();
+      }
+      if (k < 2) ends[k] = i0; v0 += n;
+    }
+    ends[1] ||= ends[0];
+    for (const k of [0, 1]) { const s = k ? ends[0] : 0, e = ends[k]; if (e <= s) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setIndex(idx); g.setDrawRange(s, e - s); g.boundingBox = sph[k]; g.boundingSphere = sph[k].getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(g, CASTER[k]); m.name = '投影'; m.castShadow = true; m.visible = false; m.userData.caster = true; this.group.add(m); casters.push(m); }
+    return out;
   }
   flush({ cast = true, receive = true } = {}) {
     const out = [];

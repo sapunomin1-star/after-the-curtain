@@ -34,7 +34,7 @@ export class Spring { constructor(x = 0, k = 90, c = 9) { this.x = this.goal = x
 /** 一張畫布放下整台機關的刻字、刻度、紙條。尺寸以公尺計，ppm 為每公尺像素 */
 export class Atlas {
   constructor(w = 1024, h = 1024, { rough = .52, metal = .12, alpha = false, glow = 0 } = {}) {
-    this.w = w; this.h = h; this.tex = drawTexture(w, h, () => { }); this.x = this.tex.image.getContext('2d'); this.cx = this.cy = 3; this.row = 0;
+    this.w = w; this.h = h; this.tex = drawTexture(w, h, () => { }, { keep: true }); this.x = this.tex.image.getContext('2d'); this.cx = this.cy = 3; this.row = 0;
     this.mat = new THREE.MeshStandardMaterial({ map: this.tex, roughness: rough, metalness: metal, transparent: alpha, depthWrite: !alpha, polygonOffset: alpha, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     if (glow) { this.mat.emissive.set('#ffffff'); this.mat.emissiveMap = this.tex; this.mat.emissiveIntensity = glow; }
   }

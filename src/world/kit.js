@@ -81,7 +81,7 @@ export class Zone extends Builder {
     this.target = new StaticTarget(this.group, this); G.world.root.add(this.group); G.world.zones.set(def.id, this); this.lights = [];
   }
   /** 區域內容放完後呼叫，合併靜態幾何 */
-  finish() { this.target.flush(); return this; }
+  finish() { this.target.flushStill(); return this; }
   /** 建立會動的節點。body: 'kinematic'（程式控制）|'dynamic'（受重力）|'none' */
   node(pos, rot = 0, o) { return new Node(this, pos, rot, o); }
 
@@ -96,8 +96,13 @@ export class Zone extends Builder {
     const seg = (a, b, y0, y1) => { if (b - a < .002 || y1 - y0 < .002) return; const c = (a + b) / 2; const cx = from[0] + ux * c, cz = from[1] + uz * c; this.box({ c: [cx, (y0 + y1) / 2, cz], size: [b - a, y1 - y0, t], rot: yaw, mat: m, faces: F, solid, surface });
       if (skirt && y0 <= y + .01) this.box({ c: [cx, y + skirtH / 2, cz], size: [b - a, skirtH, t + .035], rot: yaw, mat: skirt });
       if (rail && y0 <= y + railH && y1 > y + railH) this.box({ c: [cx, y + railH, cz], size: [b - a, .06, t + .05], rot: yaw, mat: rail }); };
-    let cur = 0;
-    for (const o of [...openings].sort((a, b) => a.at - b.at)) { const a = o.at - o.w / 2, b = o.at + o.w / 2, y0 = y + (o.y || 0), y1 = Math.min(y + h, y0 + o.h); seg(cur, a, y, y + h); seg(a, b, y, y0); seg(a, b, y1, y + h); cur = b; }
+    let cur = 0; const list = [...openings].sort((a, b) => a.at - b.at);
+    if (list.some((o, i) => i && o.at - o.w / 2 < Math.max(...list.slice(0, i).map(p => p.at + p.w / 2)) - .002)) { // 上下交疊的洞（門上方另有窗）：逐段扣掉
+      const cut = [...new Set([0, L, ...list.flatMap(o => [o.at - o.w / 2, o.at + o.w / 2]).filter(v => v > 0 && v < L)])].sort((a, b) => a - b);
+      for (let i = 1; i < cut.length; i++) { const a = cut[i - 1], b = cut[i], m2 = (a + b) / 2; let lo = y; for (const o of list.filter(o => Math.abs(o.at - m2) < o.w / 2).sort((p, q) => (p.y || 0) - (q.y || 0))) { const y0 = y + (o.y || 0); if (y0 > lo) seg(a, b, lo, y0); lo = Math.max(lo, Math.min(y + h, y0 + o.h)); } seg(a, b, lo, y + h); }
+      return this;
+    }
+    for (const o of list) { const a = o.at - o.w / 2, b = o.at + o.w / 2, y0 = y + (o.y || 0), y1 = Math.min(y + h, y0 + o.h); seg(cur, a, y, y + h); seg(a, b, y, y0); seg(a, b, y1, y + h); cur = b; }
     seg(cur, L, y, y + h);
     return this;
   }
