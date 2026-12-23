@@ -263,7 +263,7 @@ export function paintHead(H, S, size = 1) {
 /* ───────── 皮膚與眼球材質 ───────── */
 const WRAP = THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );', 'vec3 wr = vec3(.30,.17,.13); vec3 wd = clamp((vec3(dot(geometryNormal,directLight.direction))+wr)/(1.0+wr),0.,1.); wd *= wd*.35+.65; reflectedLight.directDiffuse += wd * directLight.color * diffuseBRDF * ( 1.0 - F );');
 /** 皮膚材質：受光邊緣帶一點血色的柔和過渡 */
-export function skinMaterial(o) { const m = new THREE.MeshStandardMaterial(o); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', WRAP); }; m.customProgramCacheKey = () => 'skin1'; m.name = 'skin'; return m; }
+export function skinMaterial(o) { const m = new THREE.MeshStandardMaterial(o); m.color.setRGB(.97, 1.03, 1.13); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', WRAP); }; m.customProgramCacheKey = () => 'skin1'; m.name = 'skin'; return m; }
 export const canvasTex = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 const eyeTex = new Map();
 /** 眼球貼圖：虹膜在 +z 極點 */

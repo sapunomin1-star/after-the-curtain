@@ -92,6 +92,16 @@ export function signMat(text, { w = 2, h = .6, bg = '#24423f', color = '#efe2bd'
   }, { rough: .6, glow });
 }
 /** 把單一燈光的亮度乘上 k（閃爍用） */
-/** 門扇掃到玩家時把人輕輕推開（門不會因為人站在前面就打不開）。angle＝全開角度，繞 +y */
-export function yields(z, { op, node }, angle) { const c = new THREE.Vector3(); anim(z, () => { if (!op.stuck || !G.player || G.player.tween || G.player.seat) return; node.obj.getWorldPosition(c); const p = G.player, x = p.pos.x - c.x, q = p.pos.z - c.z, L = hypot(x, q) || 1, s = Math.sign(angle * (op.goal - op.amount)) || 1, a = (s * q + x * .7) / L, b = (-s * x + q * .7) / L; p.vel.x = a * 1.25; p.vel.z = b * 1.25; }); return { op, node }; }
+/** 門扇掃到玩家時把人輕輕推開（門不會因為人站在前面就打不開、關不上）。angle＝全開角度，繞 +y。
+    直接移動位置：人貼著門時，角色控制器在接觸層內不會給位移 */
+export function yields(z, { op, node }, angle) {
+  const c = new THREE.Vector3(), to = { x: 0, y: 0, z: 0 };
+  anim(z, dt => {
+    const p = G.player; if (!op.stuck || !p || p.tween || p.seat) return;
+    node.obj.getWorldPosition(c); const x = p.pos.x - c.x, q = p.pos.z - c.z, L = hypot(x, q) || 1, e = node.obj.matrixWorld.elements, w = Math.sign(angle * (op.goal - op.amount)) || 1;
+    const s = (e[8] * x + e[10] * q) * (e[0] * x + e[2] * q) * w > 0 ? -w : w, k = min(dt, .05) * 1.3 / L;      // 站在門後就往門的反方向退
+    for (const [a, b] of [[s * q + x * .7, -s * x + q * .7], [x, q], [s * q, -s * x]]) { to.x = p.pos.x + a * k; to.y = p.pos.y + .08; to.z = p.pos.z + b * k; if (!G.physics.capsuleFree(to, p.height - .12, .21, p.body)) continue; p.pos.x = to.x; p.pos.z = to.z; return; }
+  });
+  return { op, node };
+}
 export const setLevel = (l, k) => { if (abs(l.level - k) < .015) return; l.level = k; G.lights.refresh(l); };

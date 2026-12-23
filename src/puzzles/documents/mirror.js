@@ -58,7 +58,7 @@ export function fogMirror(api, zone, o) {
   const HINT = () => S.done ? '「北塔」。唇膏還留在鏡子上。' : lv > .55 ? '霧裡空出兩個字。左右是反的。' : lv > .1 ? '鏡面慢慢白了。有幾道地方不肯起霧。' : '鏡面上有很淡的油光，看不清楚是什麼。';
   function open() {
     if (view) return; let shown = ''; held = false;
-    view = closeup({ id: 'mirror', title: '梳妝鏡', cam: R.cam([0, CY + .02, 1.02], [0, CY - .04, 0], 46), fill: .5, hint: HINT(), html: `<div class="d-row"><span class="d-read">${G.ui.btn('read', '我讀得出來', 'eye')}</span></div>`, actions: { read: ask },
+    view = closeup({ id: 'mirror', title: '梳妝鏡', cam: R.cam([0, CY - .08, 1.08], [0, CY - .27, 0], 60), fill: .5, hint: HINT(), html: `<div class="d-row left"><span class="d-read">${G.ui.btn('read', '我讀得出來', 'eye')}</span></div>`, actions: { read: ask },
       parts: [{ obj: cover, label: '手鏡', verb: () => held ? '移動' : '拿起', drag(dx, dy, p, e) { if (!held) return; const q = planeAt(e, pane, .19); if (q) { hx = clamp(q.x, -.36, .36); hy = clamp(q.y + .06, -.3, .34); } }, use: lift }],
       onKey(a) { if (a === 'use' || a === 'jump') { lift(); return true; } if (!held) return; const d = { left: [-.04, 0], right: [.04, 0], forward: [0, .04], back: [0, -.04] }[a]; if (d) { hx = clamp(hx + d[0], -.36, .36); hy = clamp(hy + d[1], -.3, .34); return true; } },
       tick() { const L = view.layer.el, r = L.querySelector('.d-read'); if (r) r.style.visibility = lv > .5 && !S.done ? 'visible' : 'hidden'; const h = HINT(); if (!held && h !== shown) { shown = h; view.hint(h); } }, onClose() { view = null; held = false; } });

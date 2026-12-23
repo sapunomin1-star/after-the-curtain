@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { G, clamp, smooth } from '../../core/g.js';
 import { Openable } from '../../world/objects.js';
-import { Atlas, Puffs, Spring, bench, gauge, tween, wait, sfx, live, onPlane, where, FONT, ink, ground, STEEL, IRON, enamel, PORCELAIN, BAKE } from './shared.js';
+import { Atlas, Puffs, bench, gauge, tween, wait, sfx, live, onPlane, FONT, ink, ground, STEEL, IRON, enamel, PORCELAIN, BAKE } from './shared.js';
 
 const COPPER = ['plain', { color: '#c0713c', metal: .85, rough: .34 }], EBON = ['plain', { color: '#171514', rough: .32 }], RED = ['plain', { color: '#a5302a', rough: .4 }], BLUE = ['plain', { color: '#2b5a86', rough: .4 }];
 /** 迴路：燈光電路 id、名稱、銘牌安培。舊館那一路雨後漏電，實際電流是銘牌的兩倍 */

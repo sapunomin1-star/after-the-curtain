@@ -3,7 +3,7 @@
 // punch：.52 寬 × 1.32 高 × .42 深，落地，at＝地面中心，前方需 .8 m。
 import * as THREE from 'three';
 import { G, clamp, smooth, angleDiff } from '../../core/g.js';
-import { Atlas, Spring, bench, tween, wait, sfx, live, turned, onPlane, openDoor, starShape, MODELS, FONT, ink, ground, STEEL, IRON, enamel, BAKE } from './shared.js';
+import { Atlas, Spring, bench, tween, wait, sfx, live, turned, onPlane, openDoor, starShape, MODELS, FONT, ink, ground, STEEL, enamel, BAKE } from './shared.js';
 
 const T = Math.PI * 2, BRASS = ['plain', { color: '#c19a54', metal: .85, rough: .34 }], WORN = ['plain', { color: '#dcc184', metal: .88, rough: .2 }];
 
@@ -31,7 +31,7 @@ export const keypad = api => function (zone, { id = 'cctv', at, rot = 0, code = 
 };
 
 export const punch = api => function (zone, { id = 'punch', at, rot = 0, door, onSolve } = {}) {
-  const st = api.state(id), B = zone.at(at, rot), A = new Atlas(1024, 512), RED = enamel('#7a2620', .36), H0 = .98, TILT = -.899, SX = .062, SY = -.004;
+  const st = api.state(id), B = zone.at(at, rot), A = new Atlas(1024, 512), RED = enamel('#7a2620', .36), TILT = -.899, SX = .062, SY = -.004;
   /* —— 機身：鑄鐵柱、斜檯、罩 —— */
   B.lathe({ at: [0, 0, 0], points: [[0, 0], [.19, 0], [.195, .02], [.17, .045], [.09, .07], [.062, .13], [.052, .3], [.052, .62], [.066, .74], [.1, .82], [.13, .84], [0, .84]], mat: RED, seg: 40 }); B.torus({ c: [0, .14, 0], r: .062, t: .007, rot: [Math.PI / 2, 0, 0], mat: BRASS }); B.torus({ c: [0, .72, 0], r: .066, t: .007, rot: [Math.PI / 2, 0, 0], mat: BRASS });
   B.extrude({ shape: [[-.16, .84], [.17, .84], [.17, .915], [-.05, 1.09], [-.16, 1.1]], depth: .46, at: [.23, 0, 0], rot: [0, -Math.PI / 2, 0], mat: RED }); B.solid({ c: [0, .5, 0], size: [.36, 1, .32], surface: 'metal' }); B.solid({ c: [0, .98, 0], size: [.48, .3, .36], surface: 'metal' });

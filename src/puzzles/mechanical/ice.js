@@ -8,7 +8,6 @@ import { Atlas, Puffs, Spring, bench, gauge, tween, wait, sfx, live, turned, ope
 const T = Math.PI * 2, TEAL = enamel('#41605c', .48), DTEAL = enamel('#2b4340', .55), COPPER = ['plain', { color: '#b06a3b', metal: .82, rough: .38 }], RED = ['plain', { color: '#a03028', rough: .42 }], CAST = ['plain', { color: '#4a4f50', metal: .45, rough: .62 }];
 /** 手輪：半徑 r，局部 +z 朝人 */
 function wheel(n, r, mat, { spokes = 5, t = .1, pointer } = {}) { n.torus({ c: [0, 0, 0], r: r * .88, t: r * t, seg: 10, steps: 36, mat }); for (let i = 0; i < spokes; i++) n.box({ c: [Math.sin(i * T / spokes) * r * .45, Math.cos(i * T / spokes) * r * .45, -.002], size: [r * .11, r * .84, r * .1], rot: [0, 0, -i * T / spokes], mat }); n.cyl({ c: [0, 0, 0], r: r * .2, h: r * .26, axis: 'z', seg: 18, mat }); n.cyl({ c: [0, 0, r * .14], r: r * .09, h: r * .1, axis: 'z', seg: 6, mat: 'brass' }); if (pointer) n.extrude({ shape: [[-r * .12, r * .82], [r * .12, r * .82], [0, r * 1.28]], depth: .002, at: [0, 0, r * .02], mat: ['plain', { color: '#f0e6cc' }] }); }
-const flange = (B, c, r, axis = 'x', mat = CAST) => { B.cyl({ c, r, h: .012, axis, seg: 20, mat }); };
 
 /* ───────── 壓縮機起動盤 ───────── */
 const LINK = [[0, 1], [1, 2], [2, 3], [1, 4], [2, 5], [5, 6]], NX = [-.45, -.15, .15, .45, -.15, .15, .45], NY = [1.31, 1.31, 1.31, 1.31, 1.0, 1.0, 1.0], KEYS = [1, 0, 2, 1, 0, 1, 2], NAMES = ['停', '預', '通'];
@@ -63,7 +62,7 @@ export const icelights = api => function (zone, { id = 'icelights', at, rot = 0,
 /* ───────── 冰庫蒸汽閥 ───────── */
 const BANDS = [[2, 2.6], [3, 3.6], [1.2, 1.8]], VNAME = ['左管', '中管', '右管'], SECS = 17;
 export const valves = api => function (zone, { id = 'valves', at, rot = 0 } = {}) {
-  const st = api.state(id), B = zone.at(at, rot), R = B.at([-.68, 0, 0]), K = B.at([.72, 0, .06]), A = new Atlas(1024, 640), VX = [-.4, 0, .4], TOP = .3; st.v ||= [0, 0, 0]; st.m ||= 0;
+  const st = api.state(id), B = zone.at(at, rot), R = B.at([-.68, 0, 0]), K = B.at([.72, 0, .06]), A = new Atlas(1024, 640), VX = [-.4, 0, .4]; st.v ||= [0, 0, 0]; st.m ||= 0;
   /* —— 閥架 —— */
   for (const s of [-1, 1]) { R.box({ c: [s * .6, .76, -.2], size: [.05, 1.52, .05], mat: IRON }); R.box({ at: [s * .6, 0, -.1], size: [.07, .02, .36], mat: IRON }); } R.box({ c: [0, 1.06, -.205], size: [1.16, .84, .012], mat: enamel('#5d6f70', .5) }); R.box({ c: [0, 1.495, -.2], size: [1.26, .05, .06], mat: IRON }); R.box({ c: [0, .62, -.2], size: [1.2, .04, .05], mat: IRON }); R.solid({ c: [0, .78, -.14], size: [1.26, 1.56, .28], surface: 'metal' });
   R.cyl({ c: [0, .46, -.1], r: .06, h: 1.2, axis: 'x', seg: 26, mat: ['rust', { color: '#8d8478' }] }); for (const x of [-.6, .6]) R.cyl({ c: [x, .46, -.1], r: .085, h: .024, axis: 'x', seg: 26, mat: CAST }); for (const x of [-.45, .45]) R.box({ at: [x, 0, -.1], size: [.05, .41, .05], mat: IRON });

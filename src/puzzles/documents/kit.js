@@ -136,7 +136,10 @@ export function award(api, id, ev, o = {}) { const first = api.solved(id); if (e
 export function reveal(def, o = {}) { const v = G.inspect.show({ title: def.name, desc: def.desc, kind: def.kind || '', build: def.build, take: false, ...def.inspect, ...o }), b = v?.layer?.el.querySelector('[data-act=back] span'); if (b) b.textContent = o.label || '收好'; return v; }
 /** 開啟舊版桌面機關。完成時立即登錄，稍後收起並呼叫 after() */
 export function legacy(api, id, title, mount, { kind = id, ev, how, after, closed, delay = 1.2 } = {}) {
-  const S = state(id); return G.ui.instrument(kind, title, mount, { state: S.inst ||= {}, done: !!S.done, onClose: closed, onSolve: L => { award(api, id, ev, { how }); setTimeout(() => { L.close(); after?.(); }, delay * 1000); } });
+  const S = state(id), L = G.ui.instrument(kind, title, mount, { state: S.inst ||= {}, done: !!S.done, onClose: closed, onSolve: L => { award(api, id, ev, { how }); setTimeout(() => { L.close(); after?.(); }, delay * 1000); } });
+  // Tab 在各個按鈕與零件之間移動焦點，整座機關只用鍵盤也能操作
+  L?.on(window, 'keydown', e => { if (e.code !== 'Tab' || G.ui.top() !== L) return; e.preventDefault(); e.stopPropagation(); const F = [...L.el.querySelectorAll('.instrument-host button:not([disabled]),.instrument-host [tabindex="0"],.instrument-host input,.folio-head button')].filter(x => x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden'), i = F.indexOf(document.activeElement); if (F.length) F[(i + (e.shiftKey ? i < 0 ? 0 : -1 : 1) + F.length) % F.length].focus({ focusVisible: true }); }, true);
+  return L;
 }
 
 /** 借用原版機關畫好的畫面：在畫面外掛載一次，取出符合 sel 的畫布 */

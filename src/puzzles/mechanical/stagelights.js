@@ -2,7 +2,7 @@
 // 六路推桿（0–5 格）與色紙。舞台後方的天幕會即時顯示六盞燈與布景的影子；六路都符合第七幕提示單時，影子合成北塔。
 import * as THREE from 'three';
 import { G, clamp, smooth } from '../../core/g.js';
-import { Atlas, Spring, bench, tween, wait, sfx, live, onPlane, openDoor, FONT, ink, ground, STEEL, IRON, enamel, BAKE } from './shared.js';
+import { Atlas, Spring, bench, tween, wait, sfx, live, onPlane, openDoor, FONT, ink, ground, STEEL, IRON, enamel } from './shared.js';
 
 /** 第七幕燈光提示單。給場記室擺放用：G.puzzles.cueSheet(zone, { at, rot }) 或直接取 CUE7.pages */
 export const CUE7 = { title: '第七幕　燈光提示單', style: 'type', pages: ['<p class="sub">《潮汐以南》　燈塔下　　燈光提示　葉晴</p><p class="hand">月光，兩格。藍的，別讓它變成白天。</p><p class="hand">海，四格，跟月光同一張色紙。</p><p class="hand">夕陽已經下去了，留一格紅就好。</p><p class="hand">塔頂的燈比月光亮一倍，不加色紙。</p><p class="hand">側光關掉。她走回來的時候，自己就是光。</p><p class="hand">天幕三格，琥珀。</p><hr><p class="sub">六路到位，影子會自己站起來。到時候再開升降台。</p>'] };
@@ -54,7 +54,7 @@ void main(){ vec2 p=vec2((vU.x-.5)*asp,vU.y); float hz=.25; vec3 c=vec3(.006,.00
 }` }), g = new THREE.Mesh(new THREE.PlaneGeometry(...S.size), m); g.position.set(...S.c); g.rotation.y = S.rot || 0; zone.group.add(g); const Q = zone.at(S.c, S.rot || 0); Q.cyl({ c: [0, S.size[1] / 2 + .03, -.03], r: .035, h: S.size[0] + .2, axis: 'x', seg: 14, mat: IRON }); Q.cyl({ c: [0, -S.size[1] / 2 - .02, -.03], r: .025, h: S.size[0], axis: 'x', seg: 14, mat: IRON }); Q.box({ c: [0, 0, -.03], size: [S.size[0], S.size[1], .02], mat: ['fabric', { color: '#3b4146' }] }); }
   const own = lamps || (S ? [[-.36, .3, 3, 20, 0], [-.05, -.36, 1.6, 9, 1], [.36, -.24, 1.8, 10, 2], null, null, [.1, .1, 3, 13, 5]].map((v, i) => { if (!v) return null; const Q = zone.at(S.c, S.rot || 0); return zone.light({ at: Q.world([v[0] * S.size[0], v[1] * S.size[1], v[2]]), color: '#fff', intensity: v[3], distance: 11, circuit: null, on: false, priority: 1.4 }); }) : []);
   /* —— 狀態 —— */
-  const live0 = () => G.lights.circuit(power), good = i => st.l[i] === GOAL[i] && (GELS[i] < 0 || st.g[i] === GELS[i]), all = () => live0() && GOAL.every((_, i) => good(i)), L = st.l.map(v => new Spring(v, 60, 13)), col = new THREE.Color(), tc = GEL.map(g => new THREE.Color(g[1])), shown = st.g.map(k => tc[k].clone()); let was = null, okv = 0, still = 0;
+  const live0 = () => G.lights.circuit(power), good = i => st.l[i] === GOAL[i] && (GELS[i] < 0 || st.g[i] === GELS[i]), all = () => live0() && GOAL.every((_, i) => good(i)), L = st.l.map(v => new Spring(v, 60, 13)), tc = GEL.map(g => new THREE.Color(g[1])), shown = st.g.map(k => tc[k].clone()); let was = null, okv = 0, still = 0;
   function sync() { const on = all(); if (on !== was) { if (on && was === false) { sfx('clue', pan, .7); sfx('breaker', okN, .5, 1.3); } was = on; okM.color.copy(okM.userData.full).multiplyScalar(on ? 1 : .05); } still = 0; }
   function tickL(dt) { // 亮度與影子跟著推桿走
     const on = live0() ? 1 : 0; okv += ((all() ? 1 : 0) - okv) * Math.min(1, dt * 1.6); U.ok.value = okv; U.T.value += dt; if (still > 1.6) return; still += dt;

@@ -1,7 +1,7 @@
 // 牆內保險箱：0–99 轉盤、三片鎖輪、鎖閂與厚門。號碼不寫在任何地方，只能聽、或看監針的抖動。
-// 尺寸：門框 .52×.52，箱體深 .32（嵌入牆內；牆上需留 .47×.47 的洞，或給 proud 讓箱體凸出牆面）。at＝門面中心，前方需 .6 m 淨空，門往左開。
+// 尺寸：門框 .52×.52，箱體深 .32（嵌入牆內；牆上需留 .47×.47 的洞，或給 proud 讓箱體凸出牆面）。at＝門面中心，前方建議留 1.2 m（開門時玩家會自動退到離門面 .9 m；退不開時門照樣全開），門往左開。
 import * as THREE from 'three';
-import { G, clamp, hash, rng, smooth } from '../../core/g.js';
+import { G, hash, rng, smooth } from '../../core/g.js';
 import { Openable } from '../../world/objects.js';
 import { Atlas, Spring, bench, tween, wait, sfx, live, turned, FONT, where, STEEL, enamel } from './shared.js';
 
@@ -32,9 +32,10 @@ export const safe = api => function (zone, { id = 'safe', at, rot = 0, proud = 0
   A.plate(door, { c: [X + .127, -.118, .0135], size: [.1, .098], ppm: 3400, screws: false, pad: .1, lines: [['號碼對準', 1], ['扳動把手', 1], ['輕　轉', .8, { weight: 500 }], ['齒落有聲', .8, { weight: 500 }]] });
   // 轉盤座、刻度與監針
   door.lathe({ at: dc, rot: [Math.PI / 2, 0, 0], points: [[0, 0], [.084, 0], [.086, .003], [.084, .007], [.0755, .009], [.0735, .005], [0, .005]], mat: raw, seg: 48 });
-  door.extrude({ shape: [[-.007, .0885], [.007, .0885], [0, .0745]], depth: .006, at: [dc[0], dc[1], .017], mat: ['plain', { color: '#c8402e' }] });
+  door.extrude({ shape: [[-.007, .0885], [.007, .0885], [0, .0745]], depth: .006, at: [dc[0], dc[1], .017], mat: ['plain', { color: '#17181a', rough: .4 }] });
   door.box({ c: [X, .1365, .0155], size: [.03, .012, .007], mat: 'brass', bevel: .002 });
-  const needle = door.child([X, .1365, .021], 0, { body: 'none' }); needle.extrude({ shape: [[-.0022, .004], [.0022, .004], [.0007, -.04], [-.0007, -.04]], depth: .0012, at: [0, 0, 0], mat: ['plain', { color: '#f1e6c8' }] }); needle.cyl({ c: [0, 0, .001], r: .0042, h: .004, axis: 'z', seg: 14, mat: 'brass' }); needle.done();
+  // 監針要看得見：紅漆長針架在轉盤前面，聲音關掉時就靠它
+  const needle = door.child([X, .1365, .0295], 0, { body: 'none' }); needle.extrude({ shape: [[-.0021, .005], [.0021, .005], [.0009, -.034], [-.0009, -.034]], depth: .0012, at: [0, 0, 0], mat: ['plain', { color: '#c22a1c', rough: .42 }] }); needle.cyl({ c: [0, 0, -.004], r: .0042, h: .0125, axis: 'z', seg: 14, mat: 'brass' }); needle.done();
   const dial = door.child([dc[0], dc[1], dc[2] + .0055], 0, { body: 'none' }), blk = ['plain', { color: '#121313', rough: .34 }];
   dial.lathe({ at: [0, 0, 0], rot: [Math.PI / 2, 0, 0], points: [[0, 0], [.07, 0], [.0715, .002], [.0715, .007], [.07, .0088], [.037, .0088], [.03, .0125], [.0285, .016]], mat: blk, seg: 60 });
   { const s = []; for (let i = 0; i < 72; i++) { const a = i / 72 * T, r = i % 2 ? .0262 : .0278; s.push([Math.cos(a) * r, Math.sin(a) * r]); } dial.extrude({ shape: s, depth: .024, at: [0, 0, .012], mat: blk }); dial.cyl({ c: [0, 0, .037], r: .0245, r2: .022, h: .003, axis: 'z', seg: 32, mat: raw }); }
@@ -49,7 +50,7 @@ export const safe = api => function (zone, { id = 'safe', at, rot = 0, proud = 0
   /* —— 鎖輪邏輯：d 為未折返的刻度；w 由外而內依序被帶動 —— */
   const N = new Spring(0, 520, 15), kick = new Spring(0, 900, 34); let busy = false, lastTick = 0, act = [false, false, false], drag = 0;
   const paintDial = () => { dial.obj.rotation.z = mod(st.d + kick.x) / 100 * T; needle.obj.rotation.z = N.x; };
-  const hitGate = (strong, dir) => { N.v += dir * (strong ? 13 : 9); kick.v += dir * 42; sfx('safeclick', dial, strong ? 1 : .8, strong ? .62 : .78); };
+  const hitGate = (strong, dir) => { N.v += dir * (strong ? 17 : 12); kick.v += dir * 42; sfx('safeclick', dial, strong ? 1 : .8, strong ? .62 : .78); };
   const pick = n => { N.v += (n % 2 ? 1 : -1) * 1.1; sfx('ratchet', dial, .3, .7 + n * .1); };
   function step(s) {
     const d0 = st.d, w = st.w; st.d += s; const o = [...w]; let lead = st.d; for (let i = 2; i >= 0; i--) { if (lead - w[i] > 100) w[i] = lead - 100; else if (lead - w[i] < 0) w[i] = lead; lead = w[i]; }
@@ -62,7 +63,9 @@ export const safe = api => function (zone, { id = 'safe', at, rot = 0, proud = 0
   const settle = () => { const r = Math.round(st.d); if (Math.abs(r - st.d) > .001) { const a = act; move(r - st.d); act = a; } st.d = r; const k = Math.floor(st.d / 100) * 100; if (Math.abs(k) >= 1000) { st.d -= k; st.w = st.w.map(x => x - k); } G.state.touch(); };
   const aligned = () => st.w.every((x, i) => near(x, st.c[i]) <= 1.01);
   /* —— 開合 —— */
-  const O = new Openable({ id: op, speed: .75, parts: [{ node: door, apply: a => { door.obj.rotation.set(0, B.yaw() - 2.05 * a, 0); } }], sounds: { open: 'metaldoor', close: 'metaldoor', shut: 'metalshut' }, onOpen: () => lamp.set(true), onRest: o => lamp.set(o.amount > .1) });
+  // 門往外掃 .5 m：玩家貼太近時先退半步，門不會打到人又彈回去
+  const stepBack = () => { const p = G.player, c = B.world([0, 0, 0]), y = B.yaw(), nx = Math.sin(y), nz = Math.cos(y), dx = p.pos.x - c.x, dz = p.pos.z - c.z, f = dx * nx + dz * nz, side = dx * nz - dz * nx; if (p.seat || p.tween || f < 0 || f > .86 || Math.abs(side) > .75 || Math.abs(p.pos.y - c.y) > 2.2) return; const k = .9 - f, to = new THREE.Vector3(p.pos.x + nx * k, p.pos.y, p.pos.z + nz * k); if (G.physics.capsuleFree({ x: to.x, y: to.y + .05, z: to.z }, p.height - .05, .27, p.body)) p.moveAlong([to], .3 + k * .5); };
+  const O = new Openable({ id: op, speed: .75, blocksPlayer: false, parts: [{ node: door, apply: a => { door.obj.rotation.set(0, B.yaw() - 2.05 * a, 0); } }], sounds: { open: 'metaldoor', close: 'metaldoor', shut: 'metalshut' }, onOpen: () => { lamp.set(true); stepBack(); }, onRest: o => lamp.set(o.amount > .1) });
   O.zone = zone.id; O.at = where(door); O.locked = () => !st.done; O.unlock = () => unlock(true); G.interact.openables.set(inner, O);
   const bolt = k => { bolts.obj.position.x = dw - .034 * k; handle.obj.rotation.z = -Math.PI / 2 * k; };
   function unlock(quiet) { if (st.done) return; api.solved(key); bolt(1); if (!quiet) sfx('unlock', door); G.bus.emit('unlock', { id: op }); }

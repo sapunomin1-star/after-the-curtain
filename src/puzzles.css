@@ -13,3 +13,4 @@
 .d-field input:focus{outline:2px solid #ffe0a0;outline-offset:2px}.d-msg{min-height:1.7em}
 #ui:has(.layer.closeup) #cross{opacity:0}
 .closeup .i-hint:empty{visibility:hidden}
+#ui:has(.layer.inspect) #caption{bottom:calc(5vh + 92px)}

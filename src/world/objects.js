@@ -107,8 +107,8 @@ Object.assign(Zone.prototype, {
     if (!o.build && o.handle !== 'none') { if (o.handle === 'knob') for (const s of w > .5 ? [-1, 1] : [0]) n.sphere({ c: [s * w * .28, 0, .026], r: .015, seg: 12, mat: o.metal || 'brass' }); else { n.box({ c: [0, 0, .034], size: [Math.min(.12, w * .4), .014, .012], mat: o.metal || 'brass', bevel: .004 }); for (const s of [-1, 1]) n.box({ c: [s * Math.min(.05, w * .17), 0, .022], size: [.012, .014, .02], mat: o.metal || 'brass' }); } }
     n.done(o.cast === false ? { cast: false } : undefined); const home = n.obj.position.clone(), dir = new THREE.Vector3(0, 0, 1).applyQuaternion(n.obj.quaternion);
     const op = new Openable({ id: o.id, speed: 2, blocksPlayer: false, parts: [{ node: n, apply: a => n.obj.position.copy(home).addScaledVector(dir, travel * a) }], sounds: { open: 'drawer', close: 'drawer', shut: 'drawershut' }, onOpen: o.onOpen });
-    const locked = () => !!(o.lock && !saved(o.id + '#u', 0)); op.locked = locked; op.unlock = () => { G.state.obj(o.id + '#u', 1); G.audio?.sfx?.('unlock', { at: pos(n) }); };
-    const use = () => { if (locked()) { if (o.lock.key && G.story.hasItem(o.lock.key)) { op.unlock(); G.ui.toast(o.lock.unlocked || '鎖開了。'); return; } G.audio?.sfx?.('locked', { at: pos(n), vol: .6 }); G.ui.toast(o.lock.msg || '抽屜上了鎖。'); return; } op.toggle(); };
+    const locked = () => !!(o.lock && !saved(o.id + '#u', 0) && (o.lock.when ? o.lock.when() : true)); op.locked = locked; op.unlock = () => { G.state.obj(o.id + '#u', 1); G.audio?.sfx?.('unlock', { at: pos(n) }); };
+    const use = () => { if (locked()) { if (o.lock.key && G.story.hasItem(o.lock.key)) { op.unlock(); G.ui.toast(o.lock.unlocked || '鎖開了。'); return; } G.audio?.sfx?.('locked', { at: pos(n), vol: .6 }); G.ui.toast(typeof o.lock.msg === 'function' ? o.lock.msg() : o.lock.msg || '抽屜上了鎖。'); o.lock.onTry?.(); return; } op.toggle(); };
     G.interact.add({ id: o.id, node: n, box: false, assist: false, label: o.label || '抽屜', verb: () => locked() ? '試著拉開' : op.goal > .5 ? '推回' : '拉開', use, openable: op, drag: { move: (dx, dy) => { if (!locked()) op.push(dy * .012); } }, tools: o.tools });
     return { op, node: n };
   },

@@ -49,7 +49,7 @@ export class Hair {
   }
   /** 由中心線與外側法線做出帶狀髮束（截面為弧形） */
   ribbon(pts, nrm, L) {
-    const n = pts.length, w = L.w ?? .012, h = L.h ?? .0035, tp = L.taper || (t => t < .12 ? mixn(.75, 1, t / .12) : mixn(1, .28, sstep(.35, 1, t))), A = L.arc || 3, base = this.p.length / 3, u0 = this.r(), us = (L.us ?? 9) * w, k0 = (L.k ?? 1) * (.82 + this.r() * .36), gr = L.grey || 0, tw = L.twist || 0;
+    const n = pts.length, w = L.w ?? .012, h = L.h ?? .0035, tp = L.taper || (t => t < .12 ? mixn(.75, 1, t / .12) : mixn(1, .28, sstep(.35, 1, t))), A = L.arc || (((L.w ?? .012) > .0225) ? 3 : 2), base = this.p.length / 3, u0 = this.r(), us = (L.us ?? 9) * w, k0 = (L.k ?? 1) * (.82 + this.r() * .36), gr = L.grey || 0, tw = L.twist || 0;
     for (let s = 0; s < n; s++) {
       const t = s / (n - 1), a = pts[Math.max(0, s - 1)], b = pts[Math.min(n - 1, s + 1)], T = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]); let N = nrm[s]; const dn = N[0] * T[0] + N[1] * T[1] + N[2] * T[2]; N = norm([N[0] - T[0] * dn, N[1] - T[1] * dn, N[2] - T[2] * dn]); let B = cross(T, N); if (tw) { const c = Math.cos(tw * t), q = Math.sin(tw * t), N2 = N.map((v, m) => v * c + B[m] * q); B = B.map((v, m) => v * c - N[m] * q); N = N2; }
       const W = w * tp(t) * .5, H = h * (.35 + .65 * tp(t)), sh = this.shade(k0 * mixn(L.rootK ?? .62, 1, sstep(0, .35, t)) * mixn(1, L.tipK ?? 1.05, t), gr);
@@ -111,17 +111,17 @@ export const STYLES = {
     const P = o.part ?? 14, len = o.len ?? .44, body = o.body;
     H.cap({ o, thick: (az, el) => mixn(.0050, .0150, sstep(-5, 60, el)) * (1 - .5 * Math.exp(-(((az - P) / 5) ** 2)) * sstep(75, 45, el)), groove: .0007, flow: (az, el) => az * .55, k: .66 });
     // 垂下的長髮：右前一片落在肩前，其餘一整片落在背後
-    H.curtain({ a0: 57, a1: 108, cols: 22, rows: 16, y0: u => mixn(.050, .062, u), y1: u => -len * mixn(.70, .78, Math.sin(3.1 * u)), to: u => [mixn(.040, .128, u), mixn(.095, .070, u)], off: .014, k: 1, seed: 3, body, front: true });
-    H.curtain({ a0: 98, a1: 262, cols: 50, rows: 15, y0: u => mixn(.050, .062, Math.sin(3.14 * u)), y1: u => -len * mixn(.86, 1.0, Math.sin(3.14 * u)), to: u => [mixn(.116, -.108, u), -.135], off: .017, k: .95, seed: 8, body });
+    H.curtain({ a0: 57, a1: 108, cols: 20, rows: 15, y0: u => mixn(.050, .062, u), y1: u => -len * mixn(.70, .78, Math.sin(3.1 * u)), to: u => [mixn(.040, .128, u), mixn(.095, .070, u)], off: .014, k: 1, seed: 3, body, front: true });
+    H.curtain({ a0: 98, a1: 262, cols: 42, rows: 14, y0: u => mixn(.050, .062, Math.sin(3.14 * u)), y1: u => -len * mixn(.86, 1.0, Math.sin(3.14 * u)), to: u => [mixn(.116, -.108, u), -.135], off: .017, k: .95, seed: 8, body });
     // 表層幾束，讓輪廓不至於太平
-    for (let i = 0; i < 11; i++) { const az = 118 + (i + H.r() * .7) / 11 * 132, a = az * RAD, dx = Math.sin(a), dz = Math.cos(a); H.lock({ az, el: 40 + H.r() * 26, len: .19 + H.r() * .25, seg: 10, dir: [dx * .7, .15, dz * .7], stiff: .42, flow: p => p[1] > -.02 ? [dx * .15, -1, dz * .13 - .06] : [dx * .02, -1, -.02], off: t => .0195 + .002 * Math.sin(3.1 * Math.min(1, t * 2)), cling: .4, w: .0240, h: .0030, k: 1, rootK: .85, body, taper: t => t < .1 ? mixn(.3, 1, t / .1) : mixn(1, .08, sstep(.45, 1, t)) }); }
+    for (let i = 0; i < 11; i++) { const az = 118 + (i + H.r() * .7) / 11 * 132, a = az * RAD, dx = Math.sin(a), dz = Math.cos(a); H.lock({ az, el: 40 + H.r() * 26, len: .19 + H.r() * .25, seg: 10, dir: [dx * .7, .15, dz * .7], stiff: .42, flow: p => p[1] > -.02 ? [dx * .15, -1, dz * .13 - .06] : [dx * .02, -1, -.02], off: t => .0195 + .002 * Math.sin(3.1 * Math.min(1, t * 2)), cling: .4, arc: 2, w: .0240, h: .0030, k: 1, rootK: .85, body, taper: t => t < .1 ? mixn(.3, 1, t / .1) : mixn(1, .08, sstep(.45, 1, t)) }); }
     // 前側：由分線往兩側梳，蓋住髮際線，髮尾疊進垂髮裡
     for (const s of [-1, 1]) for (let i = 0; i < 14; i++) {
       const q = i / 13, e0 = Math.atan2(hairY(Math.abs(P), o) - CY + .004, .088) / RAD, el = mixn(e0, 76, Math.pow(q, .85)), tuck = s < 0;
       H.lock({ az: P + s * 1.2, el, len: (tuck ? .225 : .235) * (.92 + H.r() * .14), seg: 11, dir: [s * 1, .28, .30 - q * .5], stiff: .50, flow: p => { const x = p[0] * s;
         if (x < .066 && p[1] > .012) return [s, mixn(-.42, .05, q) - sstep(.030, .066, x) * .9, mixn(-.18, -.42, q)];
         if (tuck) return p[2] > -.072 ? [s * .06, -.46, -1] : [s * .02 - p[0] * .5, -1, -.10];
-        return p[2] > .058 ? [s * .1, -1, -.22] : [s * (.092 - x) * 3, -1, -.03]; }, over: t => .0022 + .0070 * Math.sin(3.1 * Math.min(1, t * 2.2)) * (tuck ? .55 : 1) + (tuck ? .002 : .0135) * sstep(.3, .6, t), cling: tuck ? .92 : .75, w: .0250, h: .0030, k: 1.02, rootK: .82, body, taper: t => t < .06 ? mixn(.45, 1, t / .06) : mixn(1, .10, sstep(.55, 1, t)), curl: { amp: .0005, freq: 1.3, phase: s + q * 2 } });
+        return p[2] > .058 ? [s * .1, -1, -.22] : [s * (.092 - x) * 3, -1, -.03]; }, over: t => .0022 + .0070 * Math.sin(3.1 * Math.min(1, t * 2.2)) * (tuck ? .55 : 1) + (tuck ? .002 : .0135) * sstep(.3, .6, t), cling: tuck ? .92 : .75, arc: 2, w: .0250, h: .0030, k: 1.02, rootK: .82, body, taper: t => t < .06 ? mixn(.45, 1, t / .06) : mixn(1, .10, sstep(.55, 1, t)), curl: { amp: .0005, freq: 1.3, phase: s + q * 2 } });
     }
   },
   /** 盤髮：全部往後上方梳進髮髻，耳前留兩綹 */
@@ -133,7 +133,9 @@ export const STYLES = {
     for (const s of [-1, 1]) for (let i = 0; i < 2; i++) H.lock({ az: s * (70 + i * 5), el: -6, len: .088, seg: 9, dir: [s * .5, -.3, .5], stiff: .5, flow: (p, t) => [s * Math.sin(t * 5) * .45, -1, .1 + Math.cos(t * 5) * .3], off: .006, cling: .2, w: .0062, h: .0022, k: 1, twist: 2 * s });
   },
   /** 帽下露出的短髮 */
-  under(H, o) { for (const s of [-1, 1]) for (let i = 0; i < 26; i++) { const az = s * mixn(64, 180, i / 25), y = hairY(Math.abs(az), o), top = .030, at = this_root(H, az, mixn(Math.max(y + .008, -.03), top, (i % 3) / 2)); H.lock({ at, len: .046, seg: 5, dir: [0, -.6, -.4], stiff: .4, flow: p => [-p[0] * 2, -1, -.35], off: .0048, cling: 1, w: .0125, h: .0026, k: .95, rootK: .85, grey: .35 + H.r() * .5, stop: p => p[1] < y - .002 }); } },
+  under(H, o) {
+    const gr = o.greyK ?? .6; for (const s of [-1, 1]) for (let i = 0; i < 44; i++) { const az = s * (mixn(62, 180, (i + .5) / 44) + H.rnd(1.5)), y = hairY(Math.abs(az), o), row = i % 4 / 3, at = this_root(H, az, mixn(Math.max(y + .012, -.034), .036, row)); H.lock({ at, len: .040 + row * .012, seg: 4, dir: [0, -.7, -.3], stiff: .35, flow: p => [-p[0] * 3, -1, -.30], off: t => .0026 + .0016 * row * (1 - t), cling: 1, w: .0108, h: .0014, k: .82, rootK: .8, grey: gr * (.55 + H.r() * .7), taper: t => mixn(.55, 1, Math.min(1, t * 5)) * mixn(1, .12, sstep(.45, 1, t)), stop: p => p[1] < y - .006 }); }
+  },
 };
 function this_root(H, az, y) { let lo = -89, hi = 88; for (let q = 0; q < 15; q++) { const m = (lo + hi) / 2; H.root(az, m)[1] < y ? lo = m : hi = m; } return H.root(az, lo, .0012); }
 /** 建出髮型幾何 */

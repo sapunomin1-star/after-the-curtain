@@ -52,7 +52,7 @@ async function boot() {
   const only = params.get('areas')?.split(',').filter(Boolean), names = only || Object.keys(AREAS), areas = await Promise.all(names.map(n => (AREAS[n] ? AREAS[n]() : import(`./areas/${n}.js`)).catch(e => { if (!G.dev || only) fail(e, n); return null; })));
   const LABEL = { 'theatre-front': '售票大廳', 'theatre-hall': '觀眾席與舞台', 'theatre-back': '後台', oldwing: '舊館', streets: '銀星街', hotel: '海燕旅社', 'blue-moon': '藍月', police: '霧港分局', homes: '高公館', harbor: '碼頭' }; G.timing = {};
   for (let i = 0; i < names.length; i++) { if (!areas[i]) continue; await progress(.2 + .6 * i / names.length, LABEL[names[i]]); const t0 = performance.now(); try { areas[i].build(); } catch (e) { fail(e, names[i]); } G.timing[names[i]] = Math.round(performance.now() - t0); }
-  G.weather.bakeRoofs(); G.bus.emit('worldready'); for (const n of ['npcs', 'events', 'tools', 'recon']) { try { G[n].ready?.(); } catch (e) { fail(e, n + '.ready'); } }
+  G.weather.bakeRoofs(); G.bus.emit('worldready'); for (const n of ['npcs', 'events', 'tools', 'recon']) { try { await G[n].ready?.(); } catch (e) { fail(e, n + '.ready'); } }
   await progress(.88, '等雨落下'); G.physics.step();
   G.ui.onContinue = () => begin(false); G.ui.onNew = () => { if (G.state.S.visited.lobby || G.state.S.flags.prologue) reboot('new'); else begin(true); }; G.ui.onLoad = id => reboot('load:' + id); G.ui.onQuit = () => reboot('title'); G.ui.onArchive = () => G.finale.archive?.(); G.ui.onAdopt = () => { sessionStorage.setItem('ss3d.adopt', JSON.stringify(G.state.S)); reboot('adopt'); };
   G.reboot = reboot; G.begin = begin; titleCamera(0, true); tick(1 / 60); draw(1 / 60); await progress(1, '');

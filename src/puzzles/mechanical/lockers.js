@@ -1,7 +1,7 @@
 // 寄物櫃：甲乙兩列各七格，每格四枚號碼輪。空櫃沒有上鎖；使用中的櫃子（紅牌）以收據上的時刻為密碼。
 // 尺寸 2.02 寬（右側另伸出 .2 的小檯面）× 1.76 高 × .46 深；at＝地面中心、背面離牆 .2；櫃門往外開，前方需 .7 m 淨空。
 import * as THREE from 'three';
-import { G, clamp, smooth } from '../../core/g.js';
+import { G } from '../../core/g.js';
 import { Openable } from '../../world/objects.js';
 import { mat } from '../../engine/materials.js';
 import { Atlas, bench, tween, wait, sfx, where, FONT, ink, ground, enamel, IRON, MODELS } from './shared.js';

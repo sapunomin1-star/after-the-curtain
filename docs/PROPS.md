@@ -147,71 +147,90 @@ z.item({ id: 'room.letter', name: '信', at: b.under(0, .2, .003), inside: b.mat
 ### 街道
 | 函式 | 參數與回傳 |
 |---|---|
-| `lamp` | `{style:'post'\|'double'\|'wall'\|'hang', h:3.7, color, intensity:16, distance:12, circuit, flicker, halo:true}` → `{light}`。wall／hang 的 at 是牆上（天花）固定點 |
+| `lamp` | `{style:'post'\|'double'\|'wall'\|'hang', h:3.7, drop(hang 垂下長度), color, intensity:16, distance:12, circuit, flicker, halo:true, wet:true(地上濕光)}` → `{light}`（雙頭燈只有一盞實際光源）。wall／hang 的 at 是牆上（天花）固定點 |
 | `neon` | at＝招牌中心。`{text, size:.46(字高), vertical:true, color, border:色, back:'box'\|'frame'\|'none', double:true(兩面), blade:true(側掛，招牌面朝 ±x，牆在 −z), sub, flicker:0–1, circuit, light:true}` → `{light, mats, w, h, set(on)}`。字是真的立體燈管 |
 | `letters` | at＝字列中心。`{text, size:.5, depth:.05, mat, gap:.12, vertical, lit:色, circuit}` 立體字 |
 | `signboard` | at＝中心。`{w, h, text, sub, color, bg, vertical, frame, lamp:true}` 手繪木招牌 |
 | `awning` | at＝牆面、雨棚**上緣**中點。`{w, d:1.2, drop:.6(前緣比後緣低), colors:[a,b], text, valance:.22}` 條紋、微垂 |
 | `shopfront` | `{w:3.2, h:2.9, style:'shutter'\|'window'\|'boarded', name, goods:'clocks'\|'tailor'\|'radio'\|'books'\|'herbs'\|'cakes', lit, circuit, seed}` 厚 .5，背面貼牆 |
-| `facade` | at＝牆腳中點，+z 朝街。`{w, h, floors, cols, base:一樓高, mat, trim, lit:.4(亮燈比例), seed, skip:[[樓,欄]…], win:[寬,高], cornice:true, balcony:[[樓,欄]…], solid:true, t:.3}` → `{windows:[{at,lit}]}` 外牆（at 為牆的**外表面**） |
+| `facade` | at＝牆腳中點、牆的**外表面**，+z 朝街。`{w, h, floors, cols, base:一樓高, mat, baseMat:一樓另用材質, trim, lit:.4(亮燈比例), seed, skip:[[樓,欄]…], win:[寬,高], cornice:true, balcony:[[樓,欄]…], openings:[{x,y,w,h}] 完全穿透的門窗洞（x＝洞中心、y＝洞底）, grille, solid:true, t:.3}` → `{windows:[{at,lit}], h}` |
 | `parapet` | `{from:[x,z], to:[x,z], y, h:.9, t:.25, mat, cap}` |
-| `waterTank` 2.2×3.4×2.2、`chimney` `{h:2.4, pots, smoke:true}`、`antenna` `{h:2.6}`、`ventilator` `{r:.32, h:1}`（會轉）、`skylight` `{w:2.4, d:1.6, glow}`、`coop` 2×1.9×1.2 鴿舍（`{id}` 門可開） | 屋頂物件 |
-| `drainpipe` | at＝牆腳。`{h, elbow:true}`；`gutter {from,to,y}` |
+| `waterTank` 2.2×3.4×2.2、`chimney` `{h:2.4, pots, smoke:true}`、`antenna` `{h:2.6}`、`ventilator` `{r:.32, h:1, speed}`（會轉）、`skylight` `{w:2.4, d:1.6, glow}`、`coop` 2×1.9×1.2 鴿舍 | 屋頂物件。`coop {id}` 門可開 → `{op, node, inside:[巢箱世界座標…]}`，藏物請給 `inside:id` |
+| `drainpipe`、`gutter` | 落水管 at＝牆腳 `{h, r, elbow:true}`；屋簷天溝 `{from:[x,z], to:[x,z], y, r}` |
 | `grate` | `{id, style:'grate'\|'manhole', w:.62, d:.62, depth:.5, lock, verb}` → `{op, node, inside}` 有 id 時可掀，`inside`＝坑底局部原點的 Node（放東西用 `parent:inside, inside:id`）。at 為路面高度，坑洞往下 depth（地面請留洞，或直接擺在實心路面上：坑底做成 2 cm 內的假深度不需要留洞時給 `depth:0`） |
-| `phoneBooth` | 1×2.45×1。`{id, circuit}` → `{op, light, phoneAt:[世界座標], phoneRot}` 可走進去，門在 +z，電話機由謎題模組掛在 phoneAt |
+| `phoneBooth` | 1×2.45×1。`{id, circuit}` → `{op, node, light, phoneAt:[世界座標], phoneRot}` 可走進去，門在 +z（會把擋路的人輕輕推開），電話機由謎題模組掛在 phoneAt |
 | `busStop`、`bench` `{w:1.6, style:'park'\|'iron'\|'plain'}`、`newsstand` 2.4×2.3×1.2、`bollard`、`hydrant`、`barrier` `{w}` | |
-| `trashCan` | .52×.82。`{id}` → `{op?, node?}` 有 id 時蓋子可掀且桶身有內部；`bin {w}` 大型垃圾箱 |
+| `trashCan` | .52×.82。`{id}` 蓋子可掀；`{id, loose:true}` 蓋子是可搬走的剛體 → `{op, node, inside:[世界座標]}`；`bin {w}` 大型垃圾箱 |
 | `crate` | `{size:[.6,.5,.6], id, label, variant:'plain'\|'ice'\|'film'\|'fruit'}` 有 id＝可搬動的剛體；`barrel` `{id, mat:'wood'\|'oil'}` .58×.88；`pallet` 1.1×.13×.9；`crates {n, seed}` 靜態堆疊 |
 | `ladderPiece` `{h:2.4, lean:.25}`、`bicycle` 1.75 長、`handcart` | |
-| `sedan` | 1.76×1.44×4.7，車頭 +z，駕駛座在 +x（左駕）。`{color, id, trunkLock, doorLock, plate, lamps:false, circuit}` → `{trunk:{op,node}, door:{op,node}, glove:{op,node}, trunkInside:Node, seat:[世界座標], lights}`；id 給 `car` 時互動 id 為 `car.trunk`、`car.door`、`car.glove`。行李廂內部淨空 1.3×.36×.85，物件請掛 `parent:trunkInside, inside:'car.trunk'`（原點＝廂底中心）；置物箱物件掛 `parent:glove.node, inside:'car.glove'` |
+| `sedan` | 1.76×1.44×4.7，車頭 +z，駕駛座在 +x（左駕）。`{color, id, trunkLock, doorLock, plate, lamps:false, circuit}` → `{trunk:{op,node}, door:{op,node}, glove:{op,node,inside:Node}, trunkInside:Node, seat:[世界座標], lights}`；id 給 `car` 時互動 id 為 `car.trunk`、`car.door`、`car.glove`（置物箱要先開車門）。行李廂淨空 1.3×.36×.85：物件掛 `parent:trunkInside, inside:'car.trunk'`（原點＝廂底中心）；置物箱物件掛 `parent:glove.inside, inside:'car.glove'`。不給 id＝關著的靜態車（省 13 個 draw call）。車門側（+x）請留 1.2 m |
 | `taxi`、`van` `{text, color}` | 1.76×1.6×4.7、1.8×2×4.3，靜態 |
-| `tramPole` `{h:6.5, arm:2.2, lamp:true}`、`wires` `{from:[x,y,z], to:[x,y,z], n:1, sag:.4}` | |
+| `tramPole` `{h:6.5, arm:2.2, lamp:true, circuit}` → `{light, wireAt:[[世界座標],[…]]}`、`wires` `{from:[x,y,z], to:[x,y,z], n:1, sag:.4, r, gap}` | 桿到桿：`wires({ from:a.wireAt[0], to:b.wireAt[0] })` |
 | `puddle` | `{w:1.6, d:1.1, seed, glow:色}`；`kerb {from:[x,z], to:[x,z], y, h:.14, w:.3, gutter:true}` 濕石緣與水溝 |
 
 ### 港邊
 | 函式 | 參數與回傳 |
 |---|---|
-| `ferry` | 「海燕號」24×（船桅 9.5）×6.2，船頭 +x，+z 舷靠碼頭。at＝船身中心、y＝碼頭地面高。`{water:-1.2(水面相對 at.y), deck:.25, lit:true, circuit, gangway:true, lineTo:[[x,y,z]…繫船柱]}` → `{lights, deckY, B}` 主甲板可走（欄杆、船艙有碰撞） |
-| `rowboat` 1.3×.6×3.4、`lighthouse` `{h:14, beam:true}`（遠景，光束旋轉）→`{set(on)}`、`crane` `{h:6, reach:5}` 碼頭吊臂 | |
-| `net` `{w,d}` 網堆、`rope` `{r:.28, turns:4}` 繩圈、`ropeLine` `{from,to,sag,r}`、`fishBox` `{n:3, ice:true}`、`buoy`、`tyre` | |
+| `ferry` | 「海燕號」24×（船桅 9.5）×6.2，船頭 +x，+z 舷靠碼頭。at＝船身中心、y＝碼頭地面高。`{id, name, water:-1.2(水面相對 at.y), lit:true, circuit, gangway:true, gangTo:4.7(舷梯落點的局部 z), reflect(水面倒影), lineTo:[[x,y,z]…繫船柱]}` → `{B, node, lights, deckY(比碼頭高 .25), saloon:[客艙中央世界座標], upperY}`。舷梯在局部 x=2.7，碼頭邊緣請放在局部 z≤4.4。可走：舷梯→主甲板一圈→船尾門→客艙；船尾爬梯（互動 id `${id}.ladder`，沒給 id 時是 `區域id.ferry.ladder`）→上層甲板。駕駛室不能進。船身輕晃只動外觀，碰撞不動 |
+| `rowboat` 1.3×.6×3.4、`lighthouse` `{h:14, beam:true, on}`（遠景，光束旋轉）→`{light, set(on)}`、`crane` `{h:6, reach:5, hook:1.7 離地, turn}` 碼頭吊臂 → `{hookAt:[世界座標]}` | |
+| `net` `{w,d,h}` 網堆、`rope` `{r:.28, turns:4}` 繩圈、`ropeLine` `{from,to,sag,r}`、`fishBox` `{n:3, ice:true, seed}`→`{top}`、`buoy`、`tyre` `{hang:true}` 護舷 | |
 
 ### 劇院
 | 函式 | 參數與回傳 |
 |---|---|
-| `seats` | 一排絨布椅（整區共用 InstancedMesh）。`{n:12, pitch:.56, letter:'A', numbers:false, first:1, up:.8(椅墊翻起比例), seed, ends:true}` at＝整排地面中心，+z＝觀眾面向 → `{seat(i)→[世界座標], B}`。每席深 .62、高 .98 |
-| `curtain` | at＝幕底中央。`{id, w, h, color, fringe:true, valance:true, open:0–1 初值, solid:true, trigger:{at,rot}}` → `{op}`（Openable：`op.toggle()`／`op.go(0–1)`）。trigger 會多做一組拉繩可操作 |
-| `battens` | at＝吊桿中心（高空）。`{w, n:5, on:true, color:[…], circuit, tilt}` → `{lights}` |
-| `micStand` `{h:1.45}`→`{headAt}`、`tapeDeck` .62×.92×.46（落地櫃，檯面斜）→`{reels:[Node,Node], face:[c,rot]}`、`lightConsole` 1.5×1.05×.8 → `{panel:{c,rot,size}}`、`piano`（立式） | |
-| `projector` | `{style:'modern'\|'old', reels:{top:'white'\|'black'\|'grey'\|null, bottom:…}, scale:1}` 1960 型 .75×1.95×1.5；1920 手搖型 .6×1.75×1.2；鏡頭朝 +z → `{top:Node, bottom:Node, crank:Node, lensAt, lamp, run(on)}` |
-| `reel` | `{kind:'white'\|'black'\|'grey', film:true, flat:true}` 直徑 .26 厚 .045（白三孔、黑六孔、灰無孔）；`filmCan` `{r:.142, label, open, n:1 疊}`；`reelRack` 1.2×1.6×.35 |
-| `editTable` | 1.5×.78×.75，光桌 → `{light, top:.78, glass:{c,size}}` |
-| `lockerBank` | `{cols:4, rows:3, w:.36, h:.42, d:.42, labels:[…]}` 靜態（謎題用的寄物櫃在 G.puzzles.lockers） |
-| `ticketBooth` | 2.2×2.6×1.5，正面玻璃窗口在 +z、後門在 −z → `{light, counter:.98, drawerAt, B}` |
-| `popcorn` .75×1.7×.6、`sodaFridge` .95×1.05×.62 `{id}` 上掀蓋→`{op,node}`、`counter` `{w:2.4, h:1.02, d:.6, glass:true}`、`ropePosts` `{from,to,n}`、`register` 收銀機 | |
+| `seats` | 一排絨布椅（整區共用 InstancedMesh，200 席約 9 萬面、10 個 draw call）。`{n:12, pitch:.56, letter:'A', numbers:false, first:1, up:.8(椅墊翻起比例), seed, ends:true, color, solid}` at＝整排地面中心，+z＝觀眾面向 → `{seat(i)→[世界座標], x(i), W}`。每席深 .62、高 .98；**排距至少 1.0**（實測可走過）。請在建區當下的同一個 tick 內全部呼叫完 |
+| `curtain` | at＝幕底中央，觀眾在 +z。`{id, w:6, h:4, color, fringe:true, valance:true, open:0–1 初值, solid:true, speed, trigger:{at,rot,h,enabled}, onOpen, onClose, onRest}` → `{op, gate, halves}`（`op.toggle()`／`op.go(0–1)`）。trigger 多做一組幕繩（拉開大幕／闔上大幕）；拉開過 .45 後碰撞才解除 |
+| `battens` | at＝吊桿中心（高空）。`{w:5, n:5, on:true, color:[…], circuit, tilt:.5, beam:true, throw:3.6, cable:1.5, spot, intensity:22, distance:11}` → `{lights}`。整組算 1–2 盞燈 |
+| `micStand` `{h:1.45}`→`{headAt}`、`tapeDeck` .62×.92×.46（落地櫃，檯面後高前低）`{color, reels:true}`→`{reels:[Node,Node], face:[c,quat]}`、`lightConsole` 1.5×1.05×.8（人站 +z）→ `{panel:{c,rot,size:[.82,.54]}}` 斜面留給機關、`piano` 1.5×1.28×.62 `{open, bench}` | |
+| `projector` | `{style:'modern'\|'old', reels:{top:'white'\|'black'\|'grey'\|null, bottom:…}, scale:1, color, circuit, on, lampIntensity}` 1960 型 .75×1.95×1.5；1920 手搖型 .6×1.75×1.2；鏡頭朝 +z → `{top:Node, bottom:Node, crank:Node, shutter, lensAt, lamp, running, run(on, quiet)}`。`run` 只管轉動、燈與聲音，**存檔由呼叫端負責**（重建時用 `on:` 還原） |
+| `reel` | `{kind:'white'\|'black'\|'grey', film:true, flat:true}` 直徑 .26 厚 .045（**白三孔、黑六孔、灰無孔**）；`filmCan` `{r:.142, label, open, n:1 疊, seed}`→`{top}`；`reelRack` 1.2×1.6×.35 `{seed, gap:[[層,格]…] 空格}` → `{slot(層,格)→[世界座標]}` |
+| `editTable` | 1.5×.78×.75，人坐 +z。`{reels:[左,右], circuit, on, intensity}` → `{light, top:.78, glass:{c,size}}` |
+| `lockerBank` | `{cols:4, rows:3, w:.36, h:.42, d:.42, labels:[…], color}` 靜態 → `{W, H}`（謎題用的寄物櫃在 G.puzzles.lockers） |
+| `ticketBooth` | 2.2×2.6×1.5，窗口在 +z、後方 −z 可走進去。`{circuit, intensity}` → `{light, counter:.983, drawerAt, drawerRot}` |
+| `popcorn` .75×1.7×.6 `{lit, circuit}`、`sodaFridge` .95×1.05×.62 `{id, color, lock, onOpen}` 上掀蓋→`{op, node, inside:[世界座標]}`、`counter` `{w:2.4, h:1.02, d:.6, glass:true, lit, circuit}`→`{light, top}`、`ropePosts` `{from:[x,z], to:[x,z], n, y}`、`register` .44×.46×.42（at＝檯面） | |
 | `posterFrame` | at＝牆面中心。`{film:'tide'\|'yaksha'\|'nightcar'\|'redumb'\|'swallow'\|'reef'\|'jade'\|'moon'\|'lastferry', w:.7, h:1, lit:true, circuit}`；片名見 `POSTERS` |
-| `chandelier` | at＝天花固定點。`{r:.8, drop:1.4, tiers:3, circuit, intensity}` → `{light}`；`boxFront` `{w:3, d:1.3, h:.95}` 包廂正面 |
+| `chandelier` | at＝天花固定點。`{r:.8, drop:1.4, tiers:3, circuit, intensity:34, distance, on, priority}` → `{light}`，約 1.9 萬面 |
+| `boxFront` | at＝包廂地板中央、**樓板頂面**，+z 朝舞台。`{w:3, d:1.3, h:.95, color, lamp:true, circuit, intensity}` → `{light}` |
 
 ### 工業與後台
 | 函式 | 參數與回傳 |
 |---|---|
-| `boiler` 1.3×2.3×1.5 `{id}`→`{light, gauge:Node, op(爐門)}`、`pipes` `{path:[[x,y,z]…], r:.05, mat, brackets}`、`valve` `{r:.09, id, onTurn}`→`{node}`、`fusePanel` .7×.95×.16（掛牆，at＝中心）、`machine` `{kind:'pump'\|'press'\|'lift'}`、`compressor` 2.2×1.9×1.2 `{run}` | |
-| `iceBlock` `{size:[1,.5,.5], frozen:build}`、`iceRail` `{from,to,y}`＋吊鉤、`cageLamp` at＝天花 `{drop:.4, circuit, flicker}`→`{light}`、`shelf` `{w:1.6,h:1.9,d:.45, fill:'boxes'\|'film'\|'bottles'\|'props'\|'none', seed}` | |
-| `flat` 布景片 `{w:2.4,h:3, scene:'harbour'\|'street'\|'room'\|'moon'\|'forest'}`、`mannequin` `{dress:色, head:true}`、`maskWall` at＝牆中心、`weaponRack`、`costumeRail` `{w:1.6, seed}`、`dustSheet` `{shape:'sofa'\|'chair'\|'table'\|'piano'}`、`scaffold` `{w,h,d}`、`rubble` `{r:.6,seed}`、`cobweb` at＝角落 `{size:.6, rot}`、`mirrorStand` `{h:1.8}` | |
+| `boiler` | 1.3×2.3×1.5。`{id, lit:true, circuit, pressure:.45, flue:.9 煙管長, color, intensity, lock, onOpen, inside}` → `{light, gauge:Node(set 0–1), op(爐門), node, inside, set(on)}` |
+| `pipes` | `{path:[[x,y,z]…] **世界座標**, r:.05, mat, brackets:true, wrap:保溫布, hang, solid}` |
+| `valve` | at＝輪心，+z 朝人。`{r:.09, id, turns:2, open 初值, color, label, body:true, enabled, onTurn(open)}` → `{node, open, set(0\|1,{instant})}`；有 id 時狀態存檔 |
+| `fusePanel` | .7×.95×.16，掛牆，at＝中心。`{door:1.9 開啟角(0＝關), off:[i…] 扳下的刀閘, conduit}` → `{panel:{c,size}}`。預設裝著五路刀閘（大廳／舞台／放映／後台／外牆）；**給謎題用請加 `bare:true`** 內部留空 |
+| `machine` | `{kind:'pump'\|'press'\|'lift', color}` pump 1.3×.9×.7→`{gauge}`、press 1.1×1.7×.9、lift 1.4×1.1×.8→`{drum, run(on)}` |
+| `compressor` | 2.2×1.9×1.2。`{run:true, circuit, color}` → `{gauges, flywheel, run(on)}` 停電時自動停轉 |
+| `iceBlock` | `{size:[1,.5,.5], seed, frozen(b) 凍在裡面的東西, solid}` → `{top}`；`frozen` 的原點＝冰磚中心 |
+| `iceRail` | `{from:[x,z], to:[x,z], y:3, hooks:2, hang:0\|1 掛冰磚, hanger:.4}` → `{hooks:[Node…]}`（要掛東西就用 `parent`） |
+| `cageLamp` | at＝天花固定點。`{drop:.4, color, circuit, flicker:0–1, wall:true 改掛牆, shade, on, intensity, distance}` → `{light}` |
+| `shelf` | `{w:1.6, h:1.9, d:.45, rows:4, fill:'boxes'\|'film'\|'bottles'\|'props'\|'none', mat:'metal'\|'wood', seed, empty:[空的層…]}` → `{levels:[y…], spot(層, t 0–1, dz)→[世界座標]}` |
+| `flat` | 布景片，正面 +z、背面木框斜撐。`{w:2.4, h:3, scene:'harbour'\|'street'\|'room'\|'moon'\|'forest', brace:true}` |
+| `mannequin` `{dress:色, head:true, hat, seed}` 高約 1.7→`{top}`、`maskWall` at＝牆面中心 `{n:6, cols:3, seed}`、`weaponRack` 1.6×2.1×.5、`costumeRail` `{w:1.6, h:1.65, seed}` | |
+| `dustSheet` `{shape:'sofa'\|'chair'\|'table'\|'piano', seed, color}`、`scaffold` `{w:2, h:3.6, d:.9, levels:2, bamboo}`→`{decks:[y…]}` 踏板可站、`rubble` `{r:.6, h, seed}` | |
+| `cobweb` | at＝天花與兩牆交會的角落，`{size:.6, seed, rot:朝房內對角線的 yaw, flat:true 平貼單牆}` |
+| `mirrorStand` | `{h:1.8, w:.62, crack:true, tilt}` → `{glass:{c,size,rot}}` 鏡面是磨舊的霧銀，不即時反射（要真反射用室內的 `mirror`） |
+
+### 可直接取用的小零件（也掛在 X 上）
+`smoke(z,[x,y,z],{size,rise,color,k,n,drift})` 飄煙→停止函式、`flick(z,light,k)` 老燈管閃爍、`mesh(B,c,w,h,rot,cell)` 鐵絲網、`pigeon(B,色,sit)`、`crateBody(B,[w,h,d],variant,{open,solid})`、`barrelBody(B,kind,色)`、`shelter(P,x0,z0,x1,z1,y)` 遮雨範圍。
+
+### 效能（三角面／draw call，合併前單件）
+`sedan` 有 id 3.7 萬／38、無 id 3.5 萬／25；`taxi` 3.5 萬／29；`ferry` 3.5 萬／44；`projector` 4 萬／28（放映室放兩台沒問題，別當遠景）；`editTable` 3.1 萬（兩個片盤）；`chandelier` 1.9 萬；`tapeDeck` 1.7 萬；`reelRack` 1.4 萬；`van` 1.4 萬；`shopfront` 鐘錶 1 萬、其餘約 .6 萬；`coop` .6 萬／30。同區共用材質會再合併，實際 draw call 少於相加。街上的遠車請用 `van` 或少放。
 
 ## 證物模型　`src/props/models.js`
 
 `import { MODELS } from '../props/models.js'`。`MODELS[id] = { name, build(B), rot, rest, kind }`，涵蓋 `EVIDENCE`、`ITEMS`、`TOOLS` 的**每一個** id。
 
 - `build(B)`：真實尺寸、以原點為體心。**平放物（紙張、票、照片、鑰匙、片盤、工具）正面朝 +y、文字上緣朝 −z**，所以放桌上只要給 yaw；立著的東西（杯子、麥克風、手電筒…）直立、正面朝 +z。
-- `rest`：原點到底部的距離。放在桌面高 `h` 的地方就用 `at:[x, h + MODELS.id.rest, z]`。
+- `rest`：原點到底部的距離（第一次讀取才計算）。放在桌面高 `h` 的地方就用 `at:[x, h + MODELS.id.rest, z]`。另有 `size:[寬,高,深]` 與 `flat`（是否為平放物）。
 - `rot`：檢視器與縮圖的建議起始角度：`G.inspect.thumb('m:' + id, MODELS[id].build, { rot: MODELS[id].rot })`；`z.item({ …, build: MODELS.ticket.build, inspect: { rot: MODELS.ticket.rot } })`。
 - 縮圖 key 請統一用 `'m:' + id`，各介面才會共用快取。
-- 紋理第一次 build 才畫，重複使用同一份。照片類（`zhaophoto`、`negative`）在遊戲開始後會自動換成 `G.tools.photo(id)` 拍出的畫面，沒有時用手繪版。
+- 紋理第一次 build 才畫，重複使用同一份。照片類（`zhaophoto`、`negative`）在 `G.tools.photo(id)` 可用時會換成實拍畫面，沒有時用手繪版（兩者白框都是**左窄右寬**，放映室的窗在左側）。
 
 ```js
 const M = MODELS.ticket;
 z.item({ id: 'lobby.ticketitem', name: M.name, at: [x, .92 + M.rest, z], rot: .2, build: M.build, evidence: 'ticket', inspect: { rot: M.rot } });
 ```
 
-另外匯出共用零件：`reel(B,{ kind:'white'|'black'|'grey', film:true, at, rot })`、`can(B,{ r, h, label, seal:'white'|'red'|null })`、`micHead(B)`、`leaf(B,{ w,h, front, back, curl, at, rot })`（單張紙，front/back 為材質）、`paint(key, w, h, draw(ctx,w,h), opt)`（畫一次就快取的材質）、`paperBase(ctx,w,h,opt)`、`hand(ctx, 字, x, y, 字級, opt)`（手寫字）、`print(...)`（鉛印字）、`glyph(字)`（字形輪廓，可擠出成立體字）、`posterMat(id)`、`POSTERS`（原創電影海報九張）、`FIG`（年代剪影畫法）。
+另外匯出共用零件：`reel(B,{ kind:'white'|'black'|'grey', film:true, at, rot })`、`can(B,{ r, h, label, seal:'white'|'red'|null })`、`tapeReel(B,{ at, rot, r:.088, fill })`（錄音帶盤）、`tumbler(B,{ r, h, at, liquid })`、`micHead(B)`、`leaf(B,{ w,h, front, back, curl, at, rot })`（單張紙，front/back 為材質）、`paint(key, w, h, draw(ctx,w,h), opt)`（畫一次就快取的材質）、`paperBase(ctx,w,h,opt)`、`hand(ctx, 字, x, y, 字級, opt)`（手寫字）、`print(...)`（鉛印字）、`glyph(字)`（字形輪廓，可擠出成立體字）、`posterMat(id)`、`POSTERS`（原創電影海報九張）、`FIG`（年代剪影畫法）。
 
