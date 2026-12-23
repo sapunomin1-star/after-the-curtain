@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { G, clamp, damp, smooth } from '../core/g.js';
 import { Zone, Node, M } from './kit.js';
+import { SEALS } from './sight.js';
 import { ownMat } from '../engine/materials.js';
 
 const T3 = new THREE.Vector3(), IM = new THREE.Matrix4();
@@ -55,9 +56,9 @@ Object.assign(Zone.prototype, {
   /** 門。at 為門洞底部中心；rot 使局部 +x 沿門寬、±z 為兩側。
    *  {id, at, rot, w, h, style:'panel|glass|porthole|metal|plain|vent', mat, color, double, handle:'knob|lever|bar', lock:{msg, key, when()}, label, auto(秒), swing:±1, onOpen, frame, trim, opened} */
   door(o) {
-    const { id, w = .95, h = 2.1, t = .05, style = 'panel', double = false } = o, zone = this, frame = this.at(o.at, o.rot || 0);
+    const { id, w = .95, h = 2.1, t = .05, style = 'panel', double = false } = o, zone = this, frame = this.at(o.at, o.rot || 0); let fn = null;
     const leafMat = o.mat || ['wood', { color: o.color || '#5a3520' }], brass = o.metal || 'brass', trim = o.trim || ['wood', { color: '#3c2617' }];
-    if (o.frame !== false) { const f = .07, d = o.depth || .26; for (const s of [-1, 1]) frame.box({ c: [s * (w / 2 + f / 2), h / 2, 0], size: [f, h, d], mat: trim, solid: true }); frame.box({ c: [0, h + f / 2, 0], size: [w + f * 2, f, d], mat: trim }); }
+    if (o.frame !== false) { const f = .07, d = o.depth || .26; const B = SEALS.has(id) ? (fn = this.node(frame.world([0, 0, 0]), frame.yaw(), { body: 'none' })) : frame; for (const s of [-1, 1]) { B.box({ c: [s * (w / 2 + f / 2), h / 2, 0], size: [f, h, d], mat: trim }); frame.solid({ c: [s * (w / 2 + f / 2), h / 2, 0], size: [f, h, d], surface: 'wood' }); } B.box({ c: [0, h + f / 2, 0], size: [w + f * 2, f, d], mat: trim }); fn?.done(); }
     const lw = double ? w / 2 : w, parts = [], handles = [];
     for (const s of double ? [-1, 1] : [-1]) {
       const n = this.node(frame.world([s * w / 2, 0, 0]), frame.yaw()), k = -s, cx = k * lw / 2, W = lw - .01;   // 樞紐在邊緣，門板向內延伸
@@ -80,7 +81,7 @@ Object.assign(Zone.prototype, {
     }
     const metal = style === 'metal', locked = () => !!(o.lock && !saved(id + '#u', 0) && (o.lock.when ? o.lock.when() : true));
     const op = new Openable({ id, parts, sign: o.swing || saved(id + '#s', 1), initial: o.opened ? 1 : 0, speed: o.speed || 1.25, sounds: metal ? { open: 'metaldoor', close: 'metaldoor', shut: 'metalshut' } : { open: 'dooropen', close: 'doorclose', shut: 'doorshut' }, onOpen: a => o.onOpen?.(a), onRest: a => { if (a.open && o.auto) setTimeout(() => { if (a.open && !a.dragging) a.go(0); }, o.auto * 1000); } });
-    op.zone = zone.id; op.door = true; op.clear = style === 'glass'; op.locked = locked; op.at = frame.world([0, 1, 0]); op.normal = new THREE.Vector3(Math.sin(frame.yaw()), 0, Math.cos(frame.yaw())); op.width = w; op.lockDef = o.lock;
+    op.zone = zone.id; op.door = true; op.frameNode = fn; op.clear = style === 'glass'; op.locked = locked; op.at = frame.world([0, 1, 0]); op.normal = new THREE.Vector3(Math.sin(frame.yaw()), 0, Math.cos(frame.yaw())); op.width = w; op.lockDef = o.lock;
     op.unlock = quiet => { if (!locked()) return; G.state.obj(id + '#u', 1); if (!quiet) G.audio?.sfx?.('unlock', { at: op.at }); G.bus.emit('unlock', { id }); };
     const jiggle = (n = 1) => { for (const hd of handles) { let q = 0; G.interact.animate({ tick(dt) { q += dt * 5; hd.obj.rotation.z = Math.sin(Math.min(q, Math.PI)) * .7 * n; return q < Math.PI; } }); } };
     op.jiggle = jiggle;

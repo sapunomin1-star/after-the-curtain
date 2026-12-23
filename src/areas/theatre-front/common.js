@@ -9,7 +9,7 @@ export const PI = Math.PI, TAU = PI * 2, H2 = 4.5;
 /** 房間內緣（牆線往內 .15） */
 export const IN = { x: 13.85, s: -7.15, n: -18.85, fn: -14.35, rs: -14.65 };
 export const K = {
-  cream: ['plaster', { color: '#cfc09c' }], ceil: ['plaster', { color: '#c3b592' }], ceilDark: ['plaster', { color: '#7d6f58' }], teal: ['wallpaper', { color: '#2f655c' }], tealPlain: ['plaster', { color: '#2c5750' }], grey: ['plaster', { color: '#7f8b84' }],
+  cream: ['plaster', { color: '#bfae88' }], ceil: ['plaster', { color: '#94866a' }], ceilDark: ['plaster', { color: '#7d6f58' }], teal: ['wallpaper', { color: '#2f655c' }], tealPlain: ['plaster', { color: '#2c5750' }], grey: ['plaster', { color: '#7f8b84' }],
   walnut: ['wood', { color: '#4e2a18' }], walnut2: ['wood', { color: '#693c22' }], ebony: ['wood', { color: '#24130c' }], oak: ['wood', { color: '#7d5230' }],
   gold: ['brass', { color: '#c79a4e' }], bronze: ['brass', { color: '#8a6234' }], gilt: ['plain', { color: '#c9a055', metal: .85, rough: .3 }], black: ['plain', { color: '#131211', rough: .35 }], chrome: ['metal', { color: '#c4c8ca', rough: .16, normal: .12 }],
   marble: ['marble', { color: '#d8c9ae' }], darkMarble: ['marbleplain', { color: '#23403b' }], redMarble: ['marbleplain', { color: '#6a2f28' }], creamMarble: ['marbleplain', { color: '#d6c8ad' }],
@@ -18,7 +18,7 @@ export const K = {
 };
 export const GLOW = '#ffdca4';
 
-/* ───────── 省繪製次數：同組燈罩共用、玻璃與布料歸級、關著的門後面不畫 ───────── */
+/* ───────── 省繪製次數：同組燈罩共用、玻璃與布料歸級 ───────── */
 const near = (l, v) => l.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a), GL = new Map();
 function simpler(m) {
   const b = m.userData.base; if (!b) return m; if (b === 'fabric{}' || b === 'velvet{}') return mergedMaterial(mat(b.slice(0, 6), { side: 2 }));
@@ -30,8 +30,6 @@ export function area(def) { const z = new Zone(def); z.shared = new Map(); retur
 export function share(z, lights) { const l = lights.filter(e => e?.mats?.length), m = l[0]?.mats[0]; if (m) for (const e of l) { for (const x of e.mats) if (x !== m) z.shared.set(x, m); e.mats = [m]; } return lights; }
 /** 收尾：併桶、合併成網格 */
 export function finish(z) { const t = z.target, out = new Map(); for (const b of t.buckets.values()) { if (!b.i.length) continue; const m = z.shared.get(b.material) || simpler(b.material), q = out.get(m.uuid); if (q) q.join(b); else { b.material = m; out.set(m.uuid, b); } } t.buckets = out; z.finish(); return z; }
-/** 站在二樓走廊、房門關著的時候，門後的房間整區不畫（門板屬於走廊，因此只能單向） */
-export function gates() { const off = new Set(); G.updaters.add(() => { const free = G.world.current?.id !== 'foyer' || !G.state.playing || G.view || G.world.pinned || G.recon?.active; for (const id of ['cctv', 'office', 'booth']) { const z = G.world.zone(id), op = G.interact.openables.get(id + '.door'); if (!z || !op) continue; const hide = !free && op.amount < .001 && op.goal < .5 && !op.dragging && G.world.visible.has(id); if (hide) { z.group.visible = false; off.add(id); } else if (off.delete(id)) z.group.visible = G.world.visible.has(id); } }); }
 /** 倒角薄板：正面加四道斜邊，十個三角形。c 為板心，+z 朝外 */
 export function panel(B, { c, size: [w, h, d], b = .012, mat, rot = 0 }) {
   const X = w / 2, Y = h / 2, x = X - b, y = Y - b, z0 = -d / 2, z1 = d / 2, P = [], N = [], U = [], q = (n, ...v) => { const l = Math.hypot(...n); for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...v[i]); N.push(n[0] / l, n[1] / l, n[2] / l); U.push(v[i][0], v[i][1]); } };

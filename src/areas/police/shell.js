@@ -7,17 +7,17 @@ import { G, PI, H, S, E, W, wood, plain, paint, holes, onWall, P, atlas, notice,
 import { WINDOWS, DOORS, UPPER, L } from './windows.js';
 import { backs } from '../blue-moon/kit.js';
 
-const TOP = 7.5, PAR = 8.15, STONE = ['concrete', { color: '#a8a392', tile: 2.6 }], BRICK = ['brick', { color: '#7b4234' }], WF = wood('#2c443a');
+const TOP = 7.5, PAR = 8.15, STONE = ['plaster', { color: '#97917e', tile: 2.2 }], BASE = ['plaster', { color: '#6b675b', tile: 1.8 }], BRICK = ['brick', { color: '#5f3a30' }], WF = wood('#2c443a');
 export function shell() {
   const z = new Zone(ZONES['police.shell']), low = [...WINDOWS, ...DOORS], all = [...low, ...UPPER];
   /* —— 牆 —— */
-  const wall = (side, from, to, a0) => { const inn = { n: 's', s: 'n', e: 'w', w: 'e' }[side], f = { [side]: BRICK, [inn]: 'plaster' };
+  const wall = (side, from, to, a0) => { const inn = { n: 's', s: 'n', e: 'w', w: 'e' }[side], f = { [side]: BRICK, [inn]: ['plain', { color: '#15140f', rough: .9 }] };
     z.wall({ from, to, y: 0, h: 3.7, t: .15, mat: 'concrete', faces: f, openings: holes(low, side, a0) }); z.wall({ from, to, y: 3.7, h: PAR - 3.7, t: .15, mat: 'concrete', faces: f, openings: holes(UPPER.map(o => ({ ...o, base: 3.7 })), side, a0) }); };
   wall('n', [13.85, 6.925], [30.15, 6.925], 13.85); wall('s', [13.85, 21.075], [30.15, 21.075], 13.85); wall('w', [13.925, 7], [13.925, 21], 7); wall('e', [30.075, 7], [30.075, 21], 7);
   /* —— 灰白飾帶：遇到開口就斷開 —— */
   const band = (side, y, h, d, mat = STONE) => { const [a, b] = side === 'n' || side === 's' ? [13.85 - d, 30.15 + d] : [6.85, 21.15]; let c = a; const seg = (p, q) => { if (q - p < .03) return; const [at, r] = onWall(L, side, (p + q) / 2, y + h / 2, .15 + d / 2); z.box({ c: at, size: [q - p, h, d], rot: r, mat }); };
     for (const o of all.filter(o => o.side === side && o.y < y + h && o.y + o.h > y).sort((p, q) => p.at - q.at)) { seg(c, o.at - o.w / 2 - .12); c = o.at + o.w / 2 + .12; } seg(c, b); };
-  for (const side of ['n', 'w', 'e']) { band(side, 0, .62, .05, ['concrete', { color: '#807c70', tile: 2.6 }]); for (const y of [1.5, 2.25]) band(side, y, .11, .02); band(side, 3.12, .72, .05); band(side, 3.84, .1, .13); for (const y of [5.0, 5.65, 6.3]) band(side, y, .1, .02); band(side, 6.72, .16, .05); band(side, TOP - .18, .2, .17); }
+  for (const side of ['n', 'w', 'e']) { band(side, 0, .62, .05, BASE); for (const y of [1.5, 2.25]) band(side, y, .11, .02); band(side, 3.12, .72, .05); band(side, 3.84, .1, .13); for (const y of [5.0, 5.65, 6.3]) band(side, y, .1, .02); band(side, 6.72, .16, .05); band(side, TOP - .18, .2, .17); }
   for (const [c, s] of [[[22, PAR + .035, 6.92], [16.6, .09, .34]], [[22, PAR + .035, 21.08], [16.6, .09, .34]], [[13.92, PAR + .035, 14], [.34, .09, 14.2]], [[30.08, PAR + .035, 14], [.34, .09, 14.2]]]) z.box({ c, size: s, mat: STONE });
   /* 轉角石 */
   for (const x of [13.98, 30.02]) for (let i = 0; i < 9; i++) z.box({ c: [x, .92 + i * .42 + (i > 5 ? .62 : 0), 6.835], size: [i % 2 ? .3 : .42, .26, .05], mat: STONE });
@@ -35,10 +35,11 @@ export function shell() {
   backs(z, L, [...WINDOWS, { id: 'd', side: 'n', at: 22, w: 1.8, h: 2.4, y: 0 }], 'police', lit, .7);
   /* —— 大門：門套、雨庇、兩盞藍燈 —— */
   const N = z.at([22, 0, 6.85], S); for (const s of [-1, 1]) { N.box({ at: [s * 1.17, 0, .07], size: [.44, 2.72, .18], mat: STONE, solid: true }); N.box({ at: [s * 1.17, 2.72, .08], size: [.54, .14, .22], mat: STONE }); N.box({ at: [s * 1.17, 0, .08], size: [.52, .3, .22], mat: STONE }); }
-  N.box({ c: [0, 2.6, .07], size: [1.92, .24, .18], mat: STONE }); N.box({ c: [0, 2.94, .62], size: [3.5, .16, 1.3], mat: STONE }); N.box({ c: [0, 3.04, .66], size: [3.6, .06, 1.4], mat: ['concrete', { color: '#6f6b60' }] }); N.box({ c: [0, 2.94, 1.29], size: [3.3, .06, .03], mat: 'brass' });
+  N.box({ c: [0, 2.6, .07], size: [1.92, .24, .18], mat: STONE }); N.box({ c: [0, 2.94, .62], size: [3.5, .16, 1.3], mat: STONE }); N.box({ c: [0, 3.04, .66], size: [3.6, .06, 1.4], mat: BASE }); N.box({ c: [0, 2.94, 1.29], size: [3.3, .06, .03], mat: 'brass' });
   for (const s of [-1, 1]) N.tube({ points: [[s * 1.45, 3.06, 1.12], [s * 1.45, 3.75, .04]], r: .014, seg: 6, steps: 2, mat: ['metal', { color: '#33383a' }] }); z.roof(20.2, 5.5, 23.8, 6.85, 2.9); z.solid({ c: [22, 2.95, 6.2], size: [3.5, .16, 1.3], surface: 'concrete' });
-  X.letters(z, { at: [22, 3.5, 6.77], rot: S, text: '霧港分局', size: .46, gap: .42, mat: ['brass', { color: '#d2b069' }] });
-  for (const s of [-1, 1]) { const q = N.at([s * 1.78, 2.28, 0]), gm = z.glowMat('#4a8fe8', 1.7); q.box({ c: [0, .12, .02], size: [.12, .3, .04], mat: ['metal', { color: '#2b3032' }], bevel: .006 }); q.tube({ points: [[0, .16, .03], [0, .34, .16], [0, .36, .32], [0, .27, .36]], r: .014, seg: 7, steps: 12, mat: ['metal', { color: '#2b3032' }] }); q.sphere({ c: [0, .07, .36], r: .155, seg: 22, mat: gm }); q.cyl({ at: [0, .2, .36], r: .1, r2: .05, h: .07, seg: 18, mat: ['metal', { color: '#2b3032' }] }); q.cyl({ at: [0, -.12, .36], r: .05, r2: .085, h: .05, seg: 18, mat: ['metal', { color: '#2b3032' }] });
+  z.box({ c: [22, 3.12, 5.66], size: [2.9, .05, .06], mat: 'brass' }); for (const s of [-1, 0, 1]) z.box({ c: [22 + s * 1.3, 3.1, 5.72], size: [.03, .1, .12], mat: 'brass' });
+  X.letters(z, { at: [22, 3.4, 5.66], rot: S, text: '霧港分局', size: .46, gap: .42, depth: .06, mat: ['brass', { color: '#d2b069' }] });
+  for (const s of [-1, 1]) { const q = N.at([s * 1.78, 2.28, 0]), gm = z.glowMat('#2a63d8', 1.35); q.box({ c: [0, .12, .02], size: [.12, .3, .04], mat: ['metal', { color: '#2b3032' }], bevel: .006 }); q.tube({ points: [[0, .16, .03], [0, .34, .16], [0, .36, .32], [0, .27, .36]], r: .014, seg: 7, steps: 12, mat: ['metal', { color: '#2b3032' }] }); q.sphere({ c: [0, .07, .36], r: .155, seg: 22, mat: gm }); q.cyl({ at: [0, .2, .36], r: .1, r2: .05, h: .07, seg: 18, mat: ['metal', { color: '#2b3032' }] }); q.cyl({ at: [0, -.12, .36], r: .05, r2: .085, h: .05, seg: 18, mat: ['metal', { color: '#2b3032' }] });
     X.letters(z, { at: q.world([0, .07, .52]).toArray(), rot: S, text: '警', size: .15, depth: .008, mat: ['plain', { color: '#0d1c30' }] }); z.light({ at: q.world([0, .0, .75]).toArray(), color: '#69a6ff', intensity: 9, distance: 9, mats: [gm], circuit: 'street', priority: 1.15 }); }
   z.door({ id: 'police.front', at: [22, 0, 7], rot: 0, w: 1.8, h: 2.4, double: true, style: 'glass', color: '#2c443a', label: '分局的門', trim: wood('#22352d'), depth: .32 });
   /* —— 門口兩側 —— */
@@ -65,7 +66,7 @@ export function shell() {
   z.box({ c: [22, TOP - .1, 14], size: [16.1, .16, 14.1], mat: 'concrete', solid: true, surface: 'concrete' }); z.roof(13.85, 6.85, 30.15, 21.15, TOP);
   X.chimney(z, { at: [16.0, TOP - .02, 18.6], h: 1.9, pots: 2 }); X.antenna(z, { at: [27.6, TOP - .02, 16.2], h: 4.4 }); X.ventilator(z, { at: [19.6, TOP - .02, 17.0], r: .28, h: .9 }); X.waterTank(z, { at: [24.4, TOP - .02, 18.6], rot: .2 });
   X.drainpipe(z, { at: [13.85, 0, 14.6], rot: W, h: 7.4 }); X.drainpipe(z, { at: [30.15, 0, 10.6], rot: E, h: 7.4 }); X.lamp(z, { style: 'wall', at: [30.15, 2.85, 16.7], rot: E, intensity: 9, distance: 8, circuit: 'street' });
-  { const b = z.at([13.85, 0, 16.6], W); b.box({ at: [0, 0, .28], size: [1.1, .5, .5], mat: ['concrete', { color: '#77736a' }], solid: true }); b.box({ c: [0, .52, .28], size: [1.0, .04, .4], mat: ['sand', { color: '#43382c' }] }); I.plant(z, { at: b.world([-.2, .5, .28]).toArray(), kind: 'aspidistra', h: .7, pot: '#5a4632' }); }
+  { const b = z.at([13.85, 0, 16.6], W); b.box({ at: [0, 0, .28], size: [1.1, .5, .5], mat: BASE, solid: true }); b.box({ c: [0, .52, .28], size: [1.0, .04, .4], mat: ['sand', { color: '#43382c' }] }); I.plant(z, { at: b.world([-.2, .5, .28]).toArray(), kind: 'aspidistra', h: .7, pot: '#5a4632' }); }
   z.finish();
 }
 const IRONC = ['metal', { color: '#4a4f50' }];

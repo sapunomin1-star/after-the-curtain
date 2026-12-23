@@ -1,9 +1,9 @@
 // 港邊模組共用：牆線、開口表（室內與外殼同一份）、紙張、收工具、屋頂曲面、人在水裡的處理。
 import { G, rng, clamp } from '../../core/g.js';
 import { MODELS, paint, paperBase, print, hand, handWrap, rule, frame, stamp } from '../../props/models.js';
-import { THREE, rod, pl, matte, semi, iron, halo, anim, surf } from '../../props/exterior/core.js';
+import { THREE, rod, matte, semi, iron, halo, anim, surf } from '../../props/exterior/core.js';
 import { labelMat } from '../../props/interior/base.js';
-export { THREE, G, rng, clamp, MODELS, paint, paperBase, print, hand, handWrap, rule, frame, stamp, rod, pl, matte, semi, iron, halo, anim, surf, labelMat };
+export { THREE, G, rng, clamp, MODELS, paint, paperBase, print, hand, handWrap, rule, frame, stamp, rod, matte, semi, iron, halo, anim, surf, labelMat };
 
 export const PI = Math.PI, H = PI / 2, FACE = { s: 0, e: H, n: PI, w: -H }, FLAT = [-H, 0, 0], T = (h, m = 0) => (h * 60 + m) * 60;
 export const SAIL = T(30, 30);                                          // 海燕號開船
@@ -40,7 +40,7 @@ export const has = id => G.state.S.obj[id];
 export const flag = id => G.state.S.flags[id];
 export const sfx = (n, at, vol = 1, rate) => G.audio?.sfx?.(n, { at: at?.isVector3 ? at : new THREE.Vector3(...at), vol, ...(rate && { rate }) });
 export const amountOf = id => G.interact.openables.get(id)?.amount || 0;
-export const wood = (color = '#5a4630') => ['wood', { color }], planks = (color = '#6d5a42') => ['planks', { color }], plain = (color, rough = .6, metal) => ['plain', { color, rough, ...(metal !== undefined && { metal }) }], rust = (color = '#7a5440') => ['rust', { color }];
+export const wood = (color = '#5a4630') => ['wood', { color }], planks = (color = '#6d5a42') => ['planks', { color }], step = (v, a) => a.reduce((b, c) => Math.abs(c - v) < Math.abs(b - v) ? c : b), plain = (color, rough = .6, metal) => ['plain', { color, rough: step(rough, [.15, .3, .5, .65, .9]), ...(metal !== undefined && { metal: step(metal, [0, .8]) }) }], pl = plain, rust = (color = '#7a5440') => ['rust', { color }];
 
 /** 平放的紙：畫布貼圖在上 */
 export const sheet = (key, w, h, draw, c = '#ded0ac') => { const m = paint('hb:' + key, Math.round(w * 1500), Math.round(h * 1500), (x, W, Q) => { paperBase(x, W, Q, { c, seed: key.length + 3 }); draw?.(x, W, Q); }); return B => { B.box({ c: [0, 0, 0], size: [w, .0016, h], mat: plain('#d3c6a2', .9) }); B.plane({ c: [0, .0013, 0], size: [w, h], rot: FLAT, mat: m }); }; };

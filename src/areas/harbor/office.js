@@ -7,7 +7,7 @@ import { THREE, G, rng, PI, H, O, T, SAIL, FACE, FLAT, WINDOWS, openings, placeO
 import { sitSpot } from '../../props/interior/seats.js';
 import { ctx } from '../../props/interior/base.js';
 
-const J = 'harboroffice.', WALL = ['planks', { color: '#8b8a72' }], DARKW = wood('#4a3323'), IRON = iron('#2b3236'), t = .15, hm = s => `${String(Math.floor(s / 3600) % 24).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
+const J = 'harboroffice.', WALL = ['plaster', { color: '#9aa08c' }], DADO = ['planks', { color: '#4f6259' }], DARKW = wood('#4a3323'), IRON = iron('#2b3236'), t = .15, hm = s => `${String(Math.floor(s / 3600) % 24).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
 const N = O.z0 + t, Sx = O.z1 - t, Wx = O.x0 + t, Ex = O.x1 - t;      // 牆的內面
 
 export function office() {
@@ -18,12 +18,12 @@ export function office() {
 }
 
 function shell(z) {
-  const w = (side, a, p, q) => z.wall({ from: p, to: q, y: 0, h: O.h, t, mat: WALL, openings: openings('office', side, a), skirt: DARKW, rail: DARKW, railH: .92, surface: 'wood' }), o = t / 2;
+  const cut = .92, w = (side, a, p, q) => { const op = openings('office', side, a); z.wall({ from: p, to: q, y: 0, h: cut, t, mat: DADO, openings: op.filter(v => (v.y || 0) < cut), skirt: DARKW, surface: 'wood' }); z.wall({ from: p, to: q, y: cut, h: O.h - cut, t, mat: WALL, openings: op.filter(v => (v.y || 0) + v.h > cut).map(v => ({ ...v, y: (v.y || 0) - cut })), rail: DARKW, railH: .02, surface: 'wood' }); }, o = t / 2;
   w('n', O.x0, [O.x0, O.z0 + o], [O.x1, O.z0 + o]); w('s', O.x0, [O.x0, O.z1 - o], [O.x1, O.z1 - o]); w('w', O.z0 + t, [O.x0 + o, O.z0 + t], [O.x0 + o, O.z1 - t]); w('e', O.z0 + t, [O.x1 - o, O.z0 + t], [O.x1 - o, O.z1 - t]);
-  z.floor({ rect: [O.x0, O.z0, O.x1, O.z1], y: 0, mat: ['planks', { color: '#6e5236' }], t: .22 }); z.ceiling({ rect: [O.x0, O.z0, O.x1, O.z1], y: O.h - .12, mat: ['planks', { color: '#9a957f' }], t: .1 }); for (const x of [-18, -16, -14]) z.box({ c: [x, O.h - .2, -67], size: [.13, .16, 5.7], mat: DARKW });
+  z.floor({ rect: [O.x0, O.z0, O.x1, O.z1], y: 0, mat: ['planks', { color: '#6e5236' }], t: .22 }); z.ceiling({ rect: [O.x0, O.z0, O.x1, O.z1], y: O.h - .12, mat: ['planks', { color: '#6f6b5a' }], t: .1 }); for (const x of [-18, -16, -14]) z.box({ c: [x, O.h - .2, -67], size: [.13, .16, 5.7], mat: DARKW });
   for (const q of WINDOWS.filter(q => q.b === 'office' && q.panes)) { const [c, yaw] = placeOf(q, -t), b = z.at(c, yaw + PI), k = .07; for (const s of [-1, 1]) b.box({ c: [s * (q.w / 2 + k / 2), 0, .008], size: [k, q.h + k * 2, .03], mat: DARKW }); b.box({ c: [0, q.h / 2 + k / 2, .008], size: [q.w, k, .03], mat: DARKW }); b.box({ c: [0, -q.h / 2 - .02, .05], size: [q.w + .2, .035, .22], mat: DARKW }); }
   // 燈
-  I.pendant(z, { id: J + 'lamp', at: [-16.1, O.h - .13, -67], drop: .75, style: 'enamel', pull: true, intensity: 11, distance: 8, color: '#ffce93', circuit: 'harbor' }); z.toggle({ id: J + 'sw', at: [-15.3, 1.3, Sx - .001], rot: PI, circuit: 'harbor', on: true, label: '電燈開關', plate: plain('#d8cfb6', .4) });
+  I.pendant(z, { id: J + 'lamp', at: [-16.1, O.h - .13, -67], drop: .75, style: 'enamel', pull: true, intensity: 8, distance: 8, color: '#ffce93', circuit: 'harbor' }); z.toggle({ id: J + 'sw', at: [-15.3, 1.3, Sx - .001], rot: PI, circuit: 'harbor', on: true, label: '電燈開關', plate: plain('#d8cfb6', .4) });
   I.doormat(z, { at: [-16, .001, -64.75], text: '請擦腳' }); I.rug(z, { at: [-16, .002, -67.1], w: 1.8, d: 1.2, kind: 'plain', color: '#4c5a55' });
   G.audio.loop?.({ id: J + 'clock', name: 'clock', at: [-15.75, 2.2, N], zone: z.id, vol: .55, range: 7 });
 }

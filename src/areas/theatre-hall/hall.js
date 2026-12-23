@@ -68,8 +68,8 @@ function rows(z) {
     for (let k = 0; k < 11; k++) { const x = s * 4.16 + 2.8 - k * .56; seats.push([+x.toFixed(3), +y.toFixed(3), q, +(((k * 37 + i * 91) % 23) / 23 * .16 - .08 + x * .012).toFixed(3)]); }
   }
   /* B 排 07 */
-  const b = z.at([3.6, -.75, -34.4], PI); label(b, [0, .862, -.2985], .12, .036, 'B・07', { rot: [.24, PI, 0], bg: '#d9b566', fg: '#2a1d0e' });
-  z.look({ id: 'hall.b07plate', at: [3.6, .13, -34.07], size: [.18, .12, .07], label: 'B 排 07 的銅牌', range: 1.8, text: ['「B・07」。別的椅子只有釘上去的號碼，這一張擦過。', '螺絲孔邊有新的擦痕。有人今天才把它擦亮。'] });
+  const b = z.at([3.6, -.75, -34.4], PI); label(b, [0, .806, -.2855], .13, .04, 'B・07', { rot: [.24, PI, 0], bg: '#d9b566', fg: '#2a1d0e' });
+  z.look({ id: 'hall.b07plate', at: [3.6, .08, -34.08], size: [.18, .14, .08], label: 'B 排 07 的銅牌', range: 1.8, text: ['「B・07」。別的椅子只有釘上去的號碼，這一張擦過。', '螺絲孔邊有新的擦痕。有人今天才把它擦亮。'] });
   z.reading({ id: 'hall.b07prog', at: [3.6, -.75 + .505, -34.46], rot: PI + .3, title: '首映節目單', style: 'book', label: '椅上的節目單', build: n => { programme(n, [0, -.004, 0], 0, { slope: 0 }); n.box({ c: [.02, .006, 0], size: [.17, .004, .15], mat: ['paper', { color: '#d8caa2' }] }); }, pages: ['<p class="sub">銀星大戲院　一九六八年十一月十六日　首映之夜</p><h3>《潮汐以南》</h3><p>導演　高啟明<br>主演　沈月白<br>場記　葉　晴<br>放映・音控　陸　川<br>出品　南洋影業有限公司</p><p>全片七卷。第六卷後，請稍候換片。</p>', '<p class="sub">分場</p><p>一　霧港<br>二　末班船<br>三　借來的名字<br>四　長堤<br>五　退潮<br>六　無風帶<br>七　燈塔下</p><p class="hand">散場以後，請先不要走。　月白</p><p class="sub">鉛筆字，寫在第七場旁邊。</p>'], note: 'B 排 07 的節目單：導演印著高啟明。第七場旁邊有沈月白的鉛筆字，請我散場先不要走。' });
   const sit = (id, x, q, name) => { const y = hy(q); z.use({ id, at: [x, y + .74, q + .17], size: [.46, .34, .2], label: name, verb: '坐下', range: 1.9, use() { const P = G.player, back = P.pos.clone(); sfx('cloth', [x, y + .5, q]); G.audio?.cloth?.(); G.ui.fade?.(.6, .12); setTimeout(() => G.ui.fade?.(0, .35), 160); P.sit(x, y, q, 0, 1.6); G.ui.tip?.('sit', '看向空處再按 E 可以起身。'); const off = G.bus.on('standup', () => { off(); P.stand(back.x, back.y, back.z); }); } }); };
   sit('hall.sitB07', 3.6, -34.42, 'B 排 07'); const free = z.at([0, 0, 0]); void free;

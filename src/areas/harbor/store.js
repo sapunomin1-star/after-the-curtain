@@ -6,7 +6,7 @@ import { I } from '../../props/interior.js';
 import { Puffs, live } from '../../puzzles/mechanical/shared.js';
 import { THREE, G, rng, PI, H, FLAT, GRATE, WELL, FACE, rod, iron, pl, paint, paperBase, print, hand, rule, say, has, sfx, plain, wood, planks, rust, sheet, poster, lines, labelMat, cold } from './parts.js';
 
-const S = 'icestore.', Y = -4, C = -.4, BLUE = '#9ad2ee', WALL = ['plasterworn', { color: '#a3b8bd' }], CORK = ['planks', { color: '#7f959b' }], FLOOR = ['concrete', { color: '#7f9298', rough: .35 }], RIME = ['ice', { color: '#d3e4e8', rough: 1.6 }], IRON = iron('#323a3c'), PIPE = pl('#dbe7ea', .85);
+const S = 'icestore.', Y = -4, C = -.4, BLUE = '#9ad2ee', WALL = ['plasterworn', { color: '#a3b8bd' }], CORK = ['planks', { color: '#7f959b' }], FLOOR = ['plaster', { color: '#7d9299', rough: .4 }], RIME = ['ice', { color: '#d3e4e8', rough: 1.6 }], IRON = iron('#323a3c'), PIPE = pl('#dbe7ea', .85);
 
 export function store() {
   const z = new Zone(ZONES.icestore);
@@ -87,5 +87,5 @@ function goods(z) {
 /* —— 呼出的白氣：冷的地方才有 —— */
 function breath(z) {
   const P = new Puffs(z, { max: 40, color: '#c4d6dc', drag: 1.6, grow: 3.2, grav: -.03 }), d = new THREE.Vector3(), p = new THREE.Vector3(), v = new THREE.Vector3(); let t = 1;
-  G.updaters.add(dt => { if (!G.state.playing || !G.world.isVisible(z.id)) return; P.update(dt); const k = cold(G.world.current?.id); if (!k || G.closeup?.active) return; t -= dt; if (t < 0) { t = 3.3 - Math.min(1.6, G.player.vel?.length?.() * .5 || 0); G.camera.getWorldDirection(d); for (let i = 0; i < 7; i++) { p.copy(G.camera.position).addScaledVector(d, .34 + i * .018).setY(G.camera.position.y - .13 + d.y * .3); v.copy(d).multiplyScalar(.42 + Math.random() * .25); v.x += (Math.random() - .5) * .12; v.y += Math.random() * .05; v.z += (Math.random() - .5) * .12; P.emit(p, v, 1.3 + Math.random() * .8, .05 + Math.random() * .05, .11 * k); } } });
+  G.updaters.add(dt => { if (!G.state.playing || !G.world.isVisible(z.id)) return; P.update(dt); const k = cold(G.world.current?.id); if (!k || G.closeup?.active) return; t -= dt; if (t < 0) { t = 3.3 - Math.min(1.6, G.player.vel?.length?.() * .5 || 0); G.camera.getWorldDirection(d); for (let i = 0; i < 7; i++) { p.copy(G.camera.position).addScaledVector(d, .34 + i * .018).setY(G.camera.position.y - .13 + d.y * .3); v.copy(d).multiplyScalar(.42 + Math.random() * .25); v.x += (Math.random() - .5) * .12; v.y += Math.random() * .05; v.z += (Math.random() - .5) * .12; P.emit(p, v, 1.3 + Math.random() * .8, .05 + Math.random() * .05, .05 * k); } } });
 }

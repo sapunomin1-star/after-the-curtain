@@ -4,7 +4,7 @@ import { G } from '../core/g.js';
 import { Builder, Target, M, quat, surfaceOf } from './builder.js';
 import { mat, ownMat } from '../engine/materials.js';
 import { GROUP } from '../engine/physics.js';
-import { SIGHT } from './sight.js';
+import { SIGHT, SEALS } from './sight.js';
 
 /* ───────── 世界登錄 ───────── */
 export function makeWorld() {
@@ -25,7 +25,7 @@ export function makeWorld() {
     },
     /** 重新決定哪些區域可見：z.sees 之中，被關著的門完全擋住的略過（SIGHT 由 tools/sight.cjs 以視線取樣產生） */
     look() {
-      const z = w.current, ops = G.interact.openables, shut = b => { const l = SIGHT[z.id < b ? z.id + '|' + b : b + '|' + z.id]; return !!l && l.every(id => { const o = ops.get(id); return o && o.amount < .012 && o.goal < .012; }); };
+      const z = w.current, ops = G.interact.openables, shut = b => { const l = SIGHT[z.id + '>' + b]; return !!l && l.every(id => { const o = ops.get(id); return o && o.amount < .012 && o.goal < .012; }); };
       const vis = new Set([z.id]); let key = ''; for (const id of z.sees || []) { if (shut(id)) key += id + ' '; else vis.add(id); }
       if (key === w.shutKey && z === w.lookedFrom) return; w.shutKey = key; w.lookedFrom = z; w.visible = vis; for (const y of zones.values()) y.group.visible = vis.has(y.id); G.cull?.changed();
     },
@@ -36,6 +36,9 @@ export function makeWorld() {
     covered(x, y, z) { for (const r of w.roofs) if (x > r[0] && x < r[2] && z > r[1] && z < r[3] && y < r[4]) return true; return false; },
   };
   w.root.name = 'world';
+  // 隔開兩區的門（連同門框）搬到獨立群組：任一側看得見就要畫，不隨所屬區域一起消失
+  const skins = []; G.bus.on('worldready', () => { for (const id of SEALS) { const op = G.interact.openables.get(id); if (!op) continue; const g = new THREE.Group(), ids = new Set([op.zone]); g.name = 'skin.' + id; for (const [k, l] of Object.entries(SIGHT)) if (l.includes(id)) k.split('>').forEach(x => ids.add(x)); for (const n of [...op.parts.map(p => p.node), op.frameNode]) if (n && [...zones.values()].some(z => z.group === n.obj.parent)) g.add(n.obj); if (!g.children.length) continue; w.root.add(g); skins.push({ g, zones: [...ids].map(i => zones.get(i)).filter(Boolean) }); } });
+  const upd = w.root.updateMatrixWorld; w.root.updateMatrixWorld = function (f) { for (const k of skins) k.g.visible = k.zones.some(z => z.group.visible); upd.call(this, f); };
   return w;
 }
 

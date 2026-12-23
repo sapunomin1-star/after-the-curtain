@@ -49,7 +49,7 @@ export function makeNpcs() {
   /* ───────── 行程 ───────── */
   const inTalk = n => talk.cur && !talk.over && talk.cur.who.includes(n.id) && now() < talk.cur.keep;
   function planOf(n) {
-    const t = now(); if (n.ov) { if (n.ov.until !== undefined && t >= n.ov.until) { n.ov = null; if (n.cmd?.state === 'wait') n.cmd = null; } else return n.ov; }
+    const t = now(); if (n.ov) { if (n.ov.until !== undefined && t >= n.ov.until) { if (n.holdX && n.holdX === n.ov.hold) n.holdX = null; n.ov = null; if (n.cmd?.state === 'wait') n.cmd = null; } else return n.ov; }
     if (n.plan && !n.plan.k && inTalk(n)) return n.plan; const L = SCHEDULE[n.id]; let best = L[0]; for (const e of L) if (t >= e.t && (!e.when || e.when(flag))) best = e; return best;
   }
   function onPlan(n, p) { const was = n.plan; n.plan = p; n.activity = p.act; n.lineI = 0; if (!n.talking) n.mood = baseMood(n); if (was && n.at && n.at === p.at) settle(n); }
@@ -324,7 +324,7 @@ export function makeNpcs() {
     update(dt) {
       if (!G.state.playing) return; dt = Math.min(dt, .1);
       // 過場影片期間（cine.js 的 hideCast）本尊離場：時刻可能被改成案發當時，整組凍結，結束後原地接續
-      const off = list.get('gao').offstage; if (off !== frozen) { frozen = off; for (const n of list.values()) { if (off) { n.obj.visible = false; solid(n, false); lamp(n, false); } else n.snap = true; } } if (off) { tickProps(acc += dt); return; }
+      let off = true; for (const n of list.values()) if (!n.offstage) { off = false; break; } if (off !== frozen) { frozen = off; for (const n of list.values()) { if (off) { n.obj.visible = false; solid(n, false); lamp(n, false); } else n.snap = true; } } if (off) { tickProps(acc += dt); return; }
       eyeP.copy(G.player.view); eyeP.y += G.player.eye; pz = G.world.current?.id; acc += dt; tickProps(acc); for (const n of list.values()) { step(n, dt); mutter(n, dt); } talks(dt); shutDoors(dt);
       if (blackT > 0 && (blackT -= dt) <= 0) { let b = null; for (const n of list.values()) if (n.full && !n.gone && n.near < 13 && (!b || n.near < b.near)) b = n; if (b) { b.barkT = 0; bark(b, 'dark'); b.mood = 'surprised'; b.moodT = 3; } }
     },

@@ -30,7 +30,7 @@ export function makeInteract() {
     get: id => targets.get(id),
     remove(id) { const t = targets.get(id); if (!t) return; targets.delete(id); if (t.collider && !t.node) G.physics.removeCollider(t.collider); if (api.focus === t) api.focus = null; },
     center(t, out = new THREE.Vector3()) { if (t.node) { const c = t.box?.c || [0, 0, 0]; t.node.obj.updateWorldMatrix(true, false); return out.set(...c).applyMatrix4(t.node.obj.matrixWorld); } return out.set(...(t.at || [0, 0, 0])); },
-    live(t) { if (t.dead || (t.enabled && !t.enabled())) return false; if (t.zone && !G.world.isVisible(t.zone)) return false; if (t.inside) { const c = api.openables.get(t.inside); if (c && (c.amount ?? 1) < .35) return false; } return true; },
+    live(t) { if (t.dead || (t.enabled && !t.enabled())) return false; if (t.zone && !t.openable?.door && !G.world.isVisible(t.zone)) return false; if (t.inside) { const c = api.openables.get(t.inside); if (c && (c.amount ?? 1) < .35) return false; } return true; },
     openables: new Map(),
     /** 每影格活動中的動畫物件 */
     animate(a) { animators.add(a); }, animators,

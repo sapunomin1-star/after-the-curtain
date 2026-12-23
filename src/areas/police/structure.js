@@ -6,16 +6,16 @@ import { WINDOWS, DOORS } from './windows.js';
 export function structure(z) {
   const all = [...WINDOWS, ...DOORS], WHITE = WASH, DUSTY = ['plaster', { color: '#655e4b', tile: 4 }], CEIL = ['plaster', { color: '#6d6857', tile: 5 }];
   /* 地面 */
-  z.floor({ rect: [18, 7, 30, 14.95], y: F, mat: ['tile', { color: '#55564b', tile: 1.5, rough: .42 }], t: .1, surface: 'tile' }); z.floor({ rect: [14, 7, 18, 14.95], y: F, mat: ['planks', { color: '#4c3a2a' }], t: .1, surface: 'wood' });
+  z.floor({ rect: [18, 7, 30, 14.95], y: F, mat: ['tile', { color: '#55564b', tile: 1.5, rough: .5, normal: .6 }], t: .1, surface: 'tile' }); z.floor({ rect: [14, 7, 18, 14.95], y: F, mat: ['planks', { color: '#4c3a2a' }], t: .1, surface: 'wood' });
   z.floor({ rect: [14, 14.95, 23.1, 21], y: F, mat: ['plaster', { color: '#54544b', tile: 5, rough: .7 }], t: .1, surface: 'concrete' }); z.floor({ rect: [23.1, 14.95, 30, 21], y: F, mat: ['planks', { color: '#3e2f22' }], t: .1, surface: 'wood' });
   z.ceiling({ rect: [14, 7, 30, 21], y: CH, mat: CEIL });
   /* 外牆內面 */
-  z.wall({ from: [14, 7.075], to: [30, 7.075], y: 0, h: CH + .05, t: .15, mat: 'plaster', faces: { s: CREAM }, openings: holes(all, 'n', 14) });
-  z.wall({ from: [14.075, 7.15], to: [14.075, 14.95], y: 0, h: CH + .05, t: .15, mat: 'plaster', faces: { e: CREAM }, openings: holes(all, 'w', 7.15, o => o.at < 14) }); z.wall({ from: [14.075, 14.95], to: [14.075, 20.85], y: 0, h: CH + .05, t: .15, mat: 'plaster', faces: { e: WHITE }, openings: holes(all, 'w', 14.95, o => o.at > 14) });
-  z.wall({ from: [29.925, 7.15], to: [29.925, 14.95], y: 0, h: CH + .05, t: .15, mat: 'plaster', faces: { w: CREAM }, openings: holes(all, 'e', 7.15, o => o.at < 14) }); z.wall({ from: [29.925, 14.95], to: [29.925, 20.85], y: 0, h: CH + .05, t: .15, mat: 'plaster', faces: { w: DUSTY }, openings: holes(all, 'e', 14.95, o => o.at > 14) });
-  z.wall({ from: [14, 20.925], to: [23.1, 20.925], y: 0, h: CH + .05, t: .15, mat: 'plaster', faces: { n: WHITE } }); z.wall({ from: [23.1, 20.925], to: [30, 20.925], y: 0, h: CH + .05, t: .15, mat: 'plaster', faces: { n: DUSTY } });
+  z.wall({ from: [14, 7.075], to: [30, 7.075], y: 0, h: CH + .05, t: .15, mat: CREAM, faces: { s: CREAM }, openings: holes(all, 'n', 14) });
+  z.wall({ from: [14.075, 7.15], to: [14.075, 14.95], y: 0, h: CH + .05, t: .15, mat: CREAM, faces: { e: CREAM }, openings: holes(all, 'w', 7.15, o => o.at < 14) }); z.wall({ from: [14.075, 14.95], to: [14.075, 20.85], y: 0, h: CH + .05, t: .15, mat: WHITE, faces: { e: WHITE }, openings: holes(all, 'w', 14.95, o => o.at > 14) });
+  z.wall({ from: [29.925, 7.15], to: [29.925, 14.95], y: 0, h: CH + .05, t: .15, mat: CREAM, faces: { w: CREAM }, openings: holes(all, 'e', 7.15, o => o.at < 14) }); z.wall({ from: [29.925, 14.95], to: [29.925, 20.85], y: 0, h: CH + .05, t: .15, mat: DUSTY, faces: { w: DUSTY }, openings: holes(all, 'e', 14.95, o => o.at > 14) });
+  z.wall({ from: [14, 20.925], to: [23.1, 20.925], y: 0, h: CH + .05, t: .15, mat: WHITE, faces: { n: WHITE } }); z.wall({ from: [23.1, 20.925], to: [30, 20.925], y: 0, h: CH + .05, t: .15, mat: DUSTY, faces: { n: DUSTY } });
   /* 隔間 */
-  const iw = (from, to, faces, openings = []) => z.wall({ from, to, y: 0, h: CH + .05, t: .14, mat: 'plaster', faces, openings });
+  const iw = (from, to, faces, openings = []) => z.wall({ from, to, y: 0, h: CH + .05, t: .14, mat: Object.values(faces)[0], faces, openings });
   iw([17.95, 7.15], [17.95, 14.88], { e: CREAM, w: CREAM }, [{ at: 13.55 - 7.15, w: .85, h: 2.1, y: 0 }]);
   iw([14.15, 14.95], [23.1, 14.95], { n: CREAM, s: WHITE }, [{ at: 19.2 - 14.15, w: .95, h: 2.1, y: 0 }]); iw([23.1, 14.95], [29.85, 14.95], { n: CREAM, s: DUSTY }, [{ at: 24.9 - 23.1, w: .95, h: 2.1, y: 0 }]);
   iw([23.1, 15.02], [23.1, 20.85], { w: WHITE, e: DUSTY });

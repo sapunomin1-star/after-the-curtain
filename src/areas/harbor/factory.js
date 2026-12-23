@@ -6,7 +6,7 @@ import { X } from '../../props/exterior.js';
 import { I } from '../../props/interior.js';
 import { THREE, G, rng, PI, H, F, T, BROKEN, GRATE, WELL, WINDOWS, FACE, FLAT, openings, slope, roofRects, roofY, face, rod, iron, pl, paint, paperBase, print, hand, rule, frame, say, has, sfx, amountOf, plain, wood, planks, rust, sheet, poster, lines, labelMat, anim, halo } from './parts.js';
 
-const Q = 'icefactory.', UP = ['plasterworn', { color: '#a5a898' }], LOW = ['painted', { color: '#4f6b66' }], BRK = ['brick', { color: '#6b4334' }], STEEL = ['painted', { color: '#54605a' }], IRON = iron('#2c3331'), TINI = ['corrugated', { color: '#6a5548' }], CONC = ['concrete', { color: '#7c7b72' }], WET = ['concrete', { color: '#5b5d58', rough: .5 }];
+const Q = 'icefactory.', UP = ['plasterworn', { color: '#a5a898' }], LOW = ['painted', { color: '#4f6b66' }], BRK = ['brick', { color: '#6b4334' }], STEEL = ['painted', { color: '#54605a' }], IRON = iron('#2c3331'), TINI = ['corrugated', { color: '#6a5548' }], CONC = ['concrete', { color: '#7c7b72' }], SLAB = ['asphalt', { color: '#6b6b64', rough: .75 }], WET = ['concrete', { color: '#5b5d58', rough: .5 }];
 export const powered = () => !!G.puzzles.isSolved?.('icelights');
 
 export function factory() {
@@ -25,7 +25,7 @@ function hall(z) {
   const t = .15, o = .075, cut = 1.62, wall = (side, a, w0, w1) => { const op = openings('factory', side, a); z.wall({ from: w0, to: w1, y: 0, h: cut, t, mat: LOW, openings: op.filter(q => q.y < cut), surface: 'concrete' }); z.wall({ from: w0, to: w1, y: cut, h: F.eave - cut, t, mat: UP, openings: op.filter(q => q.y + q.h > cut).map(q => ({ ...q, y: q.y - cut })), surface: 'concrete' }); };
   wall('n', F.x0, [F.x0, F.z0 + o], [F.x1, F.z0 + o]); wall('s', F.x0, [F.x0, F.z1 - o], [F.x1, F.z1 - o]); wall('w', F.z0 + t, [F.x0 + o, F.z0 + t], [F.x0 + o, F.z1 - t]); wall('e', F.z0 + t, [F.x1 - o, F.z0 + t], [F.x1 - o, F.z1 - t]);
   for (const x of [F.x0 + .02, F.x1 - .02]) face(z, [[x, F.eave, F.z0], [x, F.ridge, F.rz], [x, F.eave, F.z1]], BRK);
-  z.floor({ rect: [F.x0, F.z0, F.x1, F.z1], y: 0, t: .2, mat: CONC, holes: [GRATE, WELL], surface: 'concrete' });
+  z.floor({ rect: [F.x0, F.z0, F.x1, F.z1], y: 0, t: .2, mat: SLAB, holes: [GRATE, WELL], surface: 'concrete' });
   for (const [a, b, c, d] of roofRects()) slope(z, a, b, c, d, TINI, { d: .04, t: .04 });
   // 鋼桁架與檁條
   for (const x of [17, 21, 25, 29, 33, 37]) { const y = 6.34; z.box({ c: [x, y, F.rz], size: [.09, .12, 19.7], mat: IRON }); for (const s of [-1, 1]) { rod(z, [x, y, F.rz + s * 9.8], [x, F.ridge - .12, F.rz], .05, IRON, 6); for (const [p, q] of [[2.5, 0], [5, 2.5], [5, 5], [7.4, 5], [2.5, 2.5]]) rod(z, [x, roofY(F.rz + s * p) - .12, F.rz + s * p], [x, y, F.rz + s * q], .025, IRON, 5); } rod(z, [x, F.ridge - .1, F.rz], [x, y, F.rz], .03, IRON, 5); }

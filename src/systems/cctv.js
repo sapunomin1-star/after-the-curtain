@@ -59,7 +59,7 @@ export function makeCCTV() {
 
   /* ───── 把世界暫時布置成某一台鏡頭看到的樣子，畫完還原 ───── */
   const sv = { g: [], l: [], n: [], k: [] }, near = [], cv = new V3();
-  const KEY = { kind: 'point', pos: new V3(11.2, 3.75, -15.6), c: new THREE.Color('#ffe6c4'), intensity: 17, level: 1, distance: 11, _s: 1e9 };   // 首映夜大廳全亮：樓梯口那盞
+  const KEY = { kind: 'point', pos: new V3(11.2, 3.75, -15.6), c: new THREE.Color('#ffe6c4'), intensity: 24, level: 1, distance: 11, _s: 1e9 };   // 首映夜大廳全亮：樓梯口那盞
   function shoot(target, cam, zones, zoneId, { tape = 0, flash = 0 } = {}) {
     const W_ = G.world, L = G.lights, X = G.weather, S = G.scene, r = G.render.r, z = W_.zone(zoneId), old = r.getRenderTarget(), out = z.indoor === false; sv.g.length = sv.l.length = sv.n.length = sv.k.length = near.length = 0;
     for (const q of W_.zones.values()) { sv.g.push(q.group, q.group.visible); q.group.visible = zones.includes(q.id); }

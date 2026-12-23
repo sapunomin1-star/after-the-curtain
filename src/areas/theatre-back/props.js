@@ -6,7 +6,7 @@ import { X } from '../../props/exterior.js';
 import { G, THREE, PI, UP, N, S, E, W, wood, flatc, IRON, BLACK, Sheets, note, pin, page, card, thing, wallRot, shell, shelfSolid, live, sfx, saved, print, hand, rule, paperBase, MODELS } from './common.js';
 
 export function props() {
-  const z = new Zone(ZONES.props), A = new Sheets(1024, 2048); z.circuit = 'back'; const WALL = ['plasterworn', { color: '#8f8672' }];
+  const z = new Zone(ZONES.props), A = new Sheets(1024, 2048); z.circuit = 'back'; const WALL = ['plaster', { color: '#8a7f66' }];
   shell(z, { rect: [1, -56, 6, -49.5], h: 3.4, t: { n: .15, all: .08 }, mat: WALL, faces: { w: ['planks', { color: '#5a4836' }] }, open: { s: [{ at: 3.5, w: 1.3, h: 2.2 }] }, floor: ['planks', { color: '#5d4732' }], ceil: ['planks', { color: '#4a3c2e' }] });
   for (const q of [-54.4, -52.2, -50.4]) z.box({ c: [3.5, 3.31, q], size: [4.84, .18, .14], mat: wood('#3d2f22') });
 

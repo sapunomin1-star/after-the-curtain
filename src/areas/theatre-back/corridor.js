@@ -31,16 +31,16 @@ export function corridor() {
   dado(z, { along: 'z', a: -49.42, b: -47.1, face: -13.85, dir: 1, mat: GREEN, cap: RAIL }); dado(z, { along: 'z', a: -55.85, b: -47.1, face: 13.85, dir: -1, mat: GREEN, cap: RAIL });
 
   /* ───── 結構：後門玄關與樓梯井 ───── */
-  const hole = [[7.2, -54.92, 8.8, -49.88]]; z.floor({ rect: [6, -56, 10, -49.5], y: 0, t: .4, mat: FLOOR, surface: 'tile', under: ['plasterworn', { color: '#7d7c72' }], holes: hole }); z.floor({ rect: [10, -56, 14, -49.5], y: 0, mat: FLOOR, surface: 'tile' });
+  const hole = [[7.2, -54.92, 8.8, -49.88]]; z.floor({ rect: [6, -56, 10, -49.5], y: 0, t: .4, mat: FLOOR, surface: 'tile', under: ['plaster', { color: '#7d7c72' }], holes: hole }); z.floor({ rect: [10, -56, 14, -49.5], y: 0, mat: FLOOR, surface: 'tile' });
   panel(z, { a: 6, b: 14, face: -55.85, dir: 1, h: 3.4, t: .15, mat: CREAM, open: [{ at: 12, w: 1, h: 2.1 }] }); panel(z, { along: 'z', a: -56, b: -49.5, face: 6.08, dir: 1, h: 3.4, mat: CREAM });
   z.ceiling({ rect: [6, -56, 14, -49.5], y: 3.4, mat: ['plaster', { color: '#8f8a7a' }] }); z.box({ c: [10, 3.2, -49.5], size: [7.85, .42, .26], mat: CREAM }); for (const x of [6.14, 13.74]) z.box({ at: [x, 0, -49.5], size: [.22, 3.4, .3], mat: CREAM, solid: true });
   dado(z, { a: 6.08, b: 13.85, face: -55.85, dir: 1, mat: GREEN, cap: RAIL, gaps: [[11.41, 12.59]] }); dado(z, { along: 'z', a: -55.85, b: -49.66, face: 6.08, dir: 1, mat: GREEN, cap: RAIL });
-  z.stairs({ ...STAIRS.backstage, mat: ['concrete', { color: '#6d6b64' }], side: ['plasterworn', { color: '#7d7c72' }], railMat: IRON });
+  z.stairs({ ...STAIRS.backstage, mat: ['concrete', { color: '#6d6b64' }], side: ['plaster', { color: '#7d7c72' }], railMat: IRON });
   for (const x of [7.12, 8.88]) z.railing({ from: [x, -54.98], to: [x, -49.86], y: 0, mat: IRON, gap: .22 }); z.railing({ from: [7.12, -54.98], to: [8.88, -54.98], y: 0, mat: IRON, gap: .22 });
   z.box({ c: [8, .004, -49.78], size: [1.5, .006, .08], mat: flatc('#c9a53a') });
 
   /* ───── 地下樓梯口 ───── */
-  shell(z, { rect: [6, -56, 10, -49.5], y: -4, h: 3.6, t: { n: .15, s: .1, w: .08, e: .08 }, mat: ['plasterworn', { color: '#85847a' }], open: { w: [{ at: -55.1, w: .95, h: 2.1 }], e: [{ at: -55.1, w: .95, h: 2.1 }] }, floor: ['concrete', { color: '#65645e' }], ceil: null });
+  shell(z, { rect: [6, -56, 10, -49.5], y: -4, h: 3.6, t: { n: .15, s: .1, w: .08, e: .08 }, mat: ['plaster', { color: '#858070' }], open: { w: [{ at: -55.1, w: .95, h: 2.1 }], e: [{ at: -55.1, w: .95, h: 2.1 }] }, floor: ['plaster', { color: '#66635a', rough: .85 }], ceil: null });
   z.door({ id: 'base.door', at: [6, -4, -55.1], rot: PI / 2, w: .95, h: 2.1, style: 'metal', color: '#3f5049', mat: ['painted', { color: '#3f5049' }], handle: 'lever', label: '地下道具庫的鐵門' });
   z.door({ id: 'electric.door', at: [10, -4, -55.1], rot: PI / 2, w: .95, h: 2.1, style: 'vent', mat: ['painted', { color: '#5c3a30' }], handle: 'lever', label: '配電室的門' });
   const bl = X.cageLamp(z, { at: [9.4, -.4, -55.2], drop: .3 }); bl.light.intensity = 7;

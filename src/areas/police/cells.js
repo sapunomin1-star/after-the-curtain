@@ -6,7 +6,8 @@ import { roomLamp } from './structure.js';
 
 const BZ = 17.5;
 export function cells(z) {
-  const lamp = roomLamp(z, 'police.cellsw', [18.9, CH, 16.2], [19.95, 1.3, 15.02], 0, { intensity: 5, distance: 6.5, style: 'cone', color: '#ffd59a', label: '拘留室的燈' }); I.bulb(z, { at: [22.0, CH, 18.9], id: 'police.cellbulb', drop: .7, on: true, intensity: 4.5, distance: 5, circuit: 'police' });
+  const lamp = roomLamp(z, 'police.cellsw', [18.9, CH, 16.2], [19.95, 1.3, 15.02], 0, { intensity: 7, distance: 7.5, style: 'cone', color: '#ffd59a', label: '拘留室的燈' }); I.bulb(z, { at: [22.0, CH, 18.9], id: 'police.cellbulb', drop: .7, on: true, intensity: 4.5, distance: 5, circuit: 'police' });
+  z.light({ at: [14.75, 2.35, 19.2], color: '#a9c0cc', intensity: 2.2, distance: 4.2, circuit: 'street', priority: .8 });   // 廣場的路燈從高窗照進來
   const near = () => (G.interact.openables.get('police.cells')?.amount || 0) > .02;
   /* 小室：前柵、隔牆 */
   const WHITE = WASH; z.wall({ from: [17.5, BZ - .06], to: [17.5, 20.85], y: 0, h: CH, t: .12, mat: WHITE }); z.wall({ from: [20.9, BZ - .06], to: [20.9, 20.85], y: 0, h: CH, t: .12, mat: WHITE });

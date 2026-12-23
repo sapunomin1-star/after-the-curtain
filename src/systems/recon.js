@@ -125,7 +125,7 @@ function makeSkin() {
   /* 決定每個網格換成什麼：0 實體、1 燈、2 玻璃、3 薄片（沒有剖面）、-1 不畫 */
   function classify(m, root) {
     const o = Array.isArray(m.material) ? m.material[0] : m.material, g = m.geometry; if (!m.isMesh || m.isSkinnedMesh || !g?.attributes.normal || !o) return -1; if (o.transparent && (o.isShaderMaterial || o.isMeshBasicMaterial || o.depthTest === false)) return -1;
-    if (m.parent !== root) { g.boundingSphere || g.computeBoundingSphere(); if (g.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis() < .15) return -1; } if (o.transparent && (o.opacity ?? 1) < .92) return 2; return o.isMeshBasicMaterial ? 1 : o.side === THREE.DoubleSide ? 3 : 0;
+    if (m.parent !== root) { g.boundingSphere || g.computeBoundingSphere(); if (g.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis() < .15) return -1; } if (o.transparent && (o.opacity ?? 1) < .92) return 2; if (o.transparent && (o.map || o.alphaMap) && !(o.alphaTest > 0)) return -1; return o.isMeshBasicMaterial ? 1 : o.side === THREE.DoubleSide ? 3 : 0;
   }
   return {
     zone, get on() { return on; }, get recs() { return recs; },

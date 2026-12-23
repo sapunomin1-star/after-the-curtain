@@ -5,7 +5,7 @@ import { I } from '../../props/interior.js';
 import { X } from '../../props/exterior.js';
 import { G, THREE, PI, UP, N, S, E, W, wood, flatc, IRON, BLACK, Sheets, note, page, card, thing, shell, dado, shelfSolid, live, sfx, saved, print, hand, rule, MODELS } from './common.js';
 
-const Y = -4, CONC = ['concrete', { color: '#66655e' }], FLOOR = ['asphalt', { color: '#a09a88' }], CU = ['plain', { color: '#b0693a', metal: .8, rough: .4 }], POR = ['plain', { color: '#d8d2c2', rough: .25 }];
+const Y = -4, CONC = ['concrete', { color: '#66655e' }], FLOOR = ['plaster', { color: '#6f6c60', rough: .82 }], CU = ['plain', { color: '#b0693a', metal: .8, rough: .4 }], POR = ['plain', { color: '#d8d2c2', rough: .25 }];
 
 export function electric() {
   const z = new Zone(ZONES.electric), A = new Sheets(1024, 2048); z.circuit = 'back';

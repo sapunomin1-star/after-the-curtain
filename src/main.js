@@ -57,7 +57,7 @@ async function boot() {
   G.weather.bakeRoofs(); G.bus.emit('worldready'); for (const n of ['npcs', 'events', 'tools', 'recon']) { try { await G[n].ready?.(); } catch (e) { fail(e, n + '.ready'); } }
   await progress(.88, '等雨落下'); G.physics.step();
   G.ui.onContinue = () => begin(false); G.ui.onNew = () => { if (G.state.S.visited.lobby || G.state.S.flags.prologue) reboot('new'); else begin(true); }; G.ui.onLoad = id => reboot('load:' + id); G.ui.onQuit = () => reboot('title'); G.ui.onArchive = () => G.finale.archive?.(); G.ui.onAdopt = () => { sessionStorage.setItem('ss3d.adopt', JSON.stringify(G.state.S)); reboot('adopt'); };
-  G.reboot = reboot; G.begin = begin; titleCamera(0, true); tick(1 / 60); if (!G.dev || params.has('warm')) { await progress(.94, '沖洗底片'); await G.render.precompile(scene, camera); } draw(1 / 60); await progress(1, '');
+  G.reboot = reboot; G.begin = begin; titleCamera(0, true); tick(1 / 60); if (!G.dev || params.has('warm')) { await progress(.94, '沖洗底片'); await G.render.precompile(scene, camera); } if (G.dev) scene.updateMatrixWorld(); else draw(1 / 60); await progress(1, '');
   const b = $('#boot'); if (G.dev) { b.remove(); installDev({ tick, draw, begin }); window.__ready = true; return; }
   if (want === 'new' || want === 'adopt' || want.startsWith('load:')) { b.querySelector('.what').textContent = '點一下，走進雨裡'; b.style.cursor = 'pointer'; await new Promise(r => { b.addEventListener('click', r, { once: true }); addEventListener('keydown', r, { once: true }); }); drop(b); begin(want === 'new'); } else { drop(b); G.ui.title(); addEventListener('pointerdown', () => G.audio.start?.('title'), { once: true }); }
   requestAnimationFrame(loop);

@@ -4,7 +4,7 @@ import { ZONES } from '../../world/layout.js';
 import { X } from '../../props/exterior.js';
 import { THREE, G, rng, PI, H, F, O, BROKEN, WINDOWS, openings, placeOf, slope, roofRects, face, rod, iron, pl, paint, print, rule, say, has, sfx, plain, wood, planks, rust, FACE, poster, lines, halo } from './parts.js';
 
-const BRICK = ['brick', { color: '#7a4a3a' }], OLD = ['brick', { color: '#66402f' }], CAP = ['concrete', { color: '#7d7a70' }], TIN = ['corrugated', { color: '#5c625c' }], RUSTY = ['corrugated', { color: '#7a5442' }], BOARD = ['planks', { color: '#6f7a70' }], TRIM = ['wood', { color: '#d5cdb4' }];
+const BRICK = ['brick', { color: '#6d4f44' }], OLD = ['brick', { color: '#5a443a' }], CAP = ['concrete', { color: '#7d7a70' }], TIN = ['corrugated', { color: '#5c625c' }], RUSTY = ['corrugated', { color: '#7a5442' }], BOARD = ['planks', { color: '#6f7a70' }], TRIM = ['wood', { color: '#d5cdb4' }];
 
 export function shell() {
   const z = new Zone(ZONES['ice.shell']); works(z); hut(z); z.finish(); return z;

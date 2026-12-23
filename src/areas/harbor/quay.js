@@ -10,7 +10,7 @@ import { cat } from '../streets/parts.js';
 import { ferryBoat } from './ferry.js';
 import { THREE, G, rng, clamp, PI, H, SEA, SAIL, T, O, FLAT, rod, iron, pl, surf, paint, paperBase, print, hand, rule, frame, say, has, sfx, plain, wood, planks, rust, sheet, poster, lines, labelMat, anim, halo } from './parts.js';
 
-const K = 'quay.', STONE = ['concrete', { color: '#5a6060', rough: .42 }], EDGE = ['concrete', { color: '#767a74', rough: .5 }], IRON = iron('#2a3130'), WD = planks('#6b5a45');
+const K = 'quay.', STONE = ['tile', { color: '#6a6f6d', tile: 5.6, rough: .42 }], EDGE = ['concrete', { color: '#767a74', rough: .5 }], IRON = iron('#2a3130'), WD = planks('#6b5a45');
 
 export function quay() {
   const z = new Zone(ZONES.quay);
@@ -23,8 +23,7 @@ export function quay() {
 function ground(z) {
   z.floor({ rect: [-46, -74, 14, -62], y: 0, t: .4, mat: STONE, holes: [[O.x0 - .15, O.z0 - .15, O.x1 + .15, O.z1 + .15]], surface: 'concrete' }); z.floor({ rect: [O.x0 - .15, O.z0 - .15, O.x1 + .15, O.z1 + .15], y: -.23, t: .1, mat: 'concrete' });
   z.box({ c: [-16, -1.7, -73.8], size: [60, 2.6, .4], mat: ['concrete', { color: '#4c524c', rough: .5 }] }); z.box({ c: [-16, -1.12, -74.005], size: [60, .5, .02], mat: ['plain', { color: '#26332a', rough: .4 }] });
-  // 石縫、岸緣石、起伏的木護緣
-  for (let x = -43; x < 14; x += 3) z.box({ c: [x, .0025, x > -20.2 && x < -11.8 ? -72.1 : -68], size: [.03, .005, x > -20.2 && x < -11.8 ? 3.6 : 11.8], mat: plain('#2c3130', .5) }); for (const q of [-65, -68, -71]) for (const [a, b] of [[-46, -20.3], [-11.7, 14]]) if (q > -70.2 || true) z.box({ c: [(a + b) / 2, .0025, q], size: [b - a, .005, .03], mat: plain('#2c3130', .5) });
+  // 岸緣石、護木
   const r = rng(5), kerb = (a, b) => { const n = Math.round((b - a) / 1.5); for (let i = 0; i < n; i++) { const w = (b - a) / n; z.box({ at: [a + (i + .5) * w, 0, -73.78], size: [w - .02, .13 + r() * .02, .44], mat: EDGE, bevel: .02 }); } z.solid({ at: [(a + b) / 2, 0, -73.78], size: [b - a, .14, .44], surface: 'concrete' }); }; kerb(-46, -33.95); kerb(-32.65, 4.2); kerb(5.6, 14);
   for (const [a, b] of [[-46, 4.2], [5.6, 14]]) z.box({ c: [(a + b) / 2, -.3, -74.1], size: [b - a, .26, .18], mat: planks('#4b3f31') }); for (let x = -45; x < 14; x += 3) if (x < -47 || x > -26) z.box({ c: [x, -1, -74.1], size: [.24, 1.7, .2], mat: planks('#40382c') });
   for (const [x, q, w, d, s, g] of [[-41, -68.6, 2.6, 1.5, 1, '#c98f4e'], [-29.5, -66, 2.2, 1.2, 2, '#8fa6b0'], [-24.5, -71.6, 2, 1.1, 3, '#c98f4e'], [-9.4, -68.2, 2.4, 1.3, 4, '#c98f4e'], [-2, -71.4, 2.6, 1.4, 5, '#c98f4e'], [6.6, -69, 2.2, 1.5, 6, '#8fa6b0'], [-14, -71.7, 2.6, 1, 7, '#8fa6b0'], [-36, -64.2, 2, 1, 8, '#8fa6b0'], [11.6, -71, 1.8, 1.1, 9, '#c98f4e']]) X.puddle(z, { at: [x, .004, q], w, d, seed: s, glow: g });
@@ -33,7 +32,7 @@ function ground(z) {
   z.look({ id: K + 'bollard', at: [-12, .5, -73.2], size: [.4, .9, .4], label: '繫船柱', text: ['鐵柱被纜繩磨出一圈亮痕。今晚沒有船綁在這裡。', '背面刻著很多名字。大部分是船名，少部分不是。'] }); z.trace({ id: K + 'names', kind: 'magnifier', at: [-12, .3, -73.07], rot: 0, size: [.16, .1], label: '柱子上的刻字', desc: '「月　走過去」。刻得很淺，用的是髮夾。' });
   for (const x of [-30, -26, -10, 2, 9]) X.tyre(z, { at: [x, -.55, -74.2], rot: PI, hang: true, drop: .5 });
   // 西端倉庫
-  X.facade(z, { at: [-46, 0, -68], rot: H, w: 12, h: 8.4, floors: 2, cols: 4, mat: ['brick', { color: '#5e4336' }], base: 4, seed: 61, lit: 0, grille: true }); z.box({ c: [-53.2, 4.2, -68], size: [13.7, 8.4, 12], mat: ['brick', { color: '#5e4336' }], solid: true }); z.box({ c: [-53.2, 8.5, -68], size: [14.3, .2, 12.5], mat: 'corrugated' }); z.box({ c: [-53.2, -1.7, -73.8], size: [14, 3.4, .6], mat: ['concrete', { color: '#4c524c' }] }); z.roof(-60, -74, -46, -62, 8);
+  X.facade(z, { at: [-46, 0, -68], rot: H, w: 12, h: 8.4, floors: 2, cols: 4, mat: ['brick', { color: '#54453d' }], base: 4, seed: 61, lit: 0, grille: true }); z.box({ c: [-53.2, 4.2, -68], size: [13.7, 8.4, 12], mat: ['brick', { color: '#54453d' }], solid: true }); z.box({ c: [-53.2, 8.5, -68], size: [14.3, .2, 12.5], mat: 'corrugated' }); z.box({ c: [-53.2, -1.7, -73.8], size: [14, 3.4, .6], mat: ['concrete', { color: '#4c524c' }] }); z.roof(-60, -74, -46, -62, 8);
   // 掉進海裡
   const box = (a, b, c, d) => z.solid({ c: [(a + c) / 2, -3.2, (b + d) / 2], size: [c - a, .4, d - b], surface: 'sand' }); box(-90, -130, 14, -74); let wet = 0;
   G.updaters.add(dt => { if (!G.state.playing) return; const p = G.player.pos; if (wet > 0) { wet -= dt; return; } if (p.y > -1.62 || p.y < -8 || p.z > -73.9 || p.x > 14.2 || G.player.tween) return; wet = 2.2; sfx('splash', p, 1); G.ui.fade?.(1, .1); let x = clamp(p.x, -44.6, 12.4); if (x > -23 && x < -20) x = -19; setTimeout(() => { G.player.vel.set(0, 0, 0); G.player.teleport(x, .02, -71.9, PI, 0); }, 130); setTimeout(() => { G.ui.fade?.(0, 1.1); say(has(K + 'fell') ? '又一次。海比妳有耐心。' : '海水冷得像一句實話。妳抓住岸邊的鐵環，把自己拉上來。'); G.state.obj(K + 'fell', 1); }, 1000); });
