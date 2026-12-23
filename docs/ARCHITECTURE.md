@@ -61,6 +61,14 @@ G.lights.circuit(id, on); G.world.current / isVisible(zoneId); G.physics.ray / b
 
 `inspect` 的 `parts`：`{ id, at, size, rot, label, verb, use(view, spot), drag(dx,dy,view), enabled(view) }`；`setup(view)` 內可用 `view.part(pos, rot, build)`（可動零件，回傳含 `obj` 的建造器）、`view.spot({...})`、`view.animate(dt=>boolean)`、`view.text(字)`、`view.rebuild(build)`、`view.close()`。
 
+## 2.2 效能相關的核心機制
+
+- **物理**（`src/engine/physics.js`）：門與抽屜不動時是 Fixed，`sync()` 時才切成 kinematic；射線用的查詢結構只在碰撞體真的變動時重建；附近沒有醒著的剛體時不跑完整模擬。請一律用 `G.physics` 與 `Node` 的方法改動碰撞體，不要自己呼叫 `world.step()`。
+- **看不見的鄰區**（`src/world/sight.js`，由 `tools/sight.cjs` 產生並以像素比對驗證）：`SIGHT['A>B']` 表示站在 A 時，這些門全關著就不必畫 B。列在 `SEALS` 的門會在 `worldready` 時搬到獨立群組，兩側任一區顯示就顯示。
+- **小物剔除**（`src/world/cull.js`，`G.cull`）：依螢幕上的大小隱藏遠處的小物件；`G.cull.boxes(openable, nodes)` 讓關著的容器不畫內容物。
+- **靜態網格**（`src/world/builder.js` `flushStill()`）：每區共用一組緩衝，每種材質一段，依密度切塊；陰影另以合併網格投影。
+- **預熱**（`src/world/warm.js`，`G.warm`）：每影格最多花 3 毫秒把目前與相鄰區域的貼圖送進顯示卡；載入時 `G.render.precompile()` 先編譯著色器。
+
 ## 3. 系統模組合約（`src/main.js` 的 SYSTEMS）
 
 每個模組匯出工廠函式，回傳物件會掛上 `G.<名稱>`。`ready()` 在所有區域建好後呼叫一次；`update(dt)` 每影格呼叫（遊戲中才會）。載入順序：audio, tools, puzzles, npcs, dialogue, journal, board, recon, events, finale, prologue。**區域在 build() 期間可能呼叫 tools／puzzles／recon.console 的建造方法**，其餘系統要等 ready。
@@ -94,6 +102,7 @@ loop 名稱：rain rainroof rainwindow wind sea hum fridge projector clock drip 
 `journal.open('bag'|'map'|'notes'|'photos')`（Tab／M／J）：背包（3D 縮圖、重新檢視、組合）、分樓層地圖、筆記（自動＋手寫）、相簿。`board.open()`（Q）：證物／人物／照片／筆記卡拖曳、紅線與標籤、時間線頁、矛盾標記頁、假說頁、提出指控。
 
 ### G.recon　`src/systems/recon.js`（監視錄影 `cctv.js`）
+`open() close() active`　`score() → {placed, agree, conflict}`（結局評分用）　`camera(id, on?)` 讀寫監視鏡頭電源（lobby corrE alley stage foyer）　`spot(zone, {at, rot, id})` 劇場模型桌。
 `open()`（K 或推理板、舞台上的重建點）：真 3D 場景重建。`console(zone,{at,rot})`：監視器控制台（即時鏡頭＋錄影回放分析）。
 
 ### G.events　`src/systems/events.js`
@@ -118,6 +127,14 @@ evidence{id} evidence:<id> item{id} itemused tool{id} note claim{id} claimbroken
 ## 4. 測試
 
 ```bash
-node tools/play.cjs --areas=_lab,你的區域 --q=low --out=/tmp/…/shots 你的腳本.cjs
+node tools/play.cjs --areas=你的區域,相鄰區域 --q=low --out=/tmp/…/shots 你的腳本.cjs
 ```
 腳本 `module.exports = async ({ page, dev, shot, log }) => {…}`；`dev(fn, …args)` 在頁面執行 `fn(__dev, …args)`。`__dev`：`start({at:[x,y,z,yaw]})`、`tp`、`look(x,y,z)`、`step(秒)`、`use(id)`（真的對準再按 E，回傳實際對到的 id）、`force(id)`、`walk(x,z)`（真實碰撞行走）、`walkNav(a,b)`（沿導航走並開門）、`navCheck([zoneIds])`、`targets(zone)`、`press(action)`、`key('KeyE')`、`info()`。`shot(名)` 存 PNG；**務必用 Read 打開截圖親眼檢查**。畫質檢查用 `--q=high --size=1280x720`。機器只有 4 核心且多人共用，截圖不要太多、不要同時開多個瀏覽器。`--areas` 省略時載入全部已存在的區域。測試腳本與截圖放在自己的暫存目錄，不要放進專案。
+
+其他工具（都不必開瀏覽器，數十秒內可以檢查全世界；測試台是 `tools/sim.mjs`，使用真實的物理、玩家、互動、導航與謎題程式）：
+
+```bash
+AREAS=all node tools/walk.mjs            # 每一段路雙向走一次
+AREAS=all node tools/reach.mjs lobby     # 每個互動目標是否能從走得到的站位對準
+node tools/sight.cjs                     # （瀏覽器）重新產生並驗證 src/world/sight.js
+```

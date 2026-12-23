@@ -31,9 +31,11 @@ const SYSTEMS = [
   ['npcs', () => import('./npc/npc.js'), 'makeNpcs'], ['dialogue', () => import('./npc/dialogue.js'), 'makeDialogue'], ['journal', () => import('./ui/journal.js'), 'makeJournal'], ['board', () => import('./ui/board.js'), 'makeBoard'],
   ['recon', () => import('./systems/recon.js'), 'makeRecon'], ['events', () => import('./systems/events.js'), 'makeEvents'], ['finale', () => import('./story/finale.js'), 'makeFinale'], ['prologue', () => import('./story/prologue.js'), 'makePrologue'],
 ];
+/* 各階段耗時（毫秒），供測試查看 */
+let lapAt = performance.now(); const lap = k => { const n = performance.now(); G.timing[k] = Math.round(n - lapAt); lapAt = n; };
 let bar = 0; const progress = (v, t) => { bar = Math.max(bar, v); const i = $('#boot .bar i'); if (i) i.style.width = bar * 100 + '%'; if (t) $('#boot .what').textContent = t; return new Promise(r => setTimeout(r)); };
 const fail = (e, what) => { console.error(e); G.errors.push(`${what}: ${e?.stack || e}`); };
-G.errors = []; window.G = G; window.THREE = THREE;
+G.errors = []; G.timing = {}; window.G = G; window.THREE = THREE;
 
 async function boot() {
   G.dev = params.has('dev'); const canvas = $('#view');
@@ -47,17 +49,17 @@ async function boot() {
   const scene = G.scene = new THREE.Scene(), camera = G.camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, .05, 220); scene.add(camera); G.render.resize();
   scene.environment = makeEnvironment(G.render.r); scene.environmentIntensity = .55;
   G.ui = makeUI($('#ui')); G.input = makeInput(canvas); G.clock = makeClock(); G.story = makeStory(); G.ui.applyPrefs();
-  G.physics = await makePhysics(); G.lights = makeLights(scene, q); G.weather = makeWeather(scene, q); G.world = makeWorld(); scene.add(G.world.root); G.nav = makeNav(); G.interact = makeInteract(); G.player = makePlayer(camera); G.cull = makeCull(); G.warm = makeWarm(G.render.r); G.inspect = makeInspect(G.render); G.closeup = makeCloseup();
+  G.physics = await makePhysics(); G.lights = makeLights(scene, q); G.weather = makeWeather(scene, q); G.world = makeWorld(); scene.add(G.world.root); G.nav = makeNav(); G.interact = makeInteract(); G.player = makePlayer(camera); G.cull = makeCull(); G.warm = makeWarm(G.render.r); G.inspect = makeInspect(G.render); G.closeup = makeCloseup(); lap('核心');
   await progress(.15, '調整燈光與膠卷');
   const mods = await Promise.all(SYSTEMS.map(([, load], i) => load().then(m => m, e => { if (!G.dev || params.has('strict')) fail(e, SYSTEMS[i][0]); return null; })));
-  for (let i = 0; i < SYSTEMS.length; i++) { const [name, , make] = SYSTEMS[i]; try { G[name] = mods[i] ? mods[i][make]() : stub(name); } catch (e) { fail(e, name); G[name] = stub(name); } }
+  for (let i = 0; i < SYSTEMS.length; i++) { const [name, , make] = SYSTEMS[i]; try { G[name] = mods[i] ? mods[i][make]() : stub(name); } catch (e) { fail(e, name); G[name] = stub(name); } } lap('系統');
   const only = params.get('areas')?.split(',').filter(Boolean), names = only || Object.keys(AREAS), areas = await Promise.all(names.map(n => (AREAS[n] ? AREAS[n]() : import(`./areas/${n}.js`)).catch(e => { if (!G.dev || only) fail(e, n); return null; })));
-  const LABEL = { 'theatre-front': '售票大廳', 'theatre-hall': '觀眾席與舞台', 'theatre-back': '後台', oldwing: '舊館', streets: '銀星街', hotel: '海燕旅社', 'blue-moon': '藍月', police: '霧港分局', homes: '高公館', harbor: '碼頭' }; G.timing = {};
-  for (let i = 0; i < names.length; i++) { if (!areas[i]) continue; await progress(.2 + .6 * i / names.length, LABEL[names[i]]); const t0 = performance.now(); try { areas[i].build(); } catch (e) { fail(e, names[i]); } G.timing[names[i]] = Math.round(performance.now() - t0); }
+  const LABEL = { 'theatre-front': '售票大廳', 'theatre-hall': '觀眾席與舞台', 'theatre-back': '後台', oldwing: '舊館', streets: '銀星街', hotel: '海燕旅社', 'blue-moon': '藍月', police: '霧港分局', homes: '高公館', harbor: '碼頭' }; lap('區域模組');
+  for (let i = 0; i < names.length; i++) { if (!areas[i]) continue; await progress(.2 + .6 * i / names.length, LABEL[names[i]]); const t0 = performance.now(); try { areas[i].build(); } catch (e) { fail(e, names[i]); } G.timing[names[i]] = Math.round(performance.now() - t0); } lap('區域');
   G.weather.bakeRoofs(); G.bus.emit('worldready'); for (const n of ['npcs', 'events', 'tools', 'recon']) { try { await G[n].ready?.(); } catch (e) { fail(e, n + '.ready'); } }
-  await progress(.88, '等雨落下'); G.physics.step();
+  lap('就緒'); await progress(.88, '等雨落下'); G.physics.step(); lap('物理');
   G.ui.onContinue = () => begin(false); G.ui.onNew = () => { if (G.state.S.visited.lobby || G.state.S.flags.prologue) reboot('new'); else begin(true); }; G.ui.onLoad = id => reboot('load:' + id); G.ui.onQuit = () => reboot('title'); G.ui.onArchive = () => G.finale.archive?.(); G.ui.onAdopt = () => { sessionStorage.setItem('ss3d.adopt', JSON.stringify(G.state.S)); reboot('adopt'); };
-  G.reboot = reboot; G.begin = begin; titleCamera(0, true); tick(1 / 60); if (!G.dev || params.has('warm')) { await progress(.94, '沖洗底片'); await G.render.precompile(scene, camera); } if (G.dev) scene.updateMatrixWorld(); else draw(1 / 60); await progress(1, '');
+  G.reboot = reboot; G.begin = begin; titleCamera(0, true); tick(1 / 60); lap('首格運算'); if (!G.dev || params.has('warm')) { await progress(.94, '沖洗底片'); await G.render.precompile(scene, camera); lap('著色器'); } if (G.dev) scene.updateMatrixWorld(); else draw(1 / 60); lap('首格繪圖'); await progress(1, '');
   const b = $('#boot'); if (G.dev) { b.remove(); installDev({ tick, draw, begin }); window.__ready = true; return; }
   if (want === 'new' || want === 'adopt' || want.startsWith('load:')) { b.querySelector('.what').textContent = '點一下，走進雨裡'; b.style.cursor = 'pointer'; await new Promise(r => { b.addEventListener('click', r, { once: true }); addEventListener('keydown', r, { once: true }); }); drop(b); begin(want === 'new'); } else { drop(b); G.ui.title(); addEventListener('pointerdown', () => G.audio.start?.('title'), { once: true }); }
   requestAnimationFrame(loop);
