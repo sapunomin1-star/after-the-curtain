@@ -25,7 +25,7 @@ function walls(z) {
   side(-1, 'w'); side(1, 'e');
   for (const [zone, y, h] of [['lobby', 0, 4.5], ['foyer', 4.5, ROOF1 - 4.5]]) z.wall({ from: [-14.15, -6.925], to: [14.15, -6.925], y, h, t: .15, mat: M.stone, openings: holes('s', zone, -14.15, y) });
   z.wall({ from: [-14.15, -56.075], to: [14.15, -56.075], h: ROOF3, t: .15, mat: M.brick, openings: [...REAR.map(o => ({ at: o.c[0] + 14.15, w: o.w, h: o.h, y: +(o.c[1] - o.h / 2).toFixed(3) })), { at: p.backdoor.at[0] + 14.15, w: p.backdoor.w, h: p.backdoor.h, y: 0 }] });
-  z.wall({ from: [-14.15, -49.575], to: [14.15, -49.575], y: ROOF3 - .15, h: ROOF2 - ROOF3 + .15, t: .15, mat: M.brick }); z.wall({ from: [-14, -18.925], to: [14, -18.925], y: ROOF1 - .15, h: ROOF2 - ROOF1 + .15, t: .15, mat: ['plasterworn', { color: '#77756b' }] });
+  z.wall({ from: [-14.15, -49.575], to: [14.15, -49.575], y: ROOF3 - .15, h: ROOF2 - ROOF3 + .15, t: .15, mat: M.brick }); z.wall({ from: [-14, -18.925], to: [14, -18.925], y: ROOF1 - .15, h: ROOF2 - ROOF1 + .15, t: .15, mat: ['concrete', { color: '#6f6d64' }] });
 }
 
 /* 正面：黑石台基、直線壁柱、階梯女兒牆 */
@@ -55,7 +55,7 @@ function marquee(z) {
   z.box({ c: [0, y1 + .03, zc + .04], size: [x * 2 + .16, .06, D + .1], mat: M.gilt }); z.box({ c: [0, y0 - .02, zc + .04], size: [x * 2 + .16, .05, D + .1], mat: M.gilt });
   const face = [z.at([0, (y0 + y1) / 2, zf]), z.at([-x, (y0 + y1) / 2, zc], -PI / 2), z.at([x, (y0 + y1) / 2, zc], PI / 2)], g = [0, 1, 2].map(() => z.glowMat('#ffdf9a', 2.6)), pix = 150, board = (key, w, h, draw) => sheet(key, Math.round(w * pix), Math.round(h * pix), (c, a, b) => { const q = c.createLinearGradient(0, 0, 0, b); q.addColorStop(0, '#fff1cf'); q.addColorStop(.5, '#f7dfae'); q.addColorStop(1, '#efcf95'); c.fillStyle = q; c.fillRect(0, 0, a, b); c.strokeStyle = 'rgba(70,40,20,.35)'; c.lineWidth = 2; for (const k of [.36, .68]) { c.beginPath(); c.moveTo(0, b * k); c.lineTo(a, b * k); c.stroke(); } draw(c, a, b); }, { glow: .95, rough: .6 });
   const lit = [];
-  face.forEach((B, i) => { const w = i ? D - .3 : x * 2 - .34, h = y1 - y0 - .26, m = i ? board('mqs', w, h, (c, a, b) => { print(c, '銀　星', a / 2, b * .52, b * .62, { c: '#7d1f18', w: 900 }); }) : board('mqf', w, h, (c, a, b) => { print(c, '今晚首映', a * .13, b * .5, b * .46, { c: '#7d1f18', w: 900 }); print(c, '潮汐以南', a * .5, b * .52, b * .72, { c: '#1a1512', w: 900, ls: b * .12 }); print(c, '沈月白　主演', a * .865, b * .34, b * .3, { c: '#1a1512', w: 800 }); print(c, '高啟明　作品', a * .865, b * .7, b * .3, { c: '#1a1512', w: 800 }); }); lit.push(m);
+  face.forEach((B, i) => { const w = i ? D - .3 : x * 2 - .34, h = y1 - y0 - .26, m = i ? board('mqs', w, h, (c, a, b) => { print(c, '銀　星', a / 2, b * .52, b * .62, { c: '#7d1f18', w: 900 }); }) : board('mqf', w, h, (c, a, b) => { print(c, '今晚首映', a * .13, b * .5, b * .46, { c: '#7d1f18', w: 900 }); print(c, '潮汐以南', a * .5, b * .52, b * .72, { c: '#1a1512', w: 900, ls: b * .12 }); print(c, '沈月白　主演', a * .865, b * .34, b * .3, { c: '#1a1512', w: 800 }); print(c, '高啟明　作品', a * .865, b * .7, b * .3, { c: '#1a1512', w: 800 }); }); lit.push(m); m.color.setScalar(.22);
     B.plane({ c: [0, 0, .012], size: [w, h], mat: m }); for (const s of [-1, 1]) { B.box({ c: [0, s * (h / 2 + .02), .02], size: [w + .08, .04, .05], mat: M.gilt }); B.box({ c: [s * (w / 2 + .02), 0, .02], size: [.04, h, .05], mat: M.gilt }); }
     const n = Math.round(w / .19), v = Math.round(h / .19); let k = i; const bulb = (a, b) => { B.sphere({ c: [a, b, .045], r: .03, seg: 8, mat: g[k++ % 3] }); B.cyl({ c: [a, b, .012], r: .024, h: .03, axis: 'z', seg: 8, mat: M.gilt }); }; for (let q = 0; q <= n; q++) bulb(-w / 2 + q * w / n, h / 2 + .085); for (let q = 1; q < v; q++) bulb(w / 2 + .085, h / 2 - q * h / v); for (let q = 0; q <= n; q++) bulb(w / 2 - q * w / n, -h / 2 - .085); for (let q = 1; q < v; q++) bulb(-w / 2 - .085, -h / 2 + q * h / v); });
   // 底面：放射銅條與燈泡
@@ -63,7 +63,7 @@ function marquee(z) {
   const L = [[-2.6, -5.3], [2.6, -5.3]].map(([a, q]) => z.light({ at: [a, 2.86, q], color: '#ffd08a', intensity: 20, distance: 9, circuit: 'front', priority: 1.35 })); L.push(z.light({ at: [0, 3.7, -2.7], color: '#ffd79a', intensity: 17, distance: 10, circuit: 'front', priority: 1.2 }));
   // 吊桿
   for (const s of [-1, 1]) for (const a of [1.6, 4.1]) { const p = [s * a, y1 + .05, zf + .15 - .3], q = [s * a, 6.0 + (a < 2 ? .3 : 0), F + .06]; z.tube({ points: [p, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], q], r: .02, seg: 8, steps: 2, mat: M.iron }); z.cyl({ c: q, r: .07, h: .06, axis: 'z', seg: 14, mat: M.gilt }); }
-  anim(z, (dt, t) => { const on = G.lights.circuit('front'), still = G.state.prefs?.reduced; g.forEach((m, i) => { const p = (t * 1.5 + i / 3) % 1; m.emissiveIntensity = !on ? .02 : still ? 2.2 : .55 + 2.7 * Math.max(0, Math.cos((p - .2) * TAU)) ** .6; }); for (const m of lit) m.emissiveIntensity = on ? .95 : .03; });
+  anim(z, (dt, t) => { const on = G.lights.circuit('front'), still = G.state.prefs?.reduced; g.forEach((m, i) => { const p = (t * 1.5 + i / 3) % 1; m.emissiveIntensity = !on ? .02 : still ? 2.2 : .55 + 2.7 * Math.max(0, Math.cos((p - .2) * TAU)) ** .6; }); for (const m of lit) m.emissiveIntensity = on ? .7 : .03; });
   // 地上的倒影
   X.puddle(z, { at: [1.6, .006, -4.7], w: 1.5, d: .7, seed: 3, glow: '#ffcf86' }); X.puddle(z, { at: [-2.9, .006, -5.0], w: 1.1, d: .6, seed: 7, glow: '#ffcf86' });
 }
@@ -116,15 +116,13 @@ function sides(z) {
   z.plane({ c: [-6, 7.2, -49.656], size: [5.6, 2.2], rot: PI, mat: ghost('ghostN', 5.6, 2.2, (x, w, h) => { print(x, '銀　星', w / 2, h * .52, h * .74, { c: 'rgba(226,212,178,.5)', w: 900 }); }) }); for (const x of [4, 9.6]) z.box({ c: [x, 6.4, -49.66], size: [1.2, 1.5, .03], mat: ['brick', { color: '#5a4238' }] });
 }
 
-/* 屋頂：前段屋面、女兒牆、從後段下來的鐵梯 */
+/* 屋頂：前段屋面、女兒牆。通往後段的鐵梯在 x = -8，由屋頂區（theatre-hall）建 */
 function roofs(z) {
   z.floor({ rect: [-14, -19, 14, -7.1], y: ROOF1, t: .15, mat: M.tar, surface: 'wet' }); z.roof(-14, -19, 14, -7, ROOF1); z.floor({ rect: [-14, N, 14, -49.6], y: ROOF3 - .02, t: .16, mat: M.tar, surface: 'wet' }); z.roof(-14, N, 14, -49.5, ROOF3);
-  const par = (a, b, y, h) => X.parapet(z, { from: a, to: b, y, h, t: .28, mat: ['plasterworn', { color: '#77756b' }] }); for (const s of [-1, 1]) par([s * 14, -7.1], [s * 14, -18.86], ROOF1, .9);
+  const par = (a, b, y, h) => X.parapet(z, { from: a, to: b, y, h, t: .28, mat: ['concrete', { color: '#6f6d64' }] }); for (const s of [-1, 1]) par([s * 14, -7.1], [s * 14, -18.86], ROOF1, .9);
   par([14, -19], [14, -49.6], ROOF2, .9); for (const [a, b] of [[-19, -29.5], [-30.5, -43.2], [-44.8, -49.6]]) par([-14, a], [-14, b], ROOF2, .9); par([-14, -49.5], [14, -49.5], ROOF2, .9);
-  for (const [a, b] of [[[-14, -49.7], [-14, -56]], [[14, -49.7], [14, -56]], [[-14, -56], [14, -56]]]) X.parapet(z, { from: a, to: b, y: ROOF3 - .04, h: .32, t: .26, mat: ['plasterworn', { color: '#77756b' }] });
-  z.box({ c: [-8.7, ROOF2 + .02, -18.94], size: [10.2, .06, .3], mat: M.cap }); z.box({ c: [6, ROOF2 + .02, -18.94], size: [16, .06, .3], mat: M.cap });
-  // 鐵梯：前段（8.3）上後段（9.5）
-  z.stairs({ from: [-2.8, ROOF1, -16.9], to: [-2.8, ROOF2, -18.86], width: 1.1, mat: ['metal', { color: '#4a5052' }], side: M.iron, rail: 'both', railMat: ['metal', { color: '#4a5052' }] });
+  for (const [a, b] of [[[-14, -49.7], [-14, -56]], [[14, -49.7], [14, -56]], [[-14, -56], [14, -56]]]) X.parapet(z, { from: a, to: b, y: ROOF3 - .04, h: .32, t: .26, mat: ['concrete', { color: '#6f6d64' }] });
+  z.box({ c: [-11.3, ROOF2 + .02, -18.94], size: [5.3, .06, .3], mat: M.cap }); z.box({ c: [3.3, ROOF2 + .02, -18.94], size: [21.3, .06, .3], mat: M.cap });
   // 正面招牌背後的角鋼架
   for (const x of [-3.6, -1.2, 1.2, 3.6]) { z.tube({ points: [[x, ROOF1, -8.5], [x, 9.3, -7.8], [x, 10.05, -7.16]], r: .025, seg: 6, steps: 2, mat: M.iron }); z.box({ at: [x, ROOF1, -8.5], size: [.22, .05, .22], mat: M.cap }); } z.box({ c: [0, 9.0, -8.0], size: [7.6, .04, .04], mat: M.iron });
   X.ventilator(z, { at: [6.4, ROOF1, -11.6], r: .34, h: .95, speed: 1.6 }); X.ventilator(z, { at: [9.4, ROOF1, -15.4], r: .26, h: .8, speed: 2.4 }); X.skylight(z, { at: [-9.6, ROOF1, -11.6], w: 2, d: 1.4 }); X.antenna(z, { at: [11.6, ROOF1, -9.2], h: 2.4 });

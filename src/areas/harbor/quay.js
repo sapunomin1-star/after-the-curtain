@@ -10,7 +10,7 @@ import { cat } from '../streets/parts.js';
 import { ferryBoat } from './ferry.js';
 import { THREE, G, rng, clamp, PI, H, SEA, SAIL, T, O, FLAT, rod, iron, pl, surf, paint, paperBase, print, hand, rule, frame, say, has, sfx, plain, wood, planks, rust, sheet, poster, lines, labelMat, anim, halo } from './parts.js';
 
-const K = 'quay.', STONE = ['tile', { color: '#6a6f6d', tile: 5.6, rough: .42 }], EDGE = ['concrete', { color: '#767a74', rough: .5 }], IRON = iron('#2a3130'), WD = planks('#6b5a45');
+const K = 'quay.', STONE = ['cobble', { color: '#5d6264', tile: 3.4 }], EDGE = ['concrete', { color: '#767a74', rough: .5 }], IRON = iron('#2a3130'), WD = planks('#6b5a45');
 
 export function quay() {
   const z = new Zone(ZONES.quay);
@@ -40,7 +40,7 @@ function ground(z) {
 
 /* —— 海面 —— */
 function sea(z) {
-  const m = G.weather.sea, S = (a, b, c, d) => { const g = new THREE.PlaneGeometry(c - a, d - b, 1, 1), uv = g.attributes.uv, u0 = [[a, b], [c, b], [a, d], [c, d]]; void u0; for (let i = 0; i < uv.count; i++) { const x = a + uv.getX(i) * (c - a), y = b + uv.getY(i) * (d - b); uv.setXY(i, x / 54, y / 30); } z.geom(g, m, { c: [(a + c) / 2, SEA, (b + d) / 2], rot: FLAT, uv: 'keep' }); };
+  const m = G.weather.sea, S = (a, b, c, d) => { const g = new THREE.PlaneGeometry(c - a, d - b, 1, 1), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) { const x = a + uv.getX(i) * (c - a), y = b + uv.getY(i) * (d - b); uv.setXY(i, x / 54, y / 30); } z.geom(g, m, { c: [(a + c) / 2, SEA, (b + d) / 2], rot: FLAT, uv: 'keep' }); };
   S(-150, -190, 13.9, -74); S(13.9, -190, 95, -82.2); S(38.2, -82.2, 95, -74);
   G.audio.loop?.({ id: K + 'sea', name: 'sea', at: [-6, -1, -79], zone: z.id, vol: .95, range: 70 }); G.audio.loop?.({ id: K + 'boat', name: 'boat', at: [-36, 1, -78], zone: z.id, vol: .5, range: 26 });
   // 沙洲：退潮之後才露出來
@@ -98,6 +98,7 @@ function stall(z) {
   // 秤、刀、價目
   { const S = B.at([.35, .81, .1]); S.box({ at: [0, 0, 0], size: [.22, .16, .2], mat: pl('#3f5650', .5), bevel: .02 }); S.cyl({ at: [0, .17, 0], r: .15, h: .012, seg: 24, mat: 'metal' }); S.plane({ c: [0, .085, .102], size: [.13, .1], mat: labelMat('0', { w: 130, h: 100, bg: '#e2d8bb', size: 50 }) }); }
   z.physical({ id: K + 'bucket', at: [10.9, .162, -65.2], label: '魚桶', density: 130, impact: 'metal', build: n => { n.cyl({ c: [0, 0, 0], r: .13, r2: .16, h: .32, seg: 22, open: true, mat: ['metal', { color: '#6f7a78', side: 2 }] }); n.cyl({ c: [0, -.12, 0], r: .13, h: .01, seg: 22, mat: plain('#1b2224', .2) }); n.torus({ c: [0, .16, 0], r: .16, t: .006, seg: 6, steps: 24, rot: [H, 0, 0], mat: 'metal' }); n.solid({ c: [0, 0, 0], size: [.28, .32, .28] }); } });
+  for (const s of [-.25, .25]) rod(B, [-1.1 + s, 1.86, .93], [-1.1 + s, 2.34, .93], .005, ['fabric', { color: '#a58d63' }], 5);
   z.reading({ id: K + 'price', at: B.world([-1.1, 1.62, .93]).toArray(), rot: PI, title: '魚攤的黑板', label: '魚攤的黑板', style: 'card', build: n => { n.box({ c: [0, 0, 0], size: [.62, .5, .03], mat: wood('#4a3a28') }); n.plane({ c: [0, 0, .016], size: [.56, .44], mat: paint('hb:price', 560, 440, (x, w, h) => { x.fillStyle = '#26332f'; x.fillRect(0, 0, w, h); lines(x, ['石斑　　　三十八', '花枝　　　二十二', '沒賣完的　送貓'], 40, 90, 44, 90, { hand: true, c: '#dcd8c6' }); }) }); }, pages: ['<p class="hand">石斑　三十八<br>花枝　二十二<br>沒賣完的　送貓</p><p class="hand">銀星那邊叫的冰，十六日起不用送了。<br>說首映完要換冰箱。</p>'] });
   cat(z, { id: K + 'cat', at: B.world([1.15, .81, .22]).toArray(), rot: PI + .5, coat: 'grey', pose: 'loaf', lines: ['灰貓坐在空魚箱旁邊，等明天。', '牠看了看妳的手。沒有魚，牠就原諒妳了。'] });
   X.barrel(z, { at: [11.9, 0, -63], mat: 'wood' }); X.barrel(z, { at: [12.55, 0, -63.2], mat: 'wood' }); X.crates(z, { at: [13.1, 0, -71.8], rot: -H, n: 5, seed: 22 });

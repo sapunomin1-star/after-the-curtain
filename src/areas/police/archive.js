@@ -1,19 +1,18 @@
 // 檔案室：筆錄桌、按月份排的電話紀錄、鐵架與舊案。沒有開燈的時候要自己帶光。
 import { I } from '../../props/interior.js';
 import { X } from '../../props/exterior.js';
-import { G, PI, H, S, E, W, F, CH, DARK, wood, plain, sit, sign, sheet, say, hand, handWrap, print, rule, stamp, room, labelMat, MODELS, wallRot, trust } from './parts.js';
+import { G, PI, H, S, E, W, F, CH, DARK, wood, plain, sit, sign, sheet, say, hand, handWrap, print, rule, stamp, labelMat, MODELS, wallRot, trust } from './parts.js';
 import { roomLamp } from './structure.js';
 
 export function archive(z) {
   const l = roomLamp(z, 'police.archsw', [27.0, CH, 17.0], [25.75, 1.3, 15.02], 0, { on: false, intensity: 7.5, distance: 7, drop: 1.1, label: '檔案室的燈' });
-  const near = () => ['police.archive', 'police.window', 'police.back'].some(i => (G.interact.openables.get(i)?.amount || 0) > .02) || G.player.pos.x > 29.5;
   /* 鐵架 */
   X.shelf(z, { at: [24.3, F, 20.58], rot: S, w: 2.0, h: 2.1, d: .46, rows: 5, seed: 3 }); X.shelf(z, { at: [26.4, F, 20.58], rot: S, w: 2.0, h: 2.1, d: .46, rows: 5, seed: 7 }); const A = X.shelf(z, { at: [24.55, F, 18.0], rot: 0, w: 2.0, h: 1.74, d: .42, rows: 5, seed: 11, empty: [2, 4], solid: false }); X.shelf(z, { at: [23.42, F, 16.35], rot: E, w: 1.7, h: 2.1, d: .42, rows: 5, seed: 13 });
   // 中間那排架子：開放的一層與架頂要伸得進手，碰撞分段給
   { const b = z.at([24.55, F, 18.0]), y = A.levels; b.solid({ at: [0, 0, 0], size: [2, y[2] - .005, .42], surface: 'metal' }); b.solid({ at: [0, y[3] - .025, 0], size: [2, y[4] - y[3] + .02, .42], surface: 'metal' }); for (const s of [-1, 1]) b.solid({ at: [s * .985, 0, 0], size: [.03, 1.74, .42], surface: 'metal' }); }
   { const m = plain('#9a7a4e', .92); for (const [x, q, y, r] of [[27.75, 20.5, F, .1], [28.2, 20.52, F, -.08], [27.95, 20.5, F + .31, .2]]) { const b = z.at([x, y, q], r); b.box({ at: [0, 0, 0], size: [.4, .28, .32], mat: m, solid: true }); b.box({ at: [0, .24, 0], size: [.408, .055, .328], mat: plain('#86683f', .92) }); } }
   for (const [x, q, yaw, t] of [[24.3, 20.85, S, 'y40'], [26.4, 20.85, S, 'y50'], [23.17, 16.35, E, 'lost']]) sign(z, t, [x, 2.72, q], yaw, .5);
-  room(z, [[23.1, 14.9, 30.6, 21]], () => { statement(z); calls(z); cold(z, A); }, near);
+  statement(z); calls(z); cold(z, A);
 }
 /* 筆錄桌 */
 function statement(z) {

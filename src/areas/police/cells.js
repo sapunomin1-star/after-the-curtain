@@ -1,22 +1,19 @@
 // 拘留室：兩間鐵柵小室、量身高的牆、代管物品的桌子。
 import { I } from '../../props/interior.js';
 import { X } from '../../props/exterior.js';
-import { G, PI, H, S, E, W, F, CH, DARK, OAK, IRON, wood, plain, WASH, SLATE, sheet, say, sfx, hand, print, rule, room, bars, labelMat, atlas, paperBase, flag } from './parts.js';
+import { G, PI, H, S, E, W, F, CH, DARK, OAK, IRON, wood, plain, WASH, SLATE, sheet, say, sfx, hand, print, rule, bars, labelMat, atlas, paperBase, flag } from './parts.js';
 import { roomLamp } from './structure.js';
 
 const BZ = 17.5;
 export function cells(z) {
   const lamp = roomLamp(z, 'police.cellsw', [18.9, CH, 16.2], [19.95, 1.3, 15.02], 0, { intensity: 7, distance: 7.5, style: 'cone', color: '#ffd59a', label: '拘留室的燈' }); I.bulb(z, { at: [22.0, CH, 18.9], id: 'police.cellbulb', drop: .7, on: true, intensity: 4.5, distance: 5, circuit: 'police' });
   z.light({ at: [14.75, 2.35, 19.2], color: '#a9c0cc', intensity: 2.2, distance: 4.2, circuit: 'street', priority: .8 });   // 廣場的路燈從高窗照進來
-  const near = () => (G.interact.openables.get('police.cells')?.amount || 0) > .02;
   /* 小室：前柵、隔牆 */
   const WHITE = WASH; z.wall({ from: [17.5, BZ - .06], to: [17.5, 20.85], y: 0, h: CH, t: .12, mat: WHITE }); z.wall({ from: [20.9, BZ - .06], to: [20.9, 20.85], y: 0, h: CH, t: .12, mat: WHITE });
   const front = (x0, x1) => bars(z.at([(x0 + x1) / 2, F, BZ]), x1 - x0, 2.6, {}), post = x => z.box({ at: [x, F, BZ], size: [.05, CH - F, .05], mat: IRON, solid: true });
   front(14.17, 16.02); front(16.98, 17.42); front(17.58, 19.4); front(20.36, 20.82); for (const x of [16.0, 17.0, 19.38, 20.38]) post(x); for (const [x0, x1] of [[14.15, 17.44], [17.56, 20.84]]) { z.box({ c: [(x0 + x1) / 2, 2.66, BZ], size: [x1 - x0, .08, .06], mat: IRON }); for (let i = 0; i < 9; i++) z.cyl({ at: [x0 + .2 + i * (x1 - x0 - .4) / 8, 2.7, BZ], r: .01, h: CH - 2.7, seg: 6, mat: IRON }); }
-  room(z, [[14, 14.9, 23.1, 21]], () => {
-    for (const [id, x, label] of [['police.cellA1', 16.03, '一號的鐵柵門'], ['police.cellB1', 19.41, '二號的鐵柵門']]) z.hinged({ id, at: [x, F, BZ], rot: 0, angle: 1.5, speed: 1.1, label, boxes: [[[.46, 1.25, 0], [.45, 1.24, .02]]], sounds: { open: 'metaldoor', close: 'metaldoor', shut: 'metalshut' }, build: b => { const c = b.at([.465, 0, 0]); bars(c, .9, 2.5, { gap: .13, y0: .04 }); c.box({ c: [.36, 1.1, 0], size: [.14, .22, .05], mat: IRON, bevel: .005 }); c.cyl({ c: [.38, 1.13, .03], r: .012, h: .02, axis: 'z', seg: 10, mat: 'brass' }); } });
-    one(z); two(z); desk(z);
-  }, near);
+  for (const [id, x, label] of [['police.cellA1', 16.03, '一號的鐵柵門'], ['police.cellB1', 19.41, '二號的鐵柵門']]) z.hinged({ id, at: [x, F, BZ], rot: 0, angle: 1.5, speed: 1.1, label, boxes: [[[.46, 1.25, 0], [.45, 1.24, .02]]], sounds: { open: 'metaldoor', close: 'metaldoor', shut: 'metalshut' }, build: b => { const c = b.at([.465, 0, 0]); bars(c, .9, 2.5, { gap: .13, y0: .04 }); c.box({ c: [.36, 1.1, 0], size: [.14, .22, .05], mat: IRON, bevel: .005 }); c.cyl({ c: [.38, 1.13, .03], r: .012, h: .02, axis: 'z', seg: 10, mat: 'brass' }); } });
+  one(z); two(z); desk(z);
 }
 /* 一號：剛走的人 */
 function one(z) {

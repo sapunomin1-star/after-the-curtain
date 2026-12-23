@@ -6,7 +6,7 @@ import { X } from '../../props/exterior.js';
 import { I } from '../../props/interior.js';
 import { THREE, G, rng, PI, H, F, T, BROKEN, GRATE, WELL, WINDOWS, FACE, FLAT, openings, slope, roofRects, roofY, face, rod, iron, pl, paint, paperBase, print, hand, rule, frame, say, has, sfx, amountOf, plain, wood, planks, rust, sheet, poster, lines, labelMat, anim, halo } from './parts.js';
 
-const Q = 'icefactory.', UP = ['plasterworn', { color: '#a5a898' }], LOW = ['painted', { color: '#4f6b66' }], BRK = ['brick', { color: '#6b4334' }], STEEL = ['painted', { color: '#54605a' }], IRON = iron('#2c3331'), TINI = ['corrugated', { color: '#6a5548' }], CONC = ['concrete', { color: '#7c7b72' }], SLAB = ['asphalt', { color: '#6b6b64', rough: .75 }], WET = ['concrete', { color: '#5b5d58', rough: .5 }];
+const Q = 'icefactory.', UP = ['plasterworn', { color: '#a5a898' }], LOW = ['painted', { color: '#4f6b66' }], BRK = ['brick', { color: '#6b4334' }], STEEL = ['painted', { color: '#54605a' }], IRON = iron('#2c3331'), TINI = ['corrugated', { color: '#6a5548' }], CONC = ['concrete', { color: '#7c7b72' }], SLAB = ['asphalt', { color: '#66665f', rough: .7, normal: .3 }], WET = ['concrete', { color: '#5b5d58', rough: .5 }];
 export const powered = () => !!G.puzzles.isSolved?.('icelights');
 
 export function factory() {

@@ -12,10 +12,14 @@ import { archive } from './police/archive.js';
 export { WINDOWS } from './police/windows.js';
 
 const ajar = k => (G.interact.openables.get('police.' + k)?.amount || 0) > .02;
+/** 一間側室：靜態與會動的都收進同一組，門關著、鏡頭又不在裡面時整組不畫 */
+const wing = (z, box, fn, when) => room(z, [box], () => { const old = z.target; z.target = new old.constructor(z.group, z); try { fn(z); z.target.flushStill(); } finally { z.target = old; } }, when);
 export function build() {
-  shell(); const z = new Zone(ZONES.police); structure(z);
-  room(z, [[17.9, 7, 30.1, 15]], () => { hall(z); bay(z); }, () => { const p = G.camera.position; return p.x < 14 || p.x > 30 || p.z < 7 || p.z > 21 || ['staff', 'cells', 'archive'].some(ajar); });
-  staff(z); cells(z); archive(z); nav(z); z.finish(); gate(z); G.cull?.boxes('police.lk1', 'police.lk2', 'police.lk3', 'police.lk4', 'police.cupboard.door0', 'police.cupboard.door1', 'police.forensic.lowL', 'police.cot.mattress'); return z;
+  shell(); const z = new Zone(ZONES.police), cam = () => G.camera.position, out = p => p.x < 14 || p.x > 30 || p.z < 7 || p.z > 21; structure(z);
+  room(z, [[17.9, 7, 30.1, 15]], () => { hall(z); bay(z); }, () => out(cam()) || ['staff', 'cells', 'archive'].some(ajar));
+  wing(z, [14, 7, 18, 15], staff, () => ajar('staff') || cam().x < 14 || cam().z < 7);
+  wing(z, [14, 14.9, 23.1, 21], cells, () => ajar('cells')); wing(z, [23.1, 14.9, 30.6, 21], archive, () => ajar('archive') || cam().x > 29.8);
+  nav(z); z.finish(); gate(z); G.cull?.boxes('police.lk1', 'police.lk2', 'police.lk3', 'police.lk4', 'police.cupboard.door0', 'police.cupboard.door1', 'police.forensic.lowL', 'police.cot.mattress'); return z;
 }
 /** 導航：街門、值班台、機具間、四扇內門 */
 function nav(z) {

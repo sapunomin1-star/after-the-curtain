@@ -1,12 +1,11 @@
 // 茶水更衣室：制服櫃、行軍床、爐子與麥茶、小收音機。
 import { I, ware } from '../../props/interior.js';
-import { G, PI, H, S, E, W, F, CH, DARK, OAK, GREY, IRON, wood, plain, sign, sheet, say, sfx, hand, print, rule, stamp, room, leafBuild, labelMat, wallRot, trust, zhouHere } from './parts.js';
+import { G, PI, H, S, E, W, F, CH, DARK, OAK, GREY, IRON, wood, plain, sign, sheet, say, sfx, hand, print, rule, stamp, leafBuild, labelMat, wallRot, trust, zhouHere } from './parts.js';
 import { roomLamp } from './structure.js';
 
 export function staff(z) {
   roomLamp(z, 'police.staffsw', [16.1, CH, 11.0], [17.88, 1.3, 14.35], W, { intensity: 6, distance: 6, label: '更衣室的燈' });
-  const near = () => (G.interact.openables.get('police.staff')?.amount || 0) > .02;
-  room(z, [[14.0, 7, 18.1, 15]], () => { tea(z); cot(z); lockers(z); }, near);
+  tea(z); cot(z); lockers(z);
 }
 function tea(z) {
   I.longTable(z, { at: [16.0, F, 7.46], rot: 0, w: 1.5, d: .56 }); const y = F + .762, s = I.stove(z, { id: 'police.stove', at: [15.75, y, 7.44], rot: 0, style: 'table' });
