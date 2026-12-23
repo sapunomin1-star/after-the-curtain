@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G, clamp, damp, smooth, esc } from '../core/g.js';
 
-const V = p => p?.isVector3 ? p.clone() : new THREE.Vector3(...p);
+const V = (p, y, z) => p?.isVector3 ? p.clone() : Array.isArray(p) ? new THREE.Vector3(...p) : new THREE.Vector3(p, y, z);
 const yawTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);      // 人偶局部 +z 為正面
 let el = null, cur = null;
 

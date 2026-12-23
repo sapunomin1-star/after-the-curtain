@@ -5,6 +5,8 @@ import { M } from '../../world/kit.js';
 import { mat, drawTexture, pictureMat } from '../../engine/materials.js';
 
 export const F2 = 3.6, RF = 7.2, C1 = 3.3, C2 = 6.75, PI = Math.PI;
+/** 通屋頂樓梯在二樓天花與屋頂板上的開口：南緣要讓人站直走得過去 */
+export const SHAFT = [33.2, -22.8, 34.6, -18.95];
 /** 牆線：s 前牆 z=-7、w 西牆 x=21、e 東牆 x=35、n 後牆 z=-27、c 二樓走廊對後側平台的牆 x=27。c 為窗中心，w 寬、h 高 */
 export const WINDOWS = [
   { id: 'lobbyW', wall: 's', c: [23.7, 1.65, -7], w: 2.4, h: 1.5, zone: 'hotel1', lit: .8 },

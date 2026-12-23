@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { G, clamp, damp } from '../core/g.js';
 import { fmt } from '../story/data.js';
+import { cineActive } from '../story/cine.js';
 
 const T = (h, m = 0) => h * 3600 + m * 60, THEATRE = '銀星大戲院', v = new THREE.Vector3();
 const HOUSE = ['gao1', 'gao2'], OLD = ['oldhall', 'mirrorhall', 'tower', 'passage', 'tunnelB'], MAINS = ['front', 'hall', 'stage', 'back', 'cctv'];
@@ -147,6 +148,7 @@ export function makeEvents() {
     },
     update(dt) {
       if (!G.state.playing || G.state.flag('ended')) { G.audio.tension?.(0); return; }
+      if (cineActive() || G.finale.active || G.prologue.active) return;      // 過場會改動時間，不可誤觸事件
       const z = here(); if (z !== rt.zone) { rt.zone = z; rt.zoneT = 0; } rt.zoneT += dt; if (HOUSE.includes(z)) rt.house = (rt.house || 0) + dt; else if (z !== 'gaogarden') rt.house = 0; if (OLD.includes(z)) rt.old = (rt.old || 0) + dt; else rt.old = 0; if (['street', 'eastlane', 'linklane', 'parking', 'plaza'].includes(z)) rt.out = (rt.out || 0) + dt; else rt.out = 0;
       const live = !G.ui.blocking(); if (live) for (const r of [...running.values()]) { const s = r.stages[r.i]; if (!s) { running.delete(r.id); continue; } r.t += dt; let ok; try { ok = s.tick?.(r); } catch (e) { console.error('[events]', r.id, e); ok = true; } if (running.has(r.id) && r.stages[r.i] === s && (ok || (s.max && r.t > s.max))) r.next(); }
       tick -= dt; if (tick < 0) { tick = .5; for (const [id, d] of Object.entries(DEFS)) { const e = G.state.S.events[id]; if (e?.fired && !d.repeat) continue; if (d.repeat && running.has(id)) continue; let ok = false; try { ok = d.when(); } catch (x) { if (!d.warned) { d.warned = 1; console.error('[events]', id, x); } } if (ok) { api.fire(id); break; } } }

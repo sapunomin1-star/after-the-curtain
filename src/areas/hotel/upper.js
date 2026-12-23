@@ -5,7 +5,7 @@ import { ZONES, STAIRS } from '../../world/layout.js';
 import { I, labelMat, garment } from '../../props/interior.js';
 import { X } from '../../props/exterior.js';
 import { paint } from '../../props/models.js';
-import { PAINT as P, F2, C2, PI, wall, holes, door, pane, rooms, say, sfx } from './common.js';
+import { PAINT as P, F2, C2, PI, SHAFT, wall, holes, door, pane, rooms, say, sfx } from './common.js';
 import { note, flat, pinned } from './ground.js';
 
 const W = PI / 2, Y = F2, PAPER = ['wallpaper', { color: '#4c5f4f' }], DADO = ['wood', { color: '#4b2d1b' }], ROSE = ['wallpaper', { color: '#8a5148' }], CREAM = ['plaster', { color: '#c4b48f' }];
@@ -17,7 +17,7 @@ export function track(z, y, pts, o = {}) { const m = foot(); let k = 0; for (let
 
 function sealed(z, { id, at, rot, num, lines, label = '房門', cover }) {
   const n = z.node(at, rot, { body: 'kinematic' }); n.box({ c: [0, 1.05, 0], size: [.9, 2.1, .05], mat: ['wood', { color: '#54321e' }], solid: true }); for (const [y, h] of [[.57, .76], [1.49, .84]]) n.box({ c: [0, y, .028], size: [.63, h, .014], mat: ['wood', { color: '#5f3a24' }], bevel: .006 }); n.box({ c: [.36, 1, .028], size: [.05, .17, .008], mat: 'brass' }); n.sphere({ c: [.36, 1.02, .062], r: .028, seg: 12, mat: 'brass' }); n.plane({ c: [0, 1.82, .0365], size: [.13, .085], mat: labelMat(num, { w: 120, h: 80, bg: '#b08d4c', fg: '#1d1510' }) }); cover?.(n); n.done();
-  for (const s of [-1, 1]) n.at([0, 0, 0]); const B = z.at(at, rot); for (const s of [-1, 1]) B.box({ at: [s * .485, 0, 0], size: [.07, 2.1, .2], mat: P.trim }); B.box({ c: [0, 2.135, 0], size: [1.04, .07, .2], mat: P.trim });
+  const B = z.at(at, rot); for (const s of [-1, 1]) B.box({ at: [s * .485, 0, 0], size: [.07, 2.1, .2], mat: P.trim }); B.box({ c: [0, 2.135, 0], size: [1.04, .07, .2], mat: P.trim });
   let k = 0; z.use({ id, at: B.world([0, 1.2, .05]).toArray(), size: [.9, 1.9, .1], rot, label, verb: '敲門', use: () => { sfx('knock', at.map((v, i) => i === 1 ? v + 1.3 : v)); const l = lines[Math.min(k++, lines.length - 1)]; setTimeout(() => say(l[0], l[1]), 800); } });
 }
 
@@ -25,7 +25,7 @@ let d201 = null;
 function structure(z) {
   const hall = [[Y, Y + .95, DADO], [Y + .95, C2, PAPER]], tr = { rail: P.trim2, skirt: P.trim }, r201 = f => [[Y, Y + .95, DADO, { [f]: ['wood', { color: '#6b4a34' }] }], [Y + .95, C2, PAPER, { [f]: ROSE }]], all201 = [[Y, Y + .95, ['wood', { color: '#6b4a34' }]], [Y + .95, C2, ROSE]];
   z.floor({ rect: [27, -27, 29.35, -7], y: Y, mat: ['carpet', { color: '#5e2a26' }], under: P.ceil }); z.floor({ rect: [29.35, -15.35, 35, -7], y: Y, mat: 'planks', under: P.ceil }); z.floor({ rect: [29.35, -27, 35, -15.35], y: Y, mat: ['carpet', { color: '#5e2a26' }], under: P.ceil, holes: [[33.2, -22.8, 34.6, -17.6]] });
-  z.ceiling({ rect: [27, -27, 35, -7], y: C2, mat: P.ceil, holes: [[33.2, -22.8, 34.6, -19.4]] });
+  z.ceiling({ rect: [27, -27, 35, -7], y: C2, mat: P.ceil, holes: [SHAFT] });
   wall(z, { ax: 'x', at: -7.075, a: 27.15, b: 29.35, bands: hall, open: holes('s', 'hotel2').filter(h => h.c < 29), ...tr }); wall(z, { ax: 'x', at: -7.075, a: 29.35, b: 34.85, bands: all201, open: holes('s', 'hotel2').filter(h => h.c > 29), ...tr });
   wall(z, { ax: 'z', at: 34.925, a: -15.35, b: -7, bands: all201, open: holes('e', 'hotel2').filter(h => h.c > -15), ...tr }); wall(z, { ax: 'z', at: 34.925, a: -27, b: -15.35, bands: hall, open: holes('e', 'hotel2').filter(h => h.c < -15), ...tr });
   wall(z, { ax: 'x', at: -26.925, a: 27.15, b: 34.85, bands: hall, open: [door(30, Y)], ...tr });
@@ -35,7 +35,7 @@ function structure(z) {
   z.box({ c: [29.5, Y + 1.1, -19.4], size: [.05, 2.3, 1.2], mat: 'black' });
   // 樓梯：通往屋頂的第二段
   z.stairs({ from: [33.9, Y, -17.6], to: [33.9, 7.2, -22.8], width: STAIRS.hotel.width, mat: ['wood', { color: '#5c3c26' }], side: ['wood', { color: '#3f281a' }], solidUnder: false, rail: 'left', railMat: P.trim2 });
-  z.railing({ from: [33.12, -22.86], to: [33.12, -17.5], y: Y, h: .95, mat: P.trim2, gap: .17 }); z.box({ c: [33.2, 6.97, -21.1], size: [.04, .5, 3.4], mat: P.high }); z.box({ c: [33.9, 6.97, -19.4], size: [1.4, .5, .04], mat: P.high });
+  z.railing({ from: [33.12, -22.86], to: [33.12, -17.5], y: Y, h: .95, mat: P.trim2, gap: .17 }); z.box({ c: [33.2, 6.97, (SHAFT[1] + SHAFT[3]) / 2], size: [.04, .5, SHAFT[3] - SHAFT[1]], mat: P.high }); z.box({ c: [33.9, 6.97, SHAFT[3]], size: [1.4, .5, .04], mat: P.high });
   // 窗與門
   pane(z, 'hall', { panes: [2, 3] }); pane(z, '201s', { panes: [3, 2] }); pane(z, '201e', { panes: [2, 2] }); pane(z, 'land', { panes: [2, 3] });
   z.door({ id: 'hotel.fire', at: [30, Y, -27], style: 'metal', mat: ['painted', { color: '#6a3a2e' }], label: '太平門', depth: .32, trim: P.iron, handle: 'bar', auto: 9 });
@@ -67,7 +67,7 @@ function hallway(z) {
   z.look({ id: 'hotel2.sand', at: [31.16, Y + .15, -23.3], size: [.6, .3, .3], label: '消防砂桶', text: ['砂子上插滿菸蒂，全是海燕牌。', '有一根沒抽完，濾嘴上沾著一點白色的藥膏。'] });
   track(z, Y, [[33.6, -16.9], [32.4, -16.9], [32.4, -23.7], [28.4, -23.6], [28.2, -14.4], [27.5, -14.1]]);
   z.look({ id: 'hotel2.tracks', at: [32.4, Y + .04, -19.4], size: [.6, .08, 2], label: '泥腳印', text: ['從上面下來，去的是走廊那頭。二樓沒有人拖。', '右腳鞋底缺一塊，踩出來像少了半個月亮。'] });
-  I.crate(z, { id: 'hotel2.crate', at: [27.6, Y, -26.4], physical: true, text: '燈泡' }); I.box(z, { at: [34.4, Y, -16.0], text: '床單' }); I.bookshelf;
+  I.crate(z, { id: 'hotel2.crate', at: [27.6, Y, -26.4], physical: true, text: '燈泡' }); I.box(z, { at: [34.4, Y, -16.0], text: '床單' });
   z.look({ id: 'hotel2.landwin', at: [34.83, 5.2, -25], size: [.06, 1.2, .9], label: '樓梯間的窗', text: ['停車場那邊，有一輛黑色的車停得很直。', '雨打在鐵皮上的聲音，這一側比較小。'] });
 }
 

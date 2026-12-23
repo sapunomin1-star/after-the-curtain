@@ -105,7 +105,7 @@ function darkroom(z) {
   chemicals(z);
   z.look({ id: 'room203.stain', at: [22.6, Y + .02, -20.6], size: [1.2, .06, 1.2], label: '磁磚上的黃漬', text: ['定影液。滴了好幾年，磁磚縫是茶色的。', '靠近排水孔的地方，有一個小小的、完整的腳印。光腳，六歲左右。那是去年。'] });
   { const m = paint('hotel:hypo', 512, 512, (x) => { x.clearRect(0, 0, 512, 512); for (let i = 0; i < 26; i++) { const a = 256 + Math.sin(i * 5.1) * 170, b = 256 + Math.cos(i * 3.7) * 170, r = 18 + (i * 13 % 50); const g = x.createRadialGradient(a, b, 2, a, b, r); g.addColorStop(0, 'rgba(120,84,20,.5)'); g.addColorStop(1, 'rgba(120,84,20,0)'); x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2); } }, { blend: true, rough: .4 }); z.plane({ c: [22.7, Y + .004, -20.7], size: [1.4, 1.4], rot: [-W, 0, 0], mat: m }); }
-  z.trace({ id: 'room203.fixprint', kind: 'uv', at: [24.9, Y + 1.32, -18.383], rot: [0, PI, 0], size: [.16, .2], label: '門邊的手印', desc: '藥水浸過的手，扶著牆站了一會兒。', draw: (c, w, h) => { c.beginPath(); c.ellipse(w * .5, h * .64, w * .2, h * .18, 0, 0, 7); c.fill(); for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(w * (.22 + i * .14), h * (.28 + Math.abs(i - 2) * .05), w * .045, h * .17, (i - 2) * .16, 0, 7); c.fill(); } } });
+  z.trace({ id: 'room203.fixprint', kind: 'uv', at: [25.84, Y + 1.32, -18.383], rot: [0, PI, 0], size: [.16, .2], label: '門邊的手印', desc: '藥水浸過的手，扶著牆站了一會兒。', draw: (c, w, h) => { c.beginPath(); c.ellipse(w * .5, h * .64, w * .2, h * .18, 0, 0, 7); c.fill(); for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(w * (.22 + i * .14), h * (.28 + Math.abs(i - 2) * .05), w * .045, h * .17, (i - 2) * .16, 0, 7); c.fill(); } } });
   cabinet(z);
 }
 function chemicals(z) {
@@ -131,7 +131,7 @@ export function build() {
   z.light({ at: [20.7, 5.5, -13.2], color: '#8fa3ad', intensity: 3.5, distance: 7 });                       // 雨棚反射進來的灰光
   z.light({ at: [24, 5.4, -6.4], color: '#ff7350', intensity: 4, distance: 6, circuit: 'hotel.sign', flicker: .25 });
   G.tools?.addVantage?.({ id: 'angle2f', zone: 'room203', pos: PHOTO.claimed, look: PHOTO.aim, fov: PHOTO.fov, r: 1.6, evidence: 'angle2f', blocked: true });
-  z.nav({ '203.mid': [24.6, Y, -14.4], '203.bathdoor': [25.2, Y, -17.4], '203.bath': [25.1, Y, -19.5], '203.dev': [24.2, Y, -20.9], '203.south': [24.4, Y, -10.6] }, [['203.door', '203.mid'], ['203.mid', '203.bed'], ['203.mid', '203.window'], ['203.bed', '203.bathdoor'], ['203.mid', '203.bathdoor'], ['203.bathdoor', '203.bath', 'room203.bath'], ['203.bath', '203.dev'], ['203.window', '203.south'], ['203.mid', '203.south']]);
+  z.nav({ '203.mid': [24.6, Y, -14.4], '203.bathdoor': [25.35, Y, -16.85], '203.bath': [25.1, Y, -19.5], '203.dev': [24.2, Y, -20.9], '203.south': [24.4, Y, -10.6] }, [['203.door', '203.mid'], ['203.mid', '203.bed'], ['203.mid', '203.window'], ['203.bed', '203.bathdoor'], ['203.mid', '203.bathdoor'], ['203.bathdoor', '203.bath', 'room203.bath'], ['203.bath', '203.dev'], ['203.window', '203.south'], ['203.mid', '203.south']]);
   z.finish();
   rooms(z, [{ rect: [21, -22.5, 27, -18.3], y: [3.5, 7], doors: [bath] }, { rect: [21, -18.3, 27, -7], y: [3.5, 7], doors: [door203], also: p => p.x < 21 || p.z > -7 }]);
 }

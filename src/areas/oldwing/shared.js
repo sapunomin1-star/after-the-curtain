@@ -59,6 +59,13 @@ export function pullSheet(z, o) {
 }
 /** 一次性的手繪牆面、紙張材質 */
 export const sheet = (key, w, h, draw, o) => paint('ow:' + key, w, h, draw, o);
+/** 一張貼圖裝多張靜態的畫（告示、號碼牌、污漬），整區只多一次繪製。
+ *  list: [[名稱, 圖集寬, 圖集高, draw, 作畫寬, 作畫高]…]；mod(m) 可調整材質。回傳 stick(B, 名稱, {c, rot, size}) */
+export function album(key, W, H, list, o, mod) {
+  const at = {}, g = 6; let px = g, py = g, row = 0; for (const [n, w, h] of list) { if (px + w + g > W) { px = g; py += row + g; row = 0; } if (py + h + g > H) console.error('圖集空間不足', key, n); at[n] = [px, py, w, h]; px += w + g; row = Math.max(row, h); }
+  const m = sheet(key, W, H, x => { for (const [n, w, h, draw, sw = w, sh = h] of list) { const k = document.createElement('canvas'); k.width = sw; k.height = sh; draw(k.getContext('2d'), sw, sh); x.imageSmoothingQuality = 'high'; x.drawImage(k, at[n][0], at[n][1], w, h); } }, o); mod?.(m);
+  return (B, n, { c, rot = 0, size }) => { const [x, y, w, h] = at[n], p = new THREE.PlaneGeometry(size[0], size[1]), uv = p.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + .5 + uv.getX(i) * (w - 1)) / W, 1 - (y + .5 + (1 - uv.getY(i)) * (h - 1)) / H); B.geom(p, m, { c, rot, uv: 'keep' }); };
+}
 /** 粉筆字 */
 export const chalk = (x, s, px, py, size, c = 'rgba(232,228,214,.8)', o = {}) => hand(x, s, px, py, size, { c, w: 400, jit: 1.6, ...o });
 export const say = t => G.ui.caption(t);

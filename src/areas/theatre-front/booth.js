@@ -8,7 +8,7 @@ import { THREE, G, area, finish, share, panel, K, PI, TAU, GLOW, IN, H2 as Y, st
 const W = v => v.toArray(), H = 3.2, x0 = -2.85, x1 = 13.85, ENAMEL = ['plain', { color: '#54645c', rough: .45, metal: .2 }];
 
 export function booth(T) {
-  const z = area(ZONES.booth); z.circuit = 'front'; T.booth = z; const wall = ['plasterworn', { color: '#8a7f68' }];
+  const z = area(ZONES.booth); z.circuit = 'front'; T.booth = z; const wall = ['plaster', { color: '#8a7f68' }];
   z.floor({ rect: [-3, -19, 14, -14.5], y: Y, t: .3, mat: ['planks', { color: '#6d5137' }], under: K.ceil }); z.ceiling({ rect: [-3, -18.9, 14, -14.6], y: Y + H, t: .08, mat: K.ceilDark });
   z.wall({ from: [-3, -14.575], to: [14, -14.575], y: Y, h: H + .1, t: .15, mat: wall, openings: [{ at: 4, w: .95, h: 2.1, y: 0 }] }); z.wall({ from: [-3, -18.925], to: [14, -18.925], y: Y, h: H + .1, t: .15, mat: wall, openings: [{ at: 5, w: 5, h: .7, y: 1.2 }, { at: 15.5, w: .9, h: 2, y: 0 }] });
   z.wall({ from: [-2.925, -19], to: [-2.925, -14.5], y: Y, h: H + .1, t: .15, mat: wall }); z.wall({ from: [13.925, -19], to: [13.925, -14.5], y: Y, h: H + .1, t: .15, mat: wall, openings: holes('e', 'booth', -19, Y) });
@@ -98,7 +98,7 @@ function lusCorner(z, L) {
 
 function lamps(z, L) {
   const P = [[1.6, -16.2, 13], [6.6, -16.6, 14], [10.6, -16.9, 14]].map(([x, q, k]) => I.pendant(z, { at: [x, Y + H, q], style: 'enamel', drop: .75, circuit: 'front', intensity: k, distance: 8 })); L.window = I.pendant(z, { at: [12.95, Y + H, -16.4], style: 'enamel', drop: .5, circuit: 'front', intensity: 16, distance: 7 });
-  const B = z.at([2.05, Y + 1.28, IN.rs], PI); B.box({ c: [0, 0, .005], size: [.28, .15, .01], mat: K.black, bevel: .003, seg: 1 }); [['mach', .08, '機房燈', [P[0]]], ['desk', 0, '工作燈', [P[1], P[2]]], ['win', -.08, '東窗的燈', [L.window]]].forEach(([k, x, label, l]) => z.toggle({ id: 'booth.sw.' + k, at: W(B.world([x, 0, .01])), rot: PI, label, lights: l.map(o => o.light).filter(Boolean) }));
+  const B = z.at([2.05, Y + 1.28, IN.rs], PI); B.box({ c: [0, 0, .005], size: [.4, .16, .01], mat: K.black, bevel: .003, seg: 1 }); [['mach', .13, '機房燈', [P[0]]], ['desk', 0, '工作燈', [P[1], P[2]]], ['win', -.13, '東窗的燈', [L.window]]].forEach(([k, x, label, l]) => z.toggle({ id: 'booth.sw.' + k, at: W(B.world([x, 0, .01])), rot: PI, label, lights: l.map(o => o.light).filter(Boolean) }));
   // 安全紅燈
   const m = z.glowMat('#ff5a3a', 1.6); z.sphere({ c: [-1.6, Y + H - .16, -16.2], r: .06, seg: 14, mat: m }); z.cyl({ c: [-1.6, Y + H - .05, -16.2], r: .07, h: .1, seg: 14, mat: K.black }); z.light({ at: [-1.6, Y + H - .35, -16.2], color: '#ff6a44', intensity: 4, distance: 5, circuit: 'front', mats: [m] });
 }

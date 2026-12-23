@@ -59,7 +59,7 @@ const RISE = 7.2, Dr = {};
 
 function lounge(z, on) {
   I.rug(z, { at: [23.2, 0, -11.5], rot: W, w: 2.6, d: 1.9, kind: 'persian', color: '#6d2a26', id: 'hotel1.rug', fold: .42 });
-  z.item({ id: 'hotel1.ticketstub', name: '地毯底下的船票', at: [22.6, .004, -10.75], rot: .5, inside: 'hotel1.rug', take: false, build: flat(.13, .06, note('ferry', .13, .06, ['海燕號　單程', '民國五十年 三月'], { size: 46, top: .28 })), desc: '一張沒有剪過的船票，單程。背面用鉛筆寫著：「改天再走。」' });
+  z.item({ id: 'hotel1.ticketstub', name: '地毯底下的船票', at: [23.75, .004, -12.3], rot: .5, inside: 'hotel1.rug', take: false, build: flat(.13, .06, note('ferry', .13, .06, ['海燕號　單程', '民國五十年 三月'], { size: 46, top: .28 })), desc: '一張沒有剪過的船票，單程。背面用鉛筆寫著：「改天再走。」' });
   I.sofa(z, { id: 'hotel1.sofa', at: [21.62, 0, -11.5], rot: W, seats: 3, kind: 'leather', color: '#4f3020', lift: true, sit: 'hotel1.sofasit' });
   I.armchair(z, { at: [23.35, 0, -13.5], rot: -.25, kind: 'leather', color: '#5a3422', sit: 'hotel1.arm1' }); I.armchair(z, { at: [23.45, 0, -9.35], rot: PI + .3, kind: 'leather', color: '#5a3422' });
   const ct = I.coffeeTable(z, { at: [23.1, 0, -11.5], rot: W, rack: true }); I.ashtray(z, { at: ct.on(.3, .05), butts: 5 }); I.cup(z, { at: ct.on(-.32, -.08) });
@@ -120,7 +120,7 @@ function desk(z) {
   // 右手邊的小碟子
   const cig = z.node([30.62, T, -11.98], 0, { body: 'none' }); cig.lathe({ points: [[.001, .004], [.05, .004], [.07, .016], [.072, .018], [.05, .009], [.001, .009]], mat: ['plain', { color: '#dfe3da', rough: .15, side: 2 }] }); cig.done(); const pack = z.node([30.62, T + .012 + MODELS.cigs.rest, -11.98], .4, { body: 'none' }); MODELS.cigs.build(pack); pack.done(); pack.obj.visible = got('hotel1.gift') && !flag('hotelGone');
   z.use({ id: 'hotel1.saucer', at: [30.62, T + .03, -11.98], size: [.17, .08, .17], label: '櫃台右邊的小碟子', verb: () => G.story.hasItem('cigs') && !got('hotel1.gift') ? '放一包海燕牌' : '查看', use: () => {
-    if (got('hotel1.gift')) { G.ui.caption(flag('hotelGone') ? '碟子裡剩一根火柴，和一張摺好的收據：「謝。」' : '菸還在碟子裡。值班室裡，有椅子挪動的聲音。'); return; } if (!G.story.hasItem('cigs')) { G.ui.caption('一只空碟子，邊緣有煙灰的痕跡。擦過，沒有擦乾淨。'); return; }
+    if (got('hotel1.gift')) { if (!G.story.has('calls')) { G.story.addEvidence('calls', { how: '旅社總機' }); return; } G.ui.caption(flag('hotelGone') ? '碟子裡剩一根火柴，和一張摺好的收據：「謝。」' : '菸還在碟子裡。值班室裡，有椅子挪動的聲音。'); return; } if (!G.story.hasItem('cigs')) { G.ui.caption('一只空碟子，邊緣有煙灰的痕跡。擦過，沒有擦乾淨。'); return; }
     G.story.takeItem('cigs'); G.state.obj('hotel1.gift', 1); pack.obj.visible = true; sfx('pickup', [30.6, 1, -12]); const had = G.story.has('calls'); say(had ? ['……放著就好。', '您這個人，我記住了。'] : ['……放著就好，不用叫我。', '戲院經理室，十點十三分，轉 203。四十秒。', '那位先生講電話不說「喂」，直接說「是我」。']); if (!had) setTimeout(() => G.story.addEvidence('calls', { how: '旅社總機' }), G.dev ? 60 : 9000);
   } });
   G.bus.on('zone', ({ zone, from }) => { if (from?.id === 'hotel1' && zone?.id !== 'hotel1' && got('hotel1.gift')) { flag('hotelGone', 1); pack.obj.visible = false; } });
@@ -191,7 +191,7 @@ function hall(z) {
   { const sh = F2 / 21, sd = 5.2 / 21, y = sh * 5 + .044, q = -17.6 - 4.5 * sd;
     z.item({ id: 'hotel1.lottery', name: '十一張獎券', at: [33.75, y + .004, q + .03], rot: .2, inside: 'hotel1.step5', take: false, build: B => { for (let i = 0; i < 5; i++) B.box({ c: [i * .004 - .008, .001 + i * .0016, i * .003], size: [.13, .0014, .06], rot: [0, i * .07 - .1, 0], mat: ['paper', { color: i % 2 ? '#c9a27a' : '#b9c2a0' }] }); B.plane({ c: [.008, .0086, .012], size: [.12, .05], rot: [-W, 0, .1], mat: note('lott', .12, .05, ['愛港獎券 017203'], { size: 34, top: .5, bg: '#b9c2a0' }) }); }, desc: '十一張獎券，尾數全是 203。沒有一張中。最上面那張用迴紋針夾著一張紙：「中了就修樓梯。」' });
     z.hinged({ id: 'hotel1.step5', at: [33.9, y + .022, q - .11], axis: 'x', angle: -1.15, label: '第五階', verb: '掀開鬆掉的踏板', range: 1.9, build: B => { B.box({ c: [0, 0, .115], size: [1.2, .022, .235], mat: ['wood', { color: '#7d5233' }], bevel: .004 }); for (const x of [-.5, .46]) B.cyl({ c: [x, .012, .2], r: .006, h: .004, seg: 8, mat: P.iron }); }, solid: false, sounds: { open: 'plank', close: 'plank', shut: 'wood' }, onOpen: () => G.ui.caption('第五階是壞的。底下有人藏東西。') }); }
-  X.lamp; const nt = note('stairs', .3, .2, ['小心第五階', '下個月修'], { size: 74, top: .32, bg: '#d8c894' }); const B = z.at([33.171, 1.6, -18.6], W); pinned(.3, .2, nt)(B);
+  const nt = note('stairs', .3, .2, ['小心第五階', '下個月修'], { size: 74, top: .32, bg: '#d8c894' }); const B = z.at([33.171, 1.6, -18.6], W); pinned(.3, .2, nt)(B);
 }
 
 function toilet(z) {
@@ -244,7 +244,6 @@ function store(z) {
   // 最裡面：蹲下爬進去才看得到
   z.reading({ id: 'hotel1.tin', at: [34.15, .003, -20.35], rot: .5, title: '餅乾盒裡的相片簿', style: 'book', label: '生鏽的餅乾盒', verb: '打開', build: B => { B.box({ at: [0, 0, 0], size: [.24, .07, .17], mat: ['rust', { color: '#7a5a3a' }], bevel: .012 }); B.box({ at: [0, .068, 0], size: [.25, .02, .18], mat: ['painted', { color: '#8c3a2a' }], bevel: .008 }); }, pages: ['<h3>民國十七年</h3><p>銀星大戲院開幕那天，從這裡的屋頂拍的。兩座塔，中間是一條還沒有鋪好的路。</p><p>相紙背面寫著：「阿爸扛機器，我扛腳架。屋頂西南角，那裡的牆最矮，腳架站得穩。」</p>', '<h3>民國二十年</h3><p>同一個角度，北邊的塔窗子全暗了。</p><p>「阿爸說不要再拍那一邊。」</p>'], note: '旅社早年附設照相館。老闆的父親在屋頂西南角拍過銀星大戲院，那裡的矮牆最適合架腳架。' });
   z.look({ id: 'hotel1.understep', at: [33.9, 1.15, -20.9], size: [.9, .5, .3], label: '樓梯底面', verb: '往上看', text: ['踏板背面用粉筆寫著日期。第五階的日期最多，每個月都有一個，都寫著「下個月」。'] });
-  I.wallClock; 
 }
 
 export function build() {

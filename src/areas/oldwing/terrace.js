@@ -55,8 +55,8 @@ function signal(z, id, y) {
 }
 /** 鴿舍、雨量筒、木桶 */
 function pigeons(z, id, y) {
-  const K = X.coop(z, { id: id('coop'), at: [-20.75, y, -55.05], rot: 0, label: '鴿舍的門' }), p = K.inside[4] || K.inside[0];
-  z.item({ id: id('capsule'), name: '鴿子腳上的紙筒', desc: '小鋁筒，本來綁在鴿子腳上。旋蓋鬆了。', at: [p[0] + .05, p[1] + .01, p[2] + .08], rot: .7, inside: id('coop'), take: false, build: B => { B.cyl({ c: [0, 0, 0], r: .006, h: .034, axis: 'x', seg: 16, mat: ['metal', { color: '#b9bdbb' }] }); B.cyl({ c: [.019, 0, 0], r: .0068, h: .008, axis: 'x', seg: 16, mat: ['metal', { color: '#a33328' }] }); B.torus({ c: [-.004, -.008, 0], r: .005, t: .0012, seg: 5, steps: 14, rot: [0, PI / 2, 0], mat: 'brass' }); }, inspect: { parts: [{ id: 'cap', at: [.019, 0, 0], size: [.014, .02, .02], verb: '旋開', label: '蓋子', use: v => v.text('一張捲煙紙：「試飛。今天風向東北。飛回來就是回答。」沒有寫給誰。') }] } });
+  const K = X.coop(z, { id: id('coop'), at: [-20.75, y, -55.05], rot: 0, label: '鴿舍的門' }), p = K.B.world([.6, .43, .12]).toArray();
+  z.item({ id: id('capsule'), name: '鴿子腳上的紙筒', desc: '小鋁筒，本來綁在鴿子腳上。旋蓋鬆了。', at: p, rot: .7, inside: id('coop'), take: false, build: B => { B.cyl({ c: [0, 0, 0], r: .006, h: .034, axis: 'x', seg: 16, mat: ['metal', { color: '#b9bdbb' }] }); B.cyl({ c: [.019, 0, 0], r: .0068, h: .008, axis: 'x', seg: 16, mat: ['metal', { color: '#a33328' }] }); B.torus({ c: [-.004, -.008, 0], r: .005, t: .0012, seg: 5, steps: 14, rot: [0, PI / 2, 0], mat: 'brass' }); }, inspect: { parts: [{ id: 'cap', at: [.019, 0, 0], size: [.014, .02, .02], verb: '旋開', label: '蓋子', use: v => v.text('一張捲煙紙：「試飛。今天風向東北。飛回來就是回答。」沒有寫給誰。') }] } });
   I.plate(z, { at: [-19.45, y, -54.55] }); z.look({ id: id('crumbs'), at: [-19.45, y + .04, -54.55], size: [.26, .08, .26], label: '盤子', text: ['一盤撕碎的麵包，泡在雨裡。', '波蘿麵包的邊。鴿子好像不太領情。'] });
   X.barrel(z, { at: [-18.4, y, -52.9], mat: 'oil' }); z.cyl({ c: [-18.4, y + .885, -52.9], r: .25, h: .006, seg: 28, mat: ['plain', { color: '#1a2326', rough: .04 }] });
 }

@@ -3,13 +3,13 @@ import { G } from '../../core/g.js';
 import { Zone } from '../../world/kit.js';
 import { ZONES, PHOTO } from '../../world/layout.js';
 import { X } from '../../props/exterior.js';
-import { WINDOWS, OUT, PAINT, F2, RF, PI, wall, holes, door, nightPane } from './common.js';
+import { WINDOWS, OUT, PAINT, F2, RF, PI, SHAFT, wall, holes, door, nightPane } from './common.js';
 
 const O = PAINT.out, T = PAINT.outTile, IR = PAINT.iron, CAP = ['concrete', { color: '#8d8a7e' }];
 /** 雨棚：西緣收在 x=17.2（鐵皮邊），斜率與配置圖相同 */
 export const AWN = { x0: 17.2, x1: 20.85, z0: PHOTO.awning.z[0], z1: PHOTO.awning.z[1], y: x => PHOTO.awning.y[0] + (PHOTO.awning.y[1] - PHOTO.awning.y[0]) * (x - PHOTO.awning.x[0]) / (PHOTO.awning.x[1] - PHOTO.awning.x[0]) };
 export const LOW = 3.55;                      // 二樓後平台的地面
-export const HUT = { x0: 32.95, x1: 35, z0: -24.4, z1: -19.1 };
+export const HUT = { x0: 32.95, x1: 35, z0: -24.4, z1: -18.7 };
 
 function awning(z) {
   const { x0, x1, z0, z1, y } = AWN, w = x1 - x0, a = Math.atan2(y(x1) - y(x0), w), L = w / Math.cos(a), n = 40, dz = (z1 - z0) / n, xc = (x0 + x1) / 2, t = .022, cols = ['#8f2f26', '#cfc3a1'];
@@ -52,7 +52,7 @@ export function build() {
   S('s', 'x', -6.925, 20.85, 35.15, 3.5, RF); S('w', 'z', 20.925, -22.65, -6.85, 3.5, RF); S('e', 'z', 35.075, -27.15, -6.85, 3.5, RF);
   S('n', 'x', -27.075, 26.85, 35.15, 3.5, RF, [door(30, F2)]); S('c', 'z', 26.925, -27.15, -22.35, 3.5, RF); wall(z, { ax: 'x', at: -22.575, a: 20.85, b: 26.99, bands: [[3.5, RF, O]], surface: 'concrete' });
   // 屋頂板與女兒牆（西南角的牆最矮，站著就能把手肘靠上去）
-  const slab = { y: RF, t: .35, mat: 'concrete', under: 'concrete', surface: 'wet' }; z.floor({ rect: [20.85, -22.65, 27, -6.85], ...slab }); z.floor({ rect: [27, -27.15, 35.15, -6.85], ...slab, holes: [[33.2, -22.8, 34.6, -19.4]] });
+  const slab = { y: RF, t: .35, mat: 'concrete', under: 'concrete', surface: 'wet' }; z.floor({ rect: [20.85, -22.65, 27, -6.85], ...slab }); z.floor({ rect: [27, -27.15, 35.15, -6.85], ...slab, holes: [SHAFT] });
   const par = (ax, at, a, b, y = RF, h = .66) => { z.wall({ from: ax === 'x' ? [a, at] : [at, a], to: ax === 'x' ? [b, at] : [at, b], y, h, t: .29, mat: O }); z.box({ c: ax === 'x' ? [(a + b) / 2, y + h + .01, at] : [at, y + h + .01, (a + b) / 2], size: ax === 'x' ? [b - a + .04, .04, .33] : [.33, .04, b - a + .04], mat: CAP }); };
   par('z', 21, -22.65, -7.15); par('x', -7, 20.85, 35.15, RF, .9); par('z', 35, HUT.z1, -7.15); par('z', 35, -27.15, HUT.z0); par('x', -27, 26.85, 34.85); par('z', 27, -26.85, -22.5); par('x', -22.5, 21.15, 26.85);
   for (const y of [3.42, 6.98]) { z.box({ c: [28, y, -6.83], size: [14.4, .1, .05], mat: CAP }); z.box({ c: [35.17, y, -17], size: [.05, .1, 20.4], mat: CAP }); } z.box({ c: [20.83, 6.98, -14.75], size: [.05, .1, 15.8], mat: CAP });

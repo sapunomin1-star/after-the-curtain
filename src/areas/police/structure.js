@@ -35,7 +35,7 @@ export function structure(z) {
   for (const [a, b] of [[[18.05, 3.2, 7.4], [18.05, 3.2, 14.7]], [[18.2, 3.3, 14.85], [29.7, 3.3, 14.85]]]) z.tube({ points: [a, b], r: .012, seg: 6, steps: 1, mat: IRON });
   /* 門 */
   z.door({ id: 'police.staff', at: [17.95, F, 13.55], rot: H, w: .85, h: 2.1, style: 'panel', color: '#4b3222', label: '茶水更衣室的門', depth: .18, trim: DARK }); sign(z, 'staff', [18.02, 2.32, 13.55], E, .5);
-  z.door({ id: 'police.cells', at: [19.2, F, 14.95], rot: 0, w: .95, h: 2.1, style: 'metal', mat: ['painted', { color: '#3f4f49' }], handle: 'lever', metal: 'metal', label: '拘留室的門', depth: .2, trim: ['painted', { color: '#2d3835' }] }); sign(z, 'cells', [19.2, 2.32, 14.88], S, .5);
+  z.door({ id: 'police.cells', at: [19.2, F, 14.95], rot: 0, w: .95, h: 2.1, style: 'metal', mat: ['metal', { color: '#3f4f49', rough: .5 }], handle: 'lever', metal: 'metal', label: '拘留室的門', depth: .2, trim: ['metal', { color: '#2d3835', rough: .5 }] }); sign(z, 'cells', [19.2, 2.32, 14.88], S, .5);
   z.door({ id: 'police.archive', at: [24.9, F, 14.95], rot: 0, w: .95, h: 2.1, style: 'glass', color: '#4b3222', glass: ['frosted', { color: '#a9ae9a', opacity: .9 }], label: '檔案室的門', depth: .18, trim: DARK, lock: { when: () => !trust() && !hasKeys(), msg: () => zhouHere() ? '鎖著。身後的筆停了一下。' : '鎖著。鑰匙孔擦得很亮。' } }); sign(z, 'archive', [24.9, 2.32, 14.88], S, .5);
 }
 

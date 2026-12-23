@@ -13,7 +13,7 @@ function bellButton(z, id, at, rot, label, fn) { z.box({ c: at, size: [.09, .13,
 
 /* ═════════ 西巷 ═════════ */
 export function westlane() {
-  const z = new Zone(ZONES.westlane), lit = 'westlane.lamp'; z.floor({ rect: [-18.1, -54.0, -13.9, -7.2], y: 0, mat: setts, t: .4 });
+  const z = new Zone(ZONES.westlane), lit = 'westlane.lamp'; z.floor({ rect: [-18.1, -54.0, -13.9, -7.0], y: 0, mat: setts, t: .4 });
   const paper = atlas('wlane', 1024, {
     a: { w: 230, h: 330, draw: filmPoster('斷崖', '霧港製片廠', '#5a4a2a', '#1a1510', { dx: .3 }) }, b: { w: 230, h: 330, draw: filmPoster('紅燈塔', '一九六五　重映', '#6a2018', '#1a0f0c') }, c: { w: 230, h: 330, draw: filmPoster('潮汐以南', '沈月白　主演', '#23434c', '#0f1f26', { sea: true, strip: '高啟明　作品' }) },
     ice: { w: 400, h: 120, draw: (x, w, h) => { x.fillStyle = '#3d4a4c'; x.fillRect(0, 0, w, h); print(x, '霧港冰業　第二倉', w / 2, h / 2 + 2, 42, { c: '#cfd4c8', w: 800 }); const r = rng(5); for (let i = 0; i < 200; i++) { x.fillStyle = `rgba(61,74,76,${r()})`; x.fillRect(r() * w, r() * h, r() * 20, r() * 5); } } },
@@ -46,7 +46,7 @@ export function westlane() {
   X.pipes(z, { path: [[-17.86, 2.75, -41.9], [-17.86, 2.75, -21.2]], r: .055 }); X.pipes(z, { path: [[-14.3, .5, -50.5], [-14.3, .5, -41.5], [-14.3, 2.2, -41.5]], r: .06 }); X.grate(z, { at: [-15.9, 0, -44.0], depth: 0 }); X.smoke(z, [-15.9, .1, -44.0], { size: 1.0, rise: 2.2, color: '#7c8a8e', k: .4 }); X.grate(z, { at: [-16.1, 0, -13.2], depth: 0 });
   for (const [x, q, w, d, s] of [[-15.6, -11.2, 1.5, 2.2, 41], [-16.4, -21.4, 1.4, 2.4, 42], [-15.4, -30.6, 1.5, 1.9, 43], [-16.5, -47.6, 1.8, 2.1, 44]]) X.puddle(z, { at: [x, 0, q], w, d, seed: s });
   X.trashCan(z, { at: [-14.55, 0, -21.3], id: 'westlane.can', seed: 9 }); z.reading({ id: 'westlane.stub', title: '揉掉的信紙', label: '揉成一團的信紙', style: 'slip', at: [-14.55, .37, -21.3], inside: 'westlane.can', build: n => n.geom(new THREE.IcosahedronGeometry(.038, 1), ['paper', { color: '#ddd2b4' }], { c: [0, 0, 0], scale: [1.1, .8, 1] }), pages: [P('<span class="hand">晴姐：<br>我答應過不說的，可是如果有人問，我不太會說謊。</span>', '<span class="hand">（劃掉）我想我們應該先告訴</span>', '<span class="hand">（劃掉）帶子我會準時放，一秒都不會差。</span>')], note: '西巷垃圾桶裡揉掉的信紙：「我答應過不說的……帶子我會準時放。」沒有署名。' });
-  X.handcart(z, { at: [-17.2, 0, -45.3], rot: .06 }); z.look({ id: 'westlane.cart', at: [-17.2, .62, -45.1], size: [.8, .12, 1.2], label: '手推車', text: '推車的木板上有一圈一圈的水痕，跟冰塊一樣大。最近才用過。' });
+  X.handcart(z, { at: [-17.2, 0, -45.3], rot: .06 }); z.look({ id: 'westlane.cart', at: [-17.2, .85, -45.1], size: [.8, .12, 1.2], label: '手推車', text: '推車的木板上有一圈一圈的水痕，跟冰塊一樣大。最近才用過。' });
   X.wires(z, { from: [-18, 5.6, -12], to: [-14, 5.8, -13], n: 2, sag: .3 }); X.wires(z, { from: [-18, 6.6, -25], to: [-14, 6.9, -27], n: 2, sag: .4 });
   cat(z, { id: 'westlane.cat', at: [-14.75, .0, -40.3], rot: -1.9, coat: 'black', pose: 'sit', flee: [[-15.0, 0, -41.8], [-14.9, 0, -44.6], [-14.7, 0, -47.6]], fleeRot: .6, lines: ['黑貓瞇起眼睛，好像早就認識妳。'] });
   G.audio.loop({ id: 'westlane~drip', name: 'drip', at: [-17.9, .3, -22.2], zone: 'westlane', vol: .3, range: 8 }); G.audio.loop({ id: 'westlane~hum', name: 'hum', at: [-17.8, 1.5, -19], zone: 'westlane', vol: .08, range: 5 });
@@ -56,7 +56,7 @@ export function westlane() {
 
 /* ═════════ 東巷：趙子衡照片裡的轉角 ═════════ */
 export function eastlane() {
-  const z = new Zone(ZONES.eastlane), [fx, , fq] = PHOTO.figure, DR = [14.56, -34.3], dw = .5, dd = .4; z.floor({ rect: [13.95, -56.1, 21.05, -7.2], y: 0, mat: setts, t: .4, holes: [[DR[0] - dw / 2, DR[1] - dd / 2, DR[0] + dw / 2, DR[1] + dd / 2]] });
+  const z = new Zone(ZONES.eastlane), [fx, , fq] = PHOTO.figure, DR = [14.56, -34.3], dw = .5, dd = .4; z.floor({ rect: [13.95, -56.1, 21.05, -7.0], y: 0, mat: setts, t: .4, holes: [[DR[0] - dw / 2, DR[1] - dd / 2, DR[0] + dw / 2, DR[1] + dd / 2]] });
   const paper = atlas('elane', 1024, {
     cargo: { w: 320, h: 420, draw: notice('貨物進出', ['請按電鈴', '閒人勿進', '散場後由正門離開', '銀星大戲院庶務'], { seed: 41, c: '#ece2c6', stain: 1 }) }, coat: { w: 220, h: 300, draw: notice('衣帽間', ['十六日觀眾大衣', '散場後可由側門領取', '陳'], { hand: true, seed: 42 }) },
     ice: { w: 520, h: 130, draw: (x, w, h) => { x.fillStyle = '#39484c'; x.fillRect(0, 0, w, h); print(x, '霧港冰業倉庫', w / 2, h / 2 + 4, 62, { c: '#ccd4cc', w: 800 }); const r = rng(6); for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(57,72,76,${r()})`; x.fillRect(r() * w, r() * h, r() * 24, r() * 5); } } },
@@ -75,10 +75,9 @@ export function eastlane() {
   // 紅磚矮牆：女子站的轉角
   { const q = -36.35; z.box({ c: [14.62, 1.08, q], size: [.95, 2.16, .24], mat: ['brick', { color: '#7a4a3a' }], solid: true, surface: 'concrete' }); z.box({ c: [14.62, 2.2, q], size: [1.05, .09, .34], mat: 'concrete' }); X.bin(z, { at: [14.72, 0, -37.75], rot: E, w: 1.4 }); }
   // 排水溝蓋：硬拉三次會鬆，撬棍一次就開
-  let tries = +(G.state.S.obj['lane.drain.tries'] || 0); const gr = X.grate(z, { id: 'lane.drain', at: [DR[0], 0, DR[1]], w: dw, d: dd, depth: .55, lock: { key: 'crowbar', unlocked: '撬棍卡進縫裡，往下一壓。蓋子鬆了。', msg: () => ['鐵蓋卡著泥和落葉。徒手拉，動了一點點。', '再用力一點。鏽從邊緣掉下來。', '指尖被磨得發燙。蓋子「喀」的一聲鬆開了。'][Math.min(2, tries)], onTry: () => { tries++; G.state.obj('lane.drain.tries', tries); sfx('ratchet', [DR[0], 0, DR[1]], .6); if (tries >= 3) { gr.op.unlock(true); gr.op.go(1); } } } });
-  for (let i = 0; i < 7; i++) { const r = rng(i + 3); z.plane({ c: [DR[0] + (r() - .5) * .42, -.52, DR[1] + (r() - .5) * .32], size: [.07, .05], rot: [-E + (r() - .5) * .3, 0, r() * 6], mat: ['paper', { color: ['#5a4a24', '#4a4a26', '#6a4526'][i % 3] }] }); }
+  let tries = +(G.state.S.obj['lane.drain.tries'] || 0); const gr = X.grate(z, { id: 'lane.drain', at: [DR[0], 0, DR[1]], w: dw, d: dd, depth: .36, lock: { key: 'crowbar', unlocked: '撬棍卡進縫裡，往下一壓。蓋子鬆了。', msg: () => ['鐵蓋卡著泥和落葉。徒手拉，動了一點點。', '再用力一點。鏽從邊緣掉下來。', '指尖被磨得發燙。蓋子「喀」的一聲鬆開了。'][Math.min(2, tries)], onTry: () => { if (!tries && !G.story.hasItem('brooch')) say('縫底下有一點亮光，彎彎的，不是水。'); tries++; G.state.obj('lane.drain.tries', tries); sfx('ratchet', [DR[0], 0, DR[1]], .6); if (tries >= 3) { gr.op.unlock(true); gr.op.go(1); } } } });
+  for (let i = 0; i < 7; i++) { const r = rng(i + 3); z.plane({ c: [DR[0] + (r() - .5) * .42, -.325, DR[1] + (r() - .5) * .32], size: [.07, .05], rot: [-E + (r() - .5) * .3, 0, r() * 6], mat: ['paper', { color: ['#5a4a24', '#4a4a26', '#6a4526'][i % 3] }] }); }
   z.item({ id: 'lane.brooch', item: 'brooch', label: '泥裡的亮光', build: MODELS.brooch.build, parent: gr.inside, inside: 'lane.drain', at: [.08, .05, .06], rot: [-1.35, .5, 0], inspect: MODELS.brooch.inspect, onTake: () => { G.story.quest('brooch', 1); } });
-  z.look({ id: 'lane.glint', at: [DR[0], .03, DR[1]], size: [.44, .03, .34], label: '溝蓋的縫', enabled: () => !G.story.hasItem('brooch') && G.state.S.obj['lane.brooch'] !== 1 && !(gr.op.amount > .2), tools: { torch: '縫底下有一點亮光，彎彎的，不是水。' }, text: '縫底下有一點亮光，彎彎的，不是水。' });
   // 高跟鞋印與奶油緞帶
   [[15.35, -34.9, 2.7, 0], [15.25, -34.35, 2.9, 1], [15.3, -33.75, 3.0, 0], [15.02, -33.3, -2.1, 1], [14.72, -33.12, -1.75, 0]].forEach(([x, q, r, s], i) => z.trace({ id: 'lane.step' + i, kind: 'torch', at: [x, i > 2 ? .056 : .006, q], rot: [-E, 0, r], size: [.1, .24], color: '#cfd8d8', label: '濕鞋印', draw: heel(s), desc: i ? undefined : '細跟的鞋印，從巷口走過來，在側門前面轉了進去。步子很小，很急。' }));
   z.item({ id: 'lane.ribbon', name: '蛋糕盒的緞帶', label: '一小段粉紅緞帶', desc: '打過蝴蝶結的摺痕還在。沾著一點鮮奶油，聞起來是甜的。', take: false, at: [15.18, .012, -33.72], rot: .6, build: ribbon, inspect: { rot: [1.0, .2, 0], hint: '緞帶上印著一行小字。' } });
@@ -94,7 +93,7 @@ export function eastlane() {
   X.wires(z, { from: [14, 7.4, -40], to: [21, 6.4, -41], n: 2, sag: .5 }); X.wires(z, { from: [14, 7.2, -52], to: [21, 6.2, -51], n: 2, sag: .5 });
   cat(z, { id: 'eastlane.cat', at: [14.75, 0, -39.6], rot: 1.2, coat: 'calico', pose: 'sit', label: '三花貓', lines: ['左耳缺了一角。', '妳叫了一聲「豆花」。牠假裝沒聽到。', '牠身上很乾。有人剛餵過牠。'] }); { const b = z.at([15.05, 0, -39.15]); b.lathe({ seg: 18, points: [[.04, 0], [.07, .03], [.072, .032], [.066, .03], [.038, .008], [.001, .008]], mat: pl('#cfd8d4', .2) }); b.sphere({ c: [0, .012, 0], r: .035, seg: 8, scale: [1, .4, 1], mat: pl('#e9e2d2', .5) }); }
   G.audio.loop({ id: 'eastlane~drip', name: 'drip', at: [DR[0], 0, DR[1]], zone: 'eastlane', vol: .35, range: 7 }); G.audio.loop({ id: 'eastlane~vent', name: 'ventilation', at: [20.8, 3, -44], zone: 'eastlane', vol: .1, range: 9 });
-  z.nav({ 'el.a': [16.2, 0, -15.4], 'el.b': [16.6, 0, -22.4], 'el.c': [16.9, 0, -37.4], 'el.d': [17.2, 0, -42.8], 'el.e': [17.6, 0, -48.9], 'el.w': [16.2, 0, -31.2] }, [['street.east', 'elane.south'], ['s.nE', 'elane.south'], ['elane.south', 'el.a'], ['el.a', 'el.b'], ['el.b', 'elane.link'], ['el.b', 'el.w'], ['elane.link', 'el.w'], ['el.w', 'elane.fig'], ['el.w', 'el.c'], ['elane.fig', 'el.c'], ['el.c', 'el.d'], ['el.d', 'el.e'], ['el.e', 'elane.north'], ['elane.fig', 'p.corrELane']]);
+  z.nav({ 'el.a': [16.2, 0, -15.4], 'el.b': [16.6, 0, -22.4], 'el.c': [16.9, 0, -37.4], 'el.d': [17.2, 0, -42.8], 'el.e': [17.6, 0, -48.9], 'el.w': [16.2, 0, -31.2] }, [['street.east', 'elane.south'], ['elane.south', 'el.a'], ['el.a', 'el.b'], ['el.b', 'elane.link'], ['el.b', 'el.w'], ['elane.link', 'el.w'], ['el.w', 'elane.fig'], ['el.w', 'el.c'], ['elane.fig', 'el.c'], ['el.c', 'el.d'], ['el.d', 'el.e'], ['el.e', 'elane.north'], ['elane.fig', 'p.corrELane', 'corrE.lane']]);
   z.finish(); return z;
 }
 const heel = s => (x, w, h) => { x.fillStyle = '#fff'; x.save(); if (s) { x.translate(w, 0); x.scale(-1, 1); } x.beginPath(); x.ellipse(w * .5, h * .27, w * .3, h * .2, .1, 0, TAU); x.fill(); x.beginPath(); x.ellipse(w * .47, h * .86, w * .1, h * .05, 0, 0, TAU); x.fill(); x.globalAlpha = .35; x.fillRect(w * .4, h * .44, w * .14, h * .34); x.restore(); };
@@ -124,7 +123,7 @@ export function linklane() {
   X.drainpipe(z, { at: [27.95, 0, -29.99], h: 6.2 }); X.grate(z, { at: [27, 0, -28.4], depth: 0 }); X.puddle(z, { at: [31.6, 0, -28.7], w: 1.6, d: .9, seed: 61, glow: '#ffb46a' }); X.puddle(z, { at: [22.6, 0, -28.3], w: 1.4, d: .8, seed: 62 }); paper(z, 'back', { c: [21.95, 1.5, -29.975], w: .4 }); X.smoke(z, [27, .1, -28.4], { size: .8, rise: 1.7, color: '#7c8a8e', k: .34 });
   cat(z, { id: 'linklane.cat', at: [30.35, 0, -29.55], rot: .4, coat: 'grey', pose: 'loaf', lines: ['牠守著廚房排氣口的那塊暖地。'] });
   G.audio.loop({ id: 'linklane~vent', name: 'ventilation', at: [30.3, 2.6, -27.2], zone: 'linklane', vol: .16, range: 7 });
-  z.nav({ 'lk.w': [23, 0, -28.4], 'lk.m': [31.0, 0, -28.95], 'lk.e': [34.5, 0, -28.9] }, [['elane.link', 'lk.w'], ['lk.w', 'link.mid'], ['lk.w', 'p.hotelBack'], ['link.mid', 'lk.m'], ['lk.m', 'lk.e']]);
+  z.nav({ 'lk.w': [23, 0, -28.4], 'lk.m': [31.0, 0, -28.95], 'lk.e': [34.5, 0, -28.9] }, [['elane.link', 'lk.w'], ['lk.w', 'link.mid'], ['lk.w', 'p.hotelBack', 'hotel.back'], ['link.mid', 'lk.m'], ['lk.m', 'lk.e']]);
   z.finish(); return z;
 }
 /** 牆上的水龍頭：開著會流水 */

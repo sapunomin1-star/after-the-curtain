@@ -70,7 +70,7 @@ function marquee(z) {
 
 function signs(z) {
   const blade = X.neon(z, { at: [-4.8, 7.5, F + .98], text: '銀星', size: 1.32, vertical: true, color: '#ff5140', border: '#63e0d6', back: 'box', blade: true, double: true, flicker: .12, circuit: 'front' }); z.light({ at: [-3.6, 7.4, -4.9], color: '#ff6a52', intensity: 15, distance: 9, circuit: 'front', priority: 1.1 }); for (const y of [6.0, 9.2]) z.box({ c: [-4.8, y, F + .16], size: [.08, .08, .5], mat: M.iron });
-  X.letters(z, { at: [.0, 9.1, F + .13], text: '銀星大戲院', size: .92, depth: .1, gap: .62, lit: '#ffcf7a', circuit: 'front' });
+  for (const y of [8.86, 9.36]) z.box({ c: [0, y, F + .265], size: [7.5, .045, .03], mat: M.iron }); X.letters(z, { at: [.0, 9.1, F + .33], text: '銀星大戲院', size: .92, depth: .1, gap: .62, lit: '#ffcf7a', circuit: 'front' });
   // 屋頂的招牌開關箱
   const B = z.at([-6.2, ROOF1 + .75, -7.17], PI); B.box({ c: [0, 0, .07], size: [.42, .56, .14], mat: M.tin, bevel: .006, seg: 1 }); z.cyl({ at: [-6.2, ROOF1, -7.24], r: .02, h: .5, seg: 8, mat: M.iron }); B.plane({ c: [0, .17, .1412], size: [.3, .08], mat: plate('neonbox', [['招牌電源', .54, 70]], { w: 420, h: 112, bg: '#d8cdab', fg: '#262019', metal: 0, rough: .8 }) });
   z.toggle({ id: 'theatre.shell.neon', at: W(B.world([0, -.06, .142])), rot: PI, style: 'breaker', label: '霓虹招牌的電源', on: true, onChange: on => { blade.set?.(on); if (!on) G.ui.caption('整面牆暗了一截。街對面，有人抬起頭。'); } });

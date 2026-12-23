@@ -1,5 +1,5 @@
 // 舊館共用建築片段：兩段式牆面、釘死的窗、柱、破天花、貼花、痕跡。
-import { THREE, G, PI, FACE, OLDWOOD, DARKWOOD, PALE, IRON, pl, wins, rng, beam, sheet, chalk } from './shared.js';
+import { THREE, G, PI, FACE, OLDWOOD, DARKWOOD, PALE, IRON, pl, wins, rng, beam, sheet, album, chalk } from './shared.js';
 import { pictureMat, drawTexture } from '../../engine/materials.js';
 
 /** 牆：下段護牆板、上段壁面，共用同一組開口（開口 y 相對 y） */
@@ -40,18 +40,20 @@ export function decal(z, key, { c, rot = 0, size, w = 512, h, draw, rough = .95,
   z.plane({ c, rot, size, mat: m });
 }
 export const FLOOR = [-PI / 2, 0, 0];
-/** 水漬：不規則的邊、乾掉的水線 */
-export const stain = (z, key, c, size, rot = FLOOR, col = '58,44,28') => { const k = Math.abs(Math.round(key)) % 5; decal(z, 'stain' + k + col, { c, rot, size, w: 384, h: 384, draw: (x, w, h) => {
-  const r = rng(k * 17 + 3), blob = (cx, cy, R, ph) => { x.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * PI * 2, q = R * (1 + .2 * Math.sin(a * 2 + ph) + .11 * Math.sin(a * 3 - ph * 2) + .06 * Math.sin(a * 7 + ph * 3) + .03 * Math.sin(a * 13 + ph)); i ? x.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q) : x.moveTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } x.closePath(); };
-  for (let i = 0; i < 6; i++) { const cx = w * (.38 + r() * .24), cy = h * (.38 + r() * .24), R = w * (.11 + r() * .13), ph = r() * 9; x.save(); x.shadowColor = `rgba(${col},.4)`; x.shadowBlur = 44; x.shadowOffsetX = 3000; x.fillStyle = '#000'; blob(cx - 3000, cy, R, ph); x.fill(); x.shadowColor = `rgba(${col},.3)`; x.shadowBlur = 7; x.strokeStyle = '#000'; x.lineWidth = 2; blob(cx - 3000, cy, R * 1.12, ph); x.stroke(); x.restore(); }
-  x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 700; i++) { x.fillStyle = `rgba(0,0,0,${r() * .16})`; x.beginPath(); x.arc(r() * w, r() * h, 2 + r() * 9, 0, 7); x.fill(); } } }); };
+const stainArt = (k, col) => (x, w, h) => {
+  const r = rng(k * 17 + 3), B = w / 384, blob = (cx, cy, R, ph) => { x.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * PI * 2, q = R * (1 + .2 * Math.sin(a * 2 + ph) + .11 * Math.sin(a * 3 - ph * 2) + .06 * Math.sin(a * 7 + ph * 3) + .03 * Math.sin(a * 13 + ph)); i ? x.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q) : x.moveTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } x.closePath(); };
+  for (let i = 0; i < 6; i++) { const cx = w * (.38 + r() * .24), cy = h * (.38 + r() * .24), R = w * (.11 + r() * .13), ph = r() * 9; x.save(); x.shadowColor = `rgba(${col},.4)`; x.shadowBlur = 44 * B; x.shadowOffsetX = 3000; x.fillStyle = '#000'; blob(cx - 3000, cy, R, ph); x.fill(); x.shadowColor = `rgba(${col},.3)`; x.shadowBlur = 7; x.strokeStyle = '#000'; x.lineWidth = 2; blob(cx - 3000, cy, R * 1.12, ph); x.stroke(); x.restore(); }
+  x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 700; i++) { x.fillStyle = `rgba(0,0,0,${r() * .16})`; x.beginPath(); x.arc(r() * w, r() * h, 2 + r() * 9, 0, 7); x.fill(); } };
 /** 手寫紙片的 build：正反兩面 */
 export const slip = (w, h, front, back) => B => { B.box({ c: [0, 0, 0], size: [w, .0012, h], mat: ['paper', { color: '#e3d6b4' }] }); if (front) B.plane({ c: [0, .0009, 0], size: [w, h], rot: FLOOR, mat: front }); if (back) B.plane({ c: [0, -.0009, 0], size: [w, h], rot: [PI / 2, 0, 0], mat: back }); };
-/** 剝落的灰泥：露出紅磚。k 0–3 為形狀；c 牆面點、rot 朝外 */
-export function peel(z, k, c, rot, size, op = 1) {
-  decal(z, 'peel' + k, { c, rot, size, w: 512, h: 512, op, draw: (x, w, h) => {
+const peelArt = k => (x, w, h) => {
     const r = rng(k * 53 + 11), P = [], n = 90, ph = [r() * 6, r() * 6, r() * 6]; for (let i = 0; i < n; i++) { const a = i / n * PI * 2, R = .26 + (.03 + k % 3 * .03) * Math.sin(a * 2 + ph[0]) + .04 * Math.sin(a * 3 + ph[1]) + .03 * Math.sin(a * 5 + ph[2] * 2) + .022 * Math.sin(a * 11 + ph[2]) + r() * .014; P.push([w / 2 + Math.cos(a) * R * w, h / 2 + Math.sin(a) * R * h]); }
     const path = (o = 0) => { x.beginPath(); P.forEach(([a, b], i) => { const d = Math.hypot(a - w / 2, b - h / 2), e = 1 + o / d; i ? x.lineTo(w / 2 + (a - w / 2) * e, h / 2 + (b - h / 2) * e) : x.moveTo(w / 2 + (a - w / 2) * e, h / 2 + (b - h / 2) * e); }); x.closePath(); };
     x.save(); x.globalAlpha = .5; x.fillStyle = '#5f5849'; path(26); x.fill(); x.globalAlpha = 1; x.fillStyle = '#9a927c'; path(6); x.fill(); x.translate(0, 3); path(0); x.clip(); x.fillStyle = '#4b423a'; x.fillRect(0, 0, w, h); const bw = 86, bh = 30; for (let j = 0; j < h / bh; j++) for (let i = -1; i < w / bw; i++) { const q = 74 + r() * 40 | 0; x.fillStyle = `rgb(${q + 34},${q + 2 + r() * 10 | 0},${q - 10 | 0})`; x.fillRect(i * bw + (j % 2 ? bw / 2 : 0) + 3, j * bh + 3, bw - 6, bh - 6); } for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${r() < .5 ? '20,12,8' : '150,130,110'},.16)`; x.fillRect(r() * w, r() * h, 2 + r() * 5, 2 + r() * 4); }
-    x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 14; path(2); x.stroke(); x.restore(); for (let i = 0; i < 5; i++) { let a = r() * 6.3, px = w / 2 + Math.cos(a) * w * .34, py = h / 2 + Math.sin(a) * h * .34; x.strokeStyle = 'rgba(48,42,34,.6)'; x.lineWidth = 2; x.beginPath(); x.moveTo(px, py); for (let k2 = 0; k2 < 6; k2++) { a += (r() - .5) * 1.2; px += Math.cos(a) * 16; py += Math.sin(a) * 16; x.lineTo(px, py); } x.stroke(); } } });
-}
+    x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 14; path(2); x.stroke(); x.restore(); for (let i = 0; i < 5; i++) { let a = r() * 6.3, px = w / 2 + Math.cos(a) * w * .34, py = h / 2 + Math.sin(a) * h * .34; x.strokeStyle = 'rgba(48,42,34,.6)'; x.lineWidth = 2; x.beginPath(); x.moveTo(px, py); for (let k2 = 0; k2 < 6; k2++) { a += (r() - .5) * 1.2; px += Math.cos(a) * 16; py += Math.sin(a) * 16; x.lineTo(px, py); } x.stroke(); } };
+/* 污漬與剝落共用一張圖集：每區只多一次繪製 */
+const COLS = ['58,44,28', '46,38,26', '20,20,16'], grime = (...a) => (GR ||= album('grime', 2048, 942, [...[0, 1, 2, 3].map(k => ['p' + k, 448, 448, peelArt(k), 512, 512]), ...COLS.flatMap((c, j) => [0, 1, 2, 3, 4].map(k => ['s' + j + k, 232, 232, stainArt(k, c), 384, 384]))], { blend: true, rough: .95 }, m => { m.alphaTest = .02; m.polygonOffset = true; m.polygonOffsetFactor = -3; m.name = 'plain'; }))(...a); let GR;
+/** 水漬：不規則的邊、乾掉的水線 */
+export const stain = (z, key, c, size, rot = FLOOR, col = COLS[0]) => grime(z, 's' + COLS.indexOf(col) + Math.abs(Math.round(key)) % 5, { c, rot, size });
+/** 剝落的灰泥：露出紅磚。k 0–3 為形狀；c 牆面點、rot 朝外 */
+export const peel = (z, k, c, rot, size) => grime(z, 'p' + k, { c, rot, size });

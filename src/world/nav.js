@@ -8,7 +8,7 @@ export function makeNav() {
   const api = {
     nodes,
     node(id, p, zone) { if (nodes.has(id)) { console.warn('重複的導航節點', id); return; } nodes.set(id, { id, p: new THREE.Vector3(...p), zone, links: new Map() }); },
-    link(a, b, door, o = {}) { const x = nodes.get(a), y = nodes.get(b); if (!x || !y) { console.error('導航連線缺少節點', a, b); return; } const c = o.cost || x.p.distanceTo(y.p) * (1 + Math.abs(x.p.y - y.p.y) * .1); x.links.set(b, { c, door }); y.links.set(a, { c, door }); },
+    link(a, b, door, o = {}) { const x = nodes.get(a), y = nodes.get(b); if (!x || !y) { console.error('導航連線缺少節點', a, b); return; } door ??= x.links.get(b)?.door; const c = o.cost || x.p.distanceTo(y.p) * (1 + Math.abs(x.p.y - y.p.y) * .1); x.links.set(b, { c, door }); y.links.set(a, { c, door }); },
     /** 最近的節點。同層優先；needSight 時需無遮擋 */
     nearest(p, { zone, sight = false, max = 40 } = {}) { let best = null, bd = max; for (const n of nodes.values()) { if (zone && n.zone !== zone) continue; if (!n.links.size) continue; const d = Math.hypot(n.p.x - p.x, (n.p.y - p.y) * 4, n.p.z - p.z); if (d >= bd) continue; if (sight && G.physics.blocked(new THREE.Vector3(p.x, p.y + .9, p.z), new THREE.Vector3(n.p.x, n.p.y + .9, n.p.z), { predicate: m => !m.node })) continue; best = n; bd = d; } return best; },
     /** 回傳節點 id 陣列；avoid(linkInfo, a, b) 為 true 時不走該連線 */
