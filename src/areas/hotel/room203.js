@@ -85,11 +85,27 @@ function living(z) {
   // 掛在繩上的照片
   z.cyl({ c: [24.0, 5.72, -9.95], r: .0025, h: 5.7, axis: 'x', seg: 5, mat: ['fabric', { color: '#cfc7b2' }] });
   [['rain', 22.6, '一扇亮著的窗，窗外有人在雨裡等。背面寫著：「沒有用。沒有新聞。」'], ['crowd', 23.5, '今晚首映的人潮。他在一個人的臉上畫了十字，那張臉沒有看鏡頭，在看錶。'], ['tower', 24.5, '銀星大戲院的兩座塔，白天拍的。視角很高，畫面下緣有一截矮牆。'], ['child', 25.4, '一個小女孩，笑的時候用手遮住嘴。這張沒有寫價錢。']].forEach(([k, x, t], i) => { z.item({ id: 'room203.print' + i, name: '晾著的照片', at: [x, 5.61, -9.95], rot: [0, .12 * (i % 2 ? 1 : -1), 0], take: false, build: B => { B.box({ c: [0, 0, 0], size: [.24, .176, .003], mat: ['paper', { color: '#d9d2bd' }] }); for (const s of [0, PI]) B.plane({ c: [0, 0, s ? -.0018 : .0018], size: [.24, .176], rot: s, mat: s ? note('back' + i, .24, .176, ['', ['沒有用', '看錶的人', '兩座塔', '不賣'][i]], { size: 60 }) : ARTS[k] }); B.box({ c: [.06, .095, 0], size: [.012, .05, .014], mat: ['wood', { color: '#b98a54' }] }); }, desc: t }); });
+  // 窗邊的裁紙桌
+  cutting(z);
   // 門縫下的催租單
   z.reading({ id: 'room203.rent', at: [26.35, Y + .003, -13.7], rot: 1.2, title: '門縫下塞進來的字條', style: 'slip', build: flat(.14, .09, note('rent', .14, .09, ['趙先生', '十二月起漲價'], { size: 40, top: .3 })), pages: ['<p>趙先生：</p><p>十二月起東側房間每月減五元（因雨棚），另加共同美觀費分攤。</p><p>加起來是漲。</p><p class="right">櫃台</p><p class="dim">背面有鞋印，踩過又踩回去。</p>'] });
   z.look({ id: 'room203.peep', at: [26.84, 5.075, PEEP.c], size: [.03, .12, .12], label: '牆上的小孔', text: '有光從走廊那邊漏進來。孔的旁邊，用鉛筆寫著「知道啦」。' });
   track(z, Y, [[26.2, -14], [23.8, -14.2], [22.9, -16.0]], { s: .95 });
 }
+
+/** 西窗下：裁紙刀、墨水漬、裁下來的邊；南端牆上釘著舊作 */
+function cutting(z) {
+  const t = I.diningTable(z, { at: [21.72, Y, -14.55], rot: W, w: 1.15, d: .72 }), T = t.on(0, 0)[1], B = z.at([21.72, T, -14.7], W), iron = ['metal', { color: '#6f7876', rough: .3 }]; I.stool(z, { at: [22.55, Y, -14.5], style: 'wood' });
+  B.box({ at: [0, 0, 0], size: [.4, .022, .32], mat: ['wood', { color: '#4a5a4c' }], bevel: .004 }); for (let i = 0; i < 9; i++) B.box({ c: [-.16 + i * .04, .0225, 0], size: [.0015, .001, .3], mat: ['plain', { color: '#c9c2a4' }] }); B.box({ c: [.19, .026, 0], size: [.012, .008, .32], mat: iron });
+  B.at([-.02, .0235, .02], .06).plane({ c: [0, .001, 0], size: [.18, .24], rot: [-W, 0, 0], mat: ARTS.tower });
+  z.hinged({ id: 'room203.cutter', at: B.world([.205, .04, -.15]).toArray(), rot: W, axis: 'x', angle: -.95, solid: false, label: '裁紙刀', verb: '提起刀臂', build: N => { N.box({ c: [0, 0, .16], size: [.012, .022, .36], mat: iron }); N.cyl({ c: [0, .004, .37], r: .012, h: .09, axis: 'z', seg: 12, mat: ['wood', { color: '#2a1a10' }] }); N.cyl({ c: [0, 0, 0], r: .014, h: .03, axis: 'x', seg: 12, mat: 'brass' }); }, sounds: { open: 'lever', close: 'lever', shut: 'punch' }, onOpen: () => { if (!got('room203.cutsaid')) { G.state.obj('room203.cutsaid', 1); G.ui.caption('刀口很利。刀座的縫裡卡著黑色的藥膜屑，今天的。'); } } });
+  const N = z.at([21.72, T, -14.12], W + .2); N.at([.1, 0, .05], .5).box({ at: [0, 0, 0], size: [.26, .03, .32], mat: ['paper', { color: '#cfc8b4' }] }); I.cup(z, { at: t.on(-.46, .2) }); I.ashtray(z, { at: t.on(.47, -.2), butts: 4 });
+  const b = I.wastebasket(z, { at: [21.55, Y, -15.42], papers: 3 }); z.item({ id: 'room203.offcut', name: '裁下來的邊', at: b.inside(.02, .02, .13), rot: [.5, .6, .2], take: false, build: B => { for (let i = 0; i < 4; i++) { const q = B.at([i * .016 - .024, i * .002, 0], i * .09 - .1); q.box({ c: [0, 0, 0], size: [.03, .001, .17], mat: ['paper', { color: '#d9d2bd' }] }); q.plane({ c: [0, .001, 0], size: [.028, .168], rot: [-W, 0, 0], mat: strip(i) }); q.plane({ c: [0, -.001, 0], size: [.028, .168], rot: [W, 0, 0], mat: note('cutb' + i, .028, .168, ['', '', i === 2 ? '左' : ''], { size: 34 }) }); } }, desc: '相紙的邊，切成好幾條。不只切了一刀。大半是磚牆，其中一條上緣有一塊過曝的白。背面用鉛筆寫著「左」。', inspect: { rot: [.6, .3, 0] } });
+  [['crowd', -8.7, 5.42, .05], ['rain', -9.15, 5.0, -.04], ['tower', -9.5, 5.5, -.02], ['child', -8.35, 4.98, .03]].forEach(([k, q, y, r]) => pinned(.26, .19, ARTS[k])(z.at([21.153, y, q], [0, W, r])));
+  z.look({ id: 'room203.oldwork', at: [21.17, 5.24, -8.95], size: [.04, .8, 1.5], label: '釘在牆上的舊作', text: ['每一張底下都用鉛筆寫著哪一天、登在第幾版。大部分寫的是「未登」。', '小孩那一張沒有寫日期，圖釘換過好幾次。'] });
+  for (const [x, q, n, r] of [[26.35, -10.55, 9, .1], [25.95, -10.5, 5, -.2]]) for (let i = 0; i < n; i++) z.box({ at: [x + Math.sin(i * 2.3) * .012, Y + i * .034, q + Math.cos(i * 1.7) * .012], size: [.4, .032, .29], rot: W + r + Math.sin(i * 1.3) * .05, mat: ['paper', { color: ['#b9b09a', '#c9c1aa', '#aaa08a'][i % 3] }] });
+}
+const strip = i => paint('hotel:strip' + i, 56, 336, (x, w, h) => { x.fillStyle = '#24221f'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 12) for (let k = -1; k < 4; k++) { const v = 34 + ((y * 7 + k * 13 + i * 29) % 22); x.fillStyle = `rgb(${v},${v - 2},${v - 5})`; x.fillRect(k * 24 + (y / 12 % 2) * 12 + 1, y + 1, 22, 10); } if (i === 1) { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#f4efe0'); g.addColorStop(1, '#8d877a'); x.fillStyle = g; x.fillRect(0, 26, w * .8, 78); } });
 
 function darkroom(z) {
   // 白燈：平常關著；紅燈由暗房工作檯控制

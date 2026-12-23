@@ -13,7 +13,7 @@ const PAPER = ['wallpaper', { color: '#4a5a4c' }], PLAS = ['plaster', { color: '
 export function agency() {
   const z = new Zone(ZONES.agency); structure(z); office(z); fileroom(z); lab(z); washroom(z); reception(z); living(z); nav(z); z.finish(); cull(z); return z;
 }
-const up = y => F + y;
+const up = y => F + y, P0 = p => p.toArray ? p.toArray() : p;
 
 /* ───────── 建築 ───────── */
 function structure(z) {
@@ -81,9 +81,9 @@ function office(z) {
   I.wallClock(z, { at: [-.55, up(2.15), 13.9], rot: S, style: 'school', tick: true });
   z.reading({ id: 'agency.licence', title: '營業執照', label: '裱框的執照', style: 'card', at: [-.55, up(1.45), 13.885], rot: S, size: [.36, .28, .05], pages: ['<h3>霧港市政府　營業登記</h3><p>徵信業．第一一七號</p><p>「不得代為裁判，不得代為原諒。」</p><p class="hand">（後面這一句是自己用鋼筆加上去的）</p>'] }); plate(z, [-.55, up(1.45), 13.9], S, '徵信業　第一一七號', .32, .22, { size: 40, bg: '#ddd2b0' });
   // 沙發：休息
-  I.sofa(z, { at: [1.98, F, 11.95], rot: W, seats: 3, kind: 'leather', color: '#4a2c1e', id: 'agency.sofaseat', lift: true }); const so = G.interact.openables.get('agency.sofaseat.lift') ? 'agency.sofaseat.lift' : null;
-  rest(z, [1.95, up(.46), 11.6]);
-  if (so) z.item({ id: 'agency.sofacoin', name: '卡在沙發縫的硬幣', label: '硬幣', item: 'coin', quick: true, inside: so, at: [1.95, up(.3), 12.7], build: MODELS.coin.build });
+  const sf = I.sofa(z, { at: [1.98, F, 11.95], rot: W, seats: 3, kind: 'leather', color: '#4a2c1e', id: 'agency.sofaseat', lift: true }), so = sf.under;
+  rest(z, [1.95, up(.46), 12.33]);
+  if (so) z.item({ id: 'agency.sofacoin', name: '卡在沙發縫的硬幣', label: '硬幣', item: 'coin', quick: true, inside: so.inside, at: P0(so.at(.06, .08, .003)), build: MODELS.coin.build });
   I.coffeeTable(z, { at: [.85, F, 11.95], rot: H, w: 1.0, d: .48 }); z.item({ id: 'agency.tapebox', name: '便當盒', desc: '樓下的。洗乾淨了，還沒還。裡面放了三顆柳丁糖。', take: false, at: [.85, up(.42) + .03, 12.2], rot: .3, build: B => { B.box({ c: [0, 0, 0], size: [.17, .055, .12], mat: ['metal', { color: '#b4b8b4', rough: .35 }], bevel: .014 }); B.box({ c: [0, .018, 0], size: [.174, .012, .124], mat: ['metal', { color: '#a5aaa6', rough: .35 }], bevel: .004 }); } });
   I.papers(z, { at: [.85, up(.42), 11.7], rot: .5, n: 5, kind: 'news', spread: .06 }); z.item({ id: 'agency.blanket', name: '毛毯', desc: '摺得很整齊。她大部分的覺是在這裡睡的。', take: false, at: [1.98, up(.5), 12.72], rot: 0, build: B => { for (let i = 0; i < 3; i++) B.box({ c: [0, -.03 + i * .03, 0], size: [.44, .03, .3], mat: ['fabric', { color: i === 1 ? '#5b2f2a' : '#7a4a36' }], bevel: .012 }); } });
   const fl = I.floorLamp(z, { id: 'agency.floorlamp', at: [2.1, F, 13.45], style: 'reading', intensity: 9, distance: 5 });
@@ -120,7 +120,7 @@ function map(z, at) { // 霧港全圖
 /** 在沙發上休息，選擇等到幾點 */
 function rest(z, at) {
   const opts = [[T(22, 30), '晚上十點半'], [T(23, 0), '晚上十一點'], [T(24, 0), '午夜'], [T(24, 35), '零點三十五分'], [T(25, 30), '一點半'], [T(27, 0), '凌晨三點'], [T(28, 30), '凌晨四點半'], [T(29, 45), '清晨五點三刻']];
-  z.use({ id: 'agency.rest', at, size: [.8, .3, 1.9], label: '沙發', verb: '躺一下', range: 2.1, use: async () => {
+  z.use({ id: 'agency.rest', at, size: [.8, .3, 1.3], label: '沙發', verb: '躺一下', range: 2.1, use: async () => {
     const now = G.state.S.time, list = opts.filter(o => o[0] > now + 300).slice(0, 5), f = t => `${String(Math.floor(t / 3600) % 24).padStart(2, '0')}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`;
     if (!list.length) { say('天快亮了。現在睡著，就什麼都趕不上了。'); return; }
     const v = await G.ui.choose({ title: '躺到幾點？', text: `現在 ${f(now)}。雨打在鐵皮雨棚上，節奏很穩。`, options: [{ label: '十五分鐘就好', note: f(now + 900), value: now + 900 }, ...list.map(([t, n]) => ({ label: n, note: f(t), value: t }))] });
@@ -159,7 +159,7 @@ function lab(z) {
     const s1 = P(c.shelf(1, .1, .02)); tool(z, 'luminol', { id: 'agency.luminol', at: [s1[0], s1[1] + MODELS.luminol.rest, s1[2]], rot: W, inside: 'agency.chem.doorR', desc: MODELS.luminol.desc });
     for (const [i, x, col, hh] of [[0, -.3, '#7a3f1a', .15], [0, -.12, '#2f5a4a', .13], [0, .12, '#7a3f1a', .16], [1, -.28, '#4a6a86', .14], [2, -.3, '#8a7a3a', .12], [2, -.1, '#7a3f1a', .17], [2, .2, '#c8cfd0', .1], [3, -.2, '#7a3f1a', .13]]) { const b = z.at(P(c.shelf(i, x, -.03)), W); b.cyl({ at: [0, 0, 0], r: .034, h: hh * .72, mat: tint(col, .8) }); b.cyl({ at: [0, hh * .72, 0], r: .014, h: hh * .28, mat: tint(col, .8) }); b.cyl({ at: [0, hh * .96, 0], r: .017, h: .02, mat: plain('#1b1a18', .4) }); b.plane({ c: [0, hh * .36, .035], size: [.045, .04], mat: labelMat(['碘', '硝酸銀', '定影', '酒精', '丙酮', '硫代', '棉', '水'][(i * 3 + (x * 10 | 0) + 9) % 8], { w: 90, h: 80, bg: '#e6dcc0', fg: '#2a1d12', size: 34 }) }); }
     z.reading({ id: 'agency.labnote', title: '發光氨的用法', label: '櫃門上的字條', style: 'slip', inside: 'agency.chem.lowL', at: P(c.low(-.2, .1)), rot: W, build: sheet('lbn', .14, .16, (x) => { hand(x, '要全黑。', 24, 36, 24); hand(x, '噴一次，等三秒。', 24, 78, 18); hand(x, '漂白水也會亮。', 24, 112, 18); }), pages: ['<p class="hand">發光氨：<br>要全黑。關燈、關手電筒。<br>噴一次，等三秒。藍的才算。<br><br>漂白水也會亮。鐵鏽也會。<br>亮了只代表「這裡擦過」，不代表是誰。</p>'] });
-    I.basin(z, { id: 'agency.labsink', at: [4.6, F, 11.4], rot: S, style: 'wall' });
+    I.basin(z, { id: 'agency.labsink', at: [4.6, F, 11.175], rot: S, style: 'wall' });
     I.stool(z, { id: 'agency.labstool', at: [3.4, F, 8.6], style: 'wood', h: .6 });
     I.curtains(z, { id: 'agency.blackout', at: [4.2, up(2.32), 7.17], rot: 0, w: 1.15, h: 1.25, kind: 'fabric', color: '#141414', open: 0 });
   }, () => (obj('agency.labdoor') || 0) > .02 || op.amount > .01);
@@ -180,8 +180,8 @@ function washroom(z) {
   const op = z.door({ id: 'agency.washdoor', at: [3.4, F, 13.96], rot: 0, w: .8, h: 2.1, color: '#5b6a60', label: '盥洗室的門', depth: .16, trim: DARK, swing: 1 }), P = p => p.toArray ? p.toArray() : p;
   room(z, [[2.5, 11.4, 6, 14]], () => {
     I.bathtub(z, { id: 'agency.tub', at: [4.92, F + .012, 11.95], rot: S, water: 0 });
-    const t = I.toilet(z, { id: 'agency.wc', at: [5.85, F + .012, 13.3], rot: W }); if (t.tank) z.item({ id: 'agency.watch', name: '防水袋裡的懷錶', desc: '走得很準。袋子上寫：「阿成寄放。等他不搬了再還。」', take: false, inside: t.tank.id, at: P(t.tank.inside(.02, .05)), build: B => { B.cyl({ c: [0, 0, 0], r: .024, h: .01, axis: 'z', seg: 28, mat: ['metal', { color: '#c8c4b6', rough: .25 }] }); B.cyl({ c: [0, 0, .0055], r: .02, h: .001, axis: 'z', seg: 28, mat: plain('#efe8d4') }); B.torus({ c: [0, .03, 0], r: .007, t: .0015, mat: 'metal' }); B.box({ c: [0, .007, .0065], size: [.0015, .014, .001], mat: 'black' }); B.box({ c: [.005, 0, .0065], size: [.011, .0015, .001], mat: 'black' }); } });
-    I.basin(z, { id: 'agency.basin', at: [3.12, F + .012, 11.52], rot: 0 });
+    const t = I.toilet(z, { id: 'agency.wc', at: [5.495, F + .012, 13.3], rot: W }); if (t.tank) z.item({ id: 'agency.watch', name: '防水袋裡的懷錶', desc: '走得很準。袋子上寫：「阿成寄放。等他不搬了再還。」', take: false, inside: t.tank.id, at: P(t.tank.inside(.02, .05)), build: B => { B.cyl({ c: [0, 0, 0], r: .024, h: .01, axis: 'z', seg: 28, mat: ['metal', { color: '#c8c4b6', rough: .25 }] }); B.cyl({ c: [0, 0, .0055], r: .02, h: .001, axis: 'z', seg: 28, mat: plain('#efe8d4') }); B.torus({ c: [0, .03, 0], r: .007, t: .0015, mat: 'metal' }); B.box({ c: [0, .007, .0065], size: [.0015, .014, .001], mat: 'black' }); B.box({ c: [.005, 0, .0065], size: [.011, .0015, .001], mat: 'black' }); } });
+    I.basin(z, { id: 'agency.basin', at: [3.12, F + .012, 11.745], rot: 0 });
     const w = I.wallCupboard(z, { id: 'agency.medicine', at: [3.12, up(1.42), 11.52], rot: 0, w: .56, mirror: true, single: true, shelves: 2, d: .16 }); z.item({ id: 'agency.pills', name: '安眠藥', desc: '開藥日期是三年前。滿的。', take: false, inside: 'agency.medicine.door0', at: P(w.shelf(1, .08, 0, .035)), build: B => { B.cyl({ c: [0, 0, 0], r: .018, h: .06, mat: tint('#7a4a1e', .8) }); B.cyl({ c: [0, .036, 0], r: .019, h: .014, mat: plain('#e9e4d6') }); B.plane({ c: [0, 0, .0185], size: [.028, .03], mat: labelMat('睡前', { w: 60, h: 64, bg: '#efe8d4', fg: '#2a1d12', size: 26 }) }); } });
   }, () => (obj('agency.washdoor') || 0) > .02 || op.amount > .01);
   // 管線漏水：樓下廚房那只桶子的正上方

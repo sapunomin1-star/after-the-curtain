@@ -12,7 +12,7 @@ export function street() {
   const z = new Zone(ZONES.street), asphalt = ['asphalt', { color: '#34383c' }], pave = ['tile', { color: '#74767a', tile: 3.4, rough: .42 }];
   /* ── 地面 ── 車道低 12 公分；兩端往外延伸到霧裡 */
   const PIT = [51.6, 1.5, 55.2, 3.3];
-  z.floor({ rect: [-78, -4, 88, -1.15], y: ROAD, mat: asphalt, t: .3 }); z.floor({ rect: [-78, -1.15, 88, 1.15], y: ROAD, mat: ['cobble', { color: '#4c4f50' }], t: .3 }); z.floor({ rect: [-78, 1.15, 88, 4], y: ROAD, mat: asphalt, t: .3, holes: [PIT] });
+  z.floor({ rect: [-78, -4, 88, -1.15], y: ROAD, mat: asphalt, t: .3 }); z.floor({ rect: [-78, -1.15, 88, 1.15], y: ROAD, mat: ['cobble', { color: '#4c4f50' }], t: .3 }); z.floor({ rect: [-78, 1.15, PIT[0] - .6, 4], y: ROAD, mat: asphalt, t: .3 }); z.floor({ rect: [PIT[0] - .6, 1.15, 88, 4], y: ROAD, mat: asphalt, t: .3, holes: [PIT] });
   z.floor({ rect: [-78, -7, 88, -4], y: 0, mat: pave, t: .4 }); z.floor({ rect: [-78, 4, 88, 7], y: 0, mat: pave, t: .4 });
   for (const s of [-1, 1]) { z.box({ c: [5, ROAD + .004, s * .535], size: [166, .02, .06], mat: steel }); z.box({ c: [5, ROAD + .001, s * .475], size: [166, .012, .04], mat: matte('#141516') }); }
   kerb(z, [38.2, -4], [-60, -4], ROAD); kerb(z, [72, -4], [43.8, -4], ROAD); kerb(z, [-60, 4], [72, 4], ROAD);

@@ -8,7 +8,7 @@ const SPEED = { walk: 2.5, run: 4.7, crouch: 1.25 };
 
 export function makePlayer(camera) {
   const { physics } = G, { world, RAPIER } = physics;
-  const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 1, 0));
+  const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 1, 0)); body.isPlayer = true; physics.player = body;
   let half = STAND / 2 - R;
   const collider = world.createCollider(RAPIER.ColliderDesc.capsule(half, R).setCollisionGroups(physics.groups(GROUP.PLAYER, 0xffff)).setFriction(0), body);
   physics.info.set(collider.handle, { player: true });

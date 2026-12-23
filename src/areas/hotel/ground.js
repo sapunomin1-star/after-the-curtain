@@ -50,7 +50,7 @@ function structure(z) {
   z.door({ id: 'hotel.front', at: [28, 0, -7], w: 1.6, h: 2.3, double: true, style: 'glass', color: '#4a2c1a', label: '旅社大門', depth: .32, auto: 7 });
   Dr.back = z.door({ id: 'hotel.back', at: [23, 0, -27], w: 1, style: 'metal', mat: ['painted', { color: '#4a5a52' }], label: '旅社後門', depth: .32, trim: P.iron, handle: 'lever', onOpen: () => G.state.obj('hotel.back#u', 1),
     lock: { when: () => G.player.pos.z < -27, msg: '後門從裡面拉上了插銷。' } });
-  const D = {}; D.wash = z.door({ id: 'hotel1.washdoor', at: [25.9, 0, -18.25], style: 'plain', color: '#6b7a6c', label: '洗衣間', depth: .2 }); D.dine = z.door({ id: 'hotel1.dinedoor', at: [29.2, 0, -18.25], style: 'glass', color: '#5a3520', label: '旅客飯廳', depth: .2, opened: true }); D.wc = z.door({ id: 'hotel1.wcdoor', at: [24.5, 0, -16.9], rot: W, w: .8, style: 'vent', color: '#7c8a7a', label: '廁所', depth: .2 });
+  const D = {}; D.wash = z.door({ id: 'hotel1.washdoor', at: [25.9, 0, -18.25], style: 'plain', color: '#6b7a6c', label: '洗衣間', depth: .2 }); D.dine = z.door({ id: 'hotel1.dinedoor', at: [29.2, 0, -18.25], style: 'porthole', color: '#5a3520', label: '旅客飯廳', depth: .2, opened: true }); D.wc = z.door({ id: 'hotel1.wcdoor', at: [24.5, 0, -16.9], rot: W, w: .8, style: 'vent', color: '#7c8a7a', label: '廁所', depth: .2 });
   D.store = z.door({ id: 'hotel1.store', at: [33.1, 0, -24.6], rot: W, w: .75, h: 1.9, style: 'plain', color: '#54402c', label: '儲藏室', depth: .2 });
   for (const [t, c, r] of [['洗衣間　非請勿入', [25.9, 2.32, -18.16], 0], ['旅客飯廳', [29.2, 2.32, -18.16], 0], ['廁　所', [24.59, 2.32, -16.9], W]]) z.box({ c, size: [t.length * .085, .13, .012], rot: r, mat: P.trim, faces: { pz: labelMat(t, { w: t.length * 62, h: 90, bg: '#d9c99c', fg: '#4a1d16' }) } });
   Object.assign(Dr, D);

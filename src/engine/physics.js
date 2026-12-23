@@ -17,6 +17,20 @@ export async function makePhysics() {
   const rot = q => ({ x: q.x, y: q.y, z: q.z, w: q.w });
   const events = new RAPIER.EventQueue(true);
 
+  /* 省下兩件每步都在做的重工：
+     一、門、抽屜等 kinematic 剛體不動時改成 Fixed，要動時才切回來（全世界有一千多個）。
+     二、射線用的查詢結構只在真的有碰撞體變動時重建：結構或瞬移 2 立即、門與剛體 1 每兩步、人物 .5 每六步。 */
+  const T = RAPIER.RigidBodyType, movers = new Map(), BP = RAPIER.RigidBody.prototype, CP = RAPIER.Collider.prototype, WP = RAPIER.World.prototype;
+  const setT = BP.setTranslation, setR = BP.setRotation, glide = b => { const t = b.nextTranslation(), q = b.nextRotation(); setT.call(b, t, false); setR.call(b, q, false); };
+  let dirty = 2, since = 0, idle = 0; const mark = v => { if (v > dirty) dirty = v; };
+  if (!BP.__quiet) {
+    BP.__quiet = { t: BP.setNextKinematicTranslation, r: BP.setNextKinematicRotation, mark, movers }; const Q = BP.__quiet;
+    const wake = b => { if (b.isPlayer) return; if (b.bodyType() === T.Fixed) b.setBodyType(T.KinematicPositionBased, true); Q.movers.set(b, 0); Q.mark(b.isNpc ? .5 : 1); };
+    BP.setNextKinematicTranslation = function (v) { if (!this.isPlayer) { const c = this.translation(); if (Math.abs(c.x - v.x) + Math.abs(c.y - v.y) + Math.abs(c.z - v.z) < 1e-5) { if (this.bodyType() !== T.Fixed) Q.t.call(this, v); return; } wake(this); } return Q.t.call(this, v); };
+    BP.setNextKinematicRotation = function (v) { if (!this.isPlayer) { const c = this.rotation(); if (Math.abs(c.x * v.x + c.y * v.y + c.z * v.z + c.w * v.w) > 1 - 1e-9) { if (this.bodyType() !== T.Fixed) Q.r.call(this, v); return; } wake(this); } return Q.r.call(this, v); };
+    for (const [proto, keys] of [[BP, ['setTranslation', 'setRotation']], [CP, ['setEnabled', 'setTranslation', 'setRotation', 'setHalfExtents', 'setHalfHeight', 'setShape', 'setTranslationWrtParent']], [WP, ['createCollider', 'removeCollider', 'removeRigidBody']]]) for (const k of keys) { const f = proto[k]; if (f) proto[k] = function (...a) { if (!this.isPlayer) Q.mark(2); return f.apply(this, a); }; }
+  } else { BP.__quiet.mark = mark; BP.__quiet.movers = movers; }
+
   function register(collider, meta) { info.set(collider.handle, meta || {}); return collider; }
   const api = {
     RAPIER, world, info, dynamics, GROUP,
@@ -31,7 +45,7 @@ export async function makePhysics() {
     /** 可動剛體。kind: 'kinematic' | 'dynamic' */
     body(kind, obj, { mass, ccd, damping = [.2, .6] } = {}) {
       obj.updateWorldMatrix(true, false); obj.matrixWorld.decompose(tmpV, tmpQ, new THREE.Vector3());
-      const d = (kind === 'dynamic' ? RAPIER.RigidBodyDesc.dynamic() : RAPIER.RigidBodyDesc.kinematicPositionBased())
+      const d = (kind === 'dynamic' ? RAPIER.RigidBodyDesc.dynamic() : RAPIER.RigidBodyDesc.fixed())
         .setTranslation(tmpV.x, tmpV.y, tmpV.z).setRotation(rot(tmpQ)).setLinearDamping(damping[0]).setAngularDamping(damping[1]);
       if (ccd) d.setCcdEnabled(true);
       const b = world.createRigidBody(d);
@@ -81,9 +95,15 @@ export async function makePhysics() {
       world.intersectionsWithShape({ x: p.x, y: p.y + height / 2, z: p.z }, { x: 0, y: 0, z: 0, w: 1 }, new RAPIER.Capsule(half, radius * .92), () => { free = false; return false; }, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(ALL, GROUP.WORLD | GROUP.DOOR), undefined, ignoreBody);
       return free;
     },
-    groups, events, hits: [],
+    groups, events, hits: [], rebuilt: 0, full: 0, player: null,
     step() {
-      world.step(events);
+      /* 完整模擬只在有剛體醒著、或移動中的門與抽屜旁邊有剛體時才跑；其餘時候只搬動門與玩家自己。 */
+      let full = ++idle >= 180; if (!full) for (const r of dynamics) { if (!r.body.isSleeping()) { full = true; break; } for (const b of movers.keys()) { const a = b.translation(), c = r.body.translation(); if (Math.abs(a.x - c.x) < 2.6 && Math.abs(a.y - c.y) < 2.6 && Math.abs(a.z - c.z) < 2.6) { full = true; break; } } if (full) break; }
+      if (full) { idle = 0; api.full++; world.physicsPipeline.step(world.gravity, world.integrationParameters, world.islands, world.broadPhase, world.narrowPhase, world.bodies, world.colliders, world.impulseJoints, world.multibodyJoints, world.ccdSolver, events); }
+      else { for (const b of movers.keys()) if (b.isValid()) glide(b); if (api.player) glide(api.player); world.propagateModifiedBodyPositionsToColliders(); }
+      for (const [b, n] of movers) if (n > 2) { movers.delete(b); if (b.isValid() && b.bodyType() !== T.Fixed) b.setBodyType(T.Fixed, false); } else movers.set(b, n + 1);
+      if (dirty < 1) for (const r of dynamics) if (!r.body.isSleeping()) { dirty = 1; break; }
+      if (++since >= (dirty > 1 ? 1 : dirty === 1 ? 2 : dirty ? 6 : Infinity)) { world.queryPipeline.update(world.colliders); dirty = since = 0; api.rebuilt++; }
       api.hits.length = 0;
       events.drainContactForceEvents(e => { const c = world.getCollider(e.collider1()), d = world.getCollider(e.collider2()); const b = [c, d].find(x => x?.parent()?.userData?.obj); if (b) api.hits.push({ rec: b.parent().userData, force: e.maxForceMagnitude(), other: info.get((b === c ? d : c)?.handle) || {} }); });
     },

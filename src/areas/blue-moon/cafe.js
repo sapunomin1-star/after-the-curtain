@@ -166,7 +166,7 @@ function stage(z) {
 
 /* ───────── 廚房 ───────── */
 function kitchen(z) {
-  z.door({ id: 'cafe.kitchendoor', at: [4.9, 0, 15.85], rot: 0, w: .9, h: 2.08, style: 'porthole', color: '#3a4a44', label: '廚房的門', depth: .16, trim: DARK });
+  z.door({ id: 'cafe.kitchendoor', at: [4.9, 0, 15.85], rot: 0, w: .9, h: 2.08, style: 'porthole', swing: -1, color: '#3a4a44', label: '廚房的門', depth: .16, trim: DARK });
   const box = [[1.8, 15.7, 5.9, 18.9]], vis = () => { const p = G.camera.position; return (obj('cafe.hatch') || 0) > .02 || (obj('cafe.kitchendoor') || 0) > .02 || G.interact.openables.get('cafe.kitchendoor')?.amount > .01 || G.interact.openables.get('cafe.hatch')?.amount > .01; };
   // 出餐口：拉板
   z.box({ c: [2.9, 1.03, 15.85], size: [1.16, .05, .42], mat: wood('#5b3319'), solid: true, bevel: .008 }); for (const s of [-1, 1]) z.box({ c: [2.9 + s * .54, 1.47, 15.85], size: [.08, .86, .18], mat: DARK }); z.box({ c: [2.9, 1.9, 15.85], size: [1.16, .08, .18], mat: DARK });
@@ -232,6 +232,6 @@ function lights(z) {
 
 /* ───────── 巡路 ───────── */
 function nav(z) {
-  z.nav({ 'cafe.in': [0, 0, 8.3], 'cafe.n1': [-5.6, 0, 9.9], 'cafe.n2': [-6.6, 0, 12.6], 'cafe.n3': [-6.3, 0, 14.6], 'cafe.n4': [-1, 0, 12.6], 'cafe.n5': [2.3, 0, 12.4], 'cafe.n6': [2.4, 0, 15.2], 'cafe.n7': [4.85, 0, 15.25], 'cafe.kit': [4.7, 0, 16.6], 'cafe.kit2': [3.4, 0, 17.4], 'cafe.n8': [-1.2, 0, 16.4], 'cafe.juke': [-1.7, 0, 17.3], 'cafe.n9': [2.6, 0, 9.3], 'cafe.nook0': [-9.2, 0, 17.7], 'cafe.nook1': [-10.8, 0, 17.4], 'cafe.nook2': [-10.75, 0, 16.4], 'cafe.n10': [-3.4, 0, 16.2], 'cafe.n11': [-2.6, 0, 10.4] },
+  z.nav({ 'cafe.in': [0, 0, 8.3], 'cafe.n1': [-5.6, 0, 9.9], 'cafe.n2': [-6.6, 0, 12.6], 'cafe.n3': [-6.3, 0, 14.6], 'cafe.n4': [-1, 0, 12.6], 'cafe.n5': [2.3, 0, 12.4], 'cafe.n6': [2.4, 0, 15.2], 'cafe.n7': [4.85, 0, 15.25], 'cafe.kit': [4.85, 0, 17.1], 'cafe.kit2': [3.4, 0, 17.4], 'cafe.n8': [-1.2, 0, 16.4], 'cafe.juke': [-1.7, 0, 17.3], 'cafe.n9': [2.6, 0, 9.3], 'cafe.nook0': [-9.2, 0, 17.7], 'cafe.nook1': [-10.8, 0, 17.4], 'cafe.nook2': [-10.75, 0, 16.4], 'cafe.n10': [-3.4, 0, 16.2], 'cafe.n11': [-2.6, 0, 10.4] },
     [['p.cafeFront', 'cafe.in', 'cafe.front'], ['cafe.in', 'cafe.center'], ['cafe.center', 'cafe.n11'], ['cafe.n11', 'cafe.n1'], ['cafe.n1', 'cafe.booth'], ['cafe.booth', 'cafe.n2'], ['cafe.n2', 'cafe.n3'], ['cafe.n3', 'cafe.stage'], ['cafe.center', 'cafe.n4'], ['cafe.center', 'cafe.n5'], ['cafe.n4', 'cafe.n5'], ['cafe.n5', 'cafe.bar'], ['cafe.n5', 'cafe.n6'], ['cafe.n6', 'cafe.n7'], ['cafe.n7', 'cafe.barback'], ['cafe.n7', 'cafe.kit', 'cafe.kitchendoor'], ['cafe.kit', 'cafe.kit2'], ['cafe.n4', 'cafe.n8'], ['cafe.n8', 'cafe.juke'], ['cafe.n8', 'cafe.n10'], ['cafe.n10', 'cafe.stage'], ['cafe.in', 'cafe.n9'], ['cafe.stage', 'cafe.nook0'], ['cafe.nook0', 'cafe.nook1'], ['cafe.nook1', 'cafe.nook2']]);
 }

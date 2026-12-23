@@ -315,7 +315,7 @@ export function makeNpcs() {
     label: id => { const n = get(id); return n ? label(n) : ''; },
     async ready() {
       for (const n of list.values()) { // 剛體與互動
-        G.world.root.add(n.obj); n.body = G.physics.body('kinematic', n.obj); n.capH = .58; n.target = G.interact.add({ id: 'npc.' + n.id, npc: n.id, label: () => label(n), verb: '交談', range: 2.7, zone: '~', box: { c: [0, 0, 0], half: [.18, .3, .18] }, enabled: () => !n.gone && !n.offstage && n.obj.visible && !n.talking && !G.dialogue?.active, use: () => { n.halt = 0; n.sayT = 0; G.dialogue.talk(n.id); } }); n.target.at = [0, 0, 0];
+        G.world.root.add(n.obj); n.body = G.physics.body('kinematic', n.obj); n.body.isNpc = true; n.capH = .58; n.target = G.interact.add({ id: 'npc.' + n.id, npc: n.id, label: () => label(n), verb: '交談', range: 2.7, zone: '~', box: { c: [0, 0, 0], half: [.18, .3, .18] }, enabled: () => !n.gone && !n.offstage && n.obj.visible && !n.talking && !G.dialogue?.active, use: () => { n.halt = 0; n.sayT = 0; G.dialogue.talk(n.id); } }); n.target.at = [0, 0, 0];
         const { RAPIER, world, groups, info } = G.physics; n.col = world.createCollider(RAPIER.ColliderDesc.capsule(.58, R).setTranslation(0, .58 + R + .06, 0).setFriction(0).setCollisionGroups(groups(GROUP.NPC, 0xffff)), n.body); info.set(n.col.handle, { npc: n.id, target: n.target, surface: 'fabric' }); n.col.setEnabled(false); n.solid = false; restore(n);
       }
       const what = document.querySelector('#boot .what'), bar = document.querySelector('#boot .bar i'); if (G.dev && !/[?&]cast\b/.test(location.search)) return; // 測試時用到誰才生成誰
