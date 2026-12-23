@@ -3,7 +3,7 @@
 :root{
  --ink:#08181e;--deep:#041116;--panel:#0c2027;--panel2:#152f34;--paper:#f3e9d0;--gold:#e6bd79;--warm:#ffdfaa;--accent:#d76250;--teal:#86d7c6;--sub:#b2bfbe;--line:#d9b98252;
  --serif:"Songti TC","Noto Serif TC","PMingLiU","BiauKaiTC","Songti SC",serif;--sans:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;--script:"Kaiti TC","BiauKaiTC","DFKai-SB",var(--serif);--display:Georgia,"Times New Roman",var(--serif);--type:ui-monospace,"SFMono-Regular",Consolas,monospace;
- --edge:clamp(14px,2.6vw,56px);--u:clamp(14px,min(1.14vw,1.92vh),18px);
+ --edge:clamp(14px,2.6vw,56px);--u:clamp(15px,min(1.2vw,2.08vh),18px);
  --safeT:env(safe-area-inset-top,0px);--safeL:env(safe-area-inset-left,0px);--safeR:env(safe-area-inset-right,0px);--safeB:env(safe-area-inset-bottom,0px);
  background:#06141a;color:var(--paper);font:400 var(--u)/1.58 var(--sans);
 }

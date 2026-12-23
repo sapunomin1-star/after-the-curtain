@@ -31,7 +31,7 @@ export function makeTools() {
     return s;
   };
   T.film = makeFilm(T); const shots = T.shots = makeShots(T);
-  const has = id => id === 'torch' || G.story.hasTool(id), owned = () => ORDER.filter(has);
+  let empty = -1e4; const has = id => id === 'torch' || G.story.hasTool(id), owned = () => ORDER.filter(has);
   const free = () => G.state.playing && !G.ui.blocking() && !G.interact.sealed && !G.interact.carrying && !G.view && !G.closeup?.active && !G.inspect?.active;
   const usable = () => free() && G.input.active() && !G.player.tween && G.frame - carried > 2;
   const model = id => models[id] ||= buildModel(id, rig);
@@ -70,9 +70,9 @@ export function makeTools() {
   /* 收起前的善後 */
   function leave() { const id = api.active; if (!id) return; if (id === 'powder') T.traces.settle(); if (id === 'recorder' && T.recorder.active) T.recorder.stop(); if (id === 'camera' || id === 'scope') { G.player.zoom = 1; } use = aim = false; T.lensUp = 0; }
   function hud() { const L = owned(); G.ui.tools(`<div class="tb">${L.map(id => `<span class="${id === api.active ? 'on' : ''}">${G.ui.ic(ICON[id], 22)}<small>${TOOLS[id].slot}</small></span>`).join('')}</div>${api.active ? `<p><b>${TOOLS[api.active].name}</b>${KEYS[api.active]}</p>` : ''}`); }
-  const toggle = id => { if (!usable() || !has(id)) return; if (api.active === id) { api.holster(); if (prev && id === 'camera') { const p = prev; prev = null; api.select(p); } } else { prev = id === 'camera' ? api.active : null; api.select(id); } };
+  const toggle = id => { if (!usable()) return; if (!has(id)) { if (performance.now() - empty > 2500) { empty = performance.now(); G.ui.toast('工具包的這一格還是空的。'); } return; } if (api.active === id) { api.holster(); if (prev && id === 'camera') { const p = prev; prev = null; api.select(p); } } else { prev = id === 'camera' ? api.active : null; api.select(id); } };
   ORDER.forEach(id => G.bus.on('press:tool' + TOOLS[id].slot, () => toggle(id))); G.bus.on('press:camera', () => toggle('camera')); G.bus.on('press:holster', () => { if (!usable()) return; prev = null; api.holster(); });
-  G.bus.on('press:torch', () => { if (!usable()) return; if (api.active === 'camera' && up) T.camera.toggleFlash(); else if (has('torch')) { api.torch(); G.ui.tip('torch', '<b>F</b>　手電筒'); } });
+  G.bus.on('press:torch', () => { if (!usable()) return; if (api.active === 'camera' && up) T.camera.toggleFlash(); else if (has('torch')) api.torch(); });
   G.bus.on('press:rotate', () => { if (!usable()) return; if (api.active === 'camera' && up) T.camera.toggleRef(); else if (api.active === 'recorder') replay(); });
   G.bus.on('wheel', d => {
     if (!usable() || G.interact.grab) return; const id = api.active; if (id === 'camera' && up) return T.camera.wheel(d); if (id === 'scope' && up) return T.scope.wheel(d); if (id === 'magnifier' && T.k > .5) return T.lens.wheel(d); if (!id && G.input.buttons[2]) { G.player.zoom = clamp(G.player.zoom * (d > 0 ? .88 : 1.14), 1.3, 3.2); return; }

@@ -43,7 +43,7 @@ export function makeUI(root) {
       box.focus({ preventScroll: true }); return L;
     },
     closeAll() { while (stack.length) stack.at(-1).close(true); },
-    relock() { if (!G.state.playing) return; G.input.lock(); setTimeout(() => { if (!G.input.locked && !G.input.dragLook && !api.blocking() && G.state.playing && !G.dev) showResume(true); }, 400); },
+    relock() { if (!G.state.playing) return; G.input.lock(); setTimeout(() => { if (!G.input.locked && !document.pointerLockElement && !G.input.dragLook && !api.blocking() && G.state.playing && !G.dev) showResume(true); }, 400); },
 
     /* ───── HUD ───── */
     setPrompt(t) {
@@ -158,7 +158,7 @@ export function makeUI(root) {
   G.bus.on('lostlock', () => { if (G.state.playing && !api.blocking()) api.pause(); });
   G.bus.on('lockfallback', () => { showResume(false); api.toast('瀏覽器不允許鎖定滑鼠，改為按住左鍵拖曳轉動視角。', 'warn'); });
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) showResume(false); });
-  resume.addEventListener('click', () => { if (api.blocking()) showResume(false); else G.input.lock(); });
+  resume.addEventListener('click', () => { if (api.blocking() || document.pointerLockElement) showResume(false); else G.input.lock(); });
   /* 沒有鎖定滑鼠的環境（按住拖曳）：切到別的視窗時也要自動暫停 */
   window.addEventListener('blur', () => { if (!G.dev && G.state.playing && G.input.dragLook && !api.blocking()) api.pause(); });
   return api;

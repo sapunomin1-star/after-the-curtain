@@ -1,4 +1,5 @@
 // 轉盤電話。尺寸（寬×高×深）：desk .24×.17×.24（放桌面，at 為底面中心）；wall .24×.34×.14、booth .26×.50×.17（at 為背板底邊中心，貼牆，局部 +z 朝使用者）。正面需淨空 .6。
+import { ZONES } from '../../world/layout.js';
 import { THREE, G, clamp, damp, PI, TAU, rig, hot, every, tween, wait, closeup, digitOf, planeAt, board, text, disc, coil, discShape, sfx, state, touch, FONT } from './kit.js';
 
 /** 霧港的電話號碼。inside：只能從戲院內線撥通；free：公用電話免投幣 */
@@ -27,7 +28,7 @@ export function handset(B, m = BLACK) {
 }
 /** 轉盤電話。o: {id, at, rot, style:'desk|wall|booth', internal, number} */
 export function phone(zone, o) {
-  const style = o.style || 'desk', R = rig(zone, o), { B, W } = R, id = o.id, own = o.number || OWN[id] || '', S = state('phone'), inside = !!o.internal || zone.group === '銀星大戲院', paid = style === 'booth' && id !== 'lobby' && !inside;
+  const style = o.style || 'desk', R = rig(zone, o), { B, W } = R, id = o.id, own = o.number || OWN[id] || '', S = state('phone'), inside = !!o.internal || ZONES[zone.id]?.group === '銀星大戲院', paid = style === 'booth' && id !== 'lobby' && !inside;
   const face = dialFace(own.length === 4 ? own : '', paid); let D, CR, hookPos, cam;                       // D 轉盤位置；CR 話筒靜置
   if (style === 'desk') {
     const s = new THREE.Shape(); s.moveTo(-.1, 0); s.lineTo(-.1, .062); s.quadraticCurveTo(-.098, .094, -.066, .096); s.lineTo(-.022, .096); s.quadraticCurveTo(-.004, .096, .012, .084); s.lineTo(.092, .034); s.quadraticCurveTo(.106, .024, .106, .01); s.lineTo(.106, 0); s.closePath();

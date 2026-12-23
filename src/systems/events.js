@@ -2,14 +2,15 @@
 // 每個事件都讀寫 G.state.S.events[id]，錯過也不會讓案子卡住：重要證物一律有別的取得方式。
 import * as THREE from 'three';
 import { G, clamp, damp } from '../core/g.js';
-import { fmt } from '../story/data.js';
+import { fmt, PEOPLE } from '../story/data.js';
 import { cineActive } from '../story/cine.js';
+import { ZONES } from '../world/layout.js';
 
 const T = (h, m = 0) => h * 3600 + m * 60, THEATRE = '銀星大戲院', v = new THREE.Vector3();
 const HOUSE = ['gao1', 'gao2'], OLD = ['oldhall', 'mirrorhall', 'tower', 'passage', 'tunnelB'], MAINS = ['front', 'hall', 'stage', 'back', 'cctv'];
 
 export function makeEvents() {
-  const rt = {}, st = id => (G.state.S.events[id] ||= {}), f = (id, x) => G.state.flag(id, x), has = id => G.story.has(id), now = () => G.state.S.time, here = () => G.world.current?.id, isIn = (...z) => z.includes(here()), npc = id => G.npcs.get?.(id) || null, inTheatre = () => G.world.current?.group === THEATRE;
+  const rt = {}, st = id => (G.state.S.events[id] ||= {}), f = (id, x) => G.state.flag(id, x), has = id => G.story.has(id), now = () => G.state.S.time, here = () => G.world.current?.id, isIn = (...z) => z.includes(here()), npc = id => G.npcs.get?.(id) || null, inTheatre = () => ZONES[here()]?.group === THEATRE;   // 區域物件自己的 group 是場景節點，地名要查 ZONES
   const say = (t, who, s) => G.ui.caption(t, s, who), note = (t, src = '現場', id) => G.story.note(t, { src, id, kind: 'event' }), once = id => { const e = st('once'); if (e[id]) return false; e[id] = now(); G.state.touch(); return true; };
   const idle = () => !G.ui.blocking() && !G.dialogue.active && !G.closeup.active && !G.view && !G.finale.active && !G.prologue.active && !G.player.tween && G.player.control;
   const dist = (n, p = G.player.pos) => n?.pos ? Math.hypot(n.pos.x - p.x, n.pos.z - p.z) + Math.abs(n.pos.y - p.y) * 1.5 : 999;
@@ -17,7 +18,7 @@ export function makeEvents() {
   const caughtBy = (id, r = 9) => { const n = npc(id); return !!n && !hidden() && dist(n) < r && (G.npcs.sees?.(id, eye()) || dist(n) < 1.7); };
   let tens = 0, amb = 20, hour = -1, tick = 0;
 
-  /** 長事件：逐秒推進的階段機。每階段 { enter, tick(t), max }，tick 回傳 true 進入下一階段 */
+  /** 長事件：逐秒推進的階段機。每階段 { enter(r), tick(r, dt), max }，tick 回傳 true 進入下一階段 */
   const running = new Map();
   function run(id, stages, { tension = .5, onEnd } = {}) { const r = { id, i: -1, t: 0, stages, tension, data: {}, stop() { running.delete(id); } }; r.next = to => { r.i = to ?? r.i + 1; r.t = 0; const s = stages[r.i]; if (!s) { running.delete(id); onEnd?.(r); return; } s.enter?.(r); }; running.set(id, r); r.next(); return r; }
 
@@ -55,26 +56,28 @@ export function makeEvents() {
       fire() {
         const e = st('homecoming');
         run('homecoming', [
-          { max: 9, enter() { G.audio.sfx?.('engine', { at: [42, .8, 4], vol: 1, range: 60 }); say('車燈掃過窗簾。有人回來了。'); G.ui.tip('hide', '躲起來，或從別的門離開。蹲下、關掉手電筒，比較不容易被發現。'); }, tick: r => r.t > 7 },
-          { max: 34, enter(r) { G.npcs.place?.('gao', 'gao.garden'); G.npcs.override?.('gao', { at: 'gao.living', activity: '回家', until: now() + 2400 }); G.audio.sfx?.('unlock', { at: [42, 1, 11] }); G.npcs.goto?.('gao', 'gao.living', { then: () => { r.data.a = 1; } }); }, tick: r => check(r) || r.data.a },
-          { max: 40, enter(r) { G.npcs.say?.('gao', '……燈怎麼沒關。', 3); G.npcs.override?.('gao', { at: 'gao2.study', activity: '上樓', until: now() + 2400 }); G.npcs.goto?.('gao', 'gao2.study', { then: () => { r.data.b = 1; } }); }, tick: r => check(r) || r.data.b },
+          { max: 13, enter(r) { G.audio.sfx?.('engine', { at: [42, .8, 4], vol: 1, range: 60 }); setTimeout(() => running.get('homecoming') === r && G.audio.sfx?.('cardoor', { at: [42, .8, 4], vol: 1, range: 40 }), 5200); setTimeout(() => running.get('homecoming') === r && G.audio.sfx?.('unlock', { at: [42, 1, 7], vol: .7, range: 30 }), 9000); say('車燈掃過窗簾。有人回來了。'); G.ui.tip('hide', '躲起來，或從別的門離開。蹲下、關掉手電筒，比較不容易被發現。'); }, tick: r => r.t > 11 },
+          { max: 34, enter(r) { G.npcs.place?.('gao', isIn(...HOUSE) ? 'gao.garden' : isIn('gaogarden') ? 'street.gao' : 'street.lot'); G.npcs.override?.('gao', { at: 'gao.living', activity: '回家', until: now() + 2400 }); G.audio.sfx?.('unlock', { at: [42, 1, 11] }); G.npcs.goto?.('gao', 'gao.living', { then: () => { r.data.a = 1; } }); }, tick: r => check(r) || r.data.a },
+          { max: 40, enter(r) { G.npcs.say?.('gao', G.lights.circuit('gao1.living') || ![0, false].includes(G.state.S.obj['gao1.tlamp']) ? '……燈怎麼沒關。' : '……誰把燈關了。', 3); G.npcs.override?.('gao', { at: 'gao2.study', activity: '上樓', until: now() + 2400 }); G.npcs.goto?.('gao', 'gao2.study', { then: () => { r.data.b = 1; } }); }, tick: r => check(r) || r.data.b },
           { max: 26, enter() { G.audio.sfx?.('drawer', { at: [45, 4.3, 15] }); if (!has('ferry')) f('ferryTaken', true); G.npcs.say?.('gao', `六點半……再${'零一兩三四五六七八'[clamp(Math.round((T(30, 30) - now()) / 3600), 1, 8)]}個鐘頭。`, 4); }, tick: r => check(r) || r.t > 22 },
           { max: 50, enter(r) { G.npcs.goto?.('gao', 'street.gao', { then: () => { r.data.c = 1; } }); }, tick: r => check(r) || r.data.c },
-          { max: 6, enter() { G.audio.sfx?.('carstart', { at: [42, .8, 4], range: 60 }); if (isIn(...HOUSE, 'gaogarden')) say('車子開遠了。'); if (!e.caught) note('高啟明中途回了一趟家。沒開燈，直接上樓進書房，幾分鐘後又走了。', '高公館'); }, tick: r => r.t > 3 },
+          { max: 6, enter(r) { G.audio.sfx?.('carstart', { at: [42, .8, 4], range: 60 }); if (isIn(...HOUSE, 'gaogarden')) say('車子開遠了。'); if (!e.caught && r.data.near) note('高啟明中途回了一趟家。沒開燈，直接上樓進書房，幾分鐘後又走了。', '高公館'); }, tick: r => r.t > 3 },
         ], { tension: .78, onEnd() { e.done = now(); G.npcs.release?.('gao'); } });
-        function check(r) { if (!isIn(...HOUSE, 'gaogarden') || r.data.caught || r.t < 1.2) return false; if (!caughtBy('gao', isIn(...HOUSE) ? 7.5 : 5)) return false; r.data.caught = true; e.caught = now(); caughtHome(r); return false; }
+        function check(r) { if (r.i > 1 && isIn(...HOUSE)) r.data.near = 1; if (!isIn(...HOUSE, 'gaogarden') || r.data.caught || r.t < 1.2) return false; if (!caughtBy('gao', isIn(...HOUSE) ? 7.5 : 5)) return false; r.data.caught = true; e.caught = now(); caughtHome(r); return false; }
       },
     },
     /* 跟蹤者 */
     tail: {
       when: () => (G.story.heard('zhao_window') || has('zhaophoto')) && !f('zhaoBroke') && now() > T(23, 25) && now() < T(29) && isIn('street', 'eastlane', 'linklane', 'parking', 'plaza') && (rt.out || 0) > 22 && idle() && G.player.speed > .8 && npc('zhao') && dist(npc('zhao')) > 14,
       fire() {
-        const trail = [], n0 = G.player.pos.clone();
+        const n0 = G.player.pos.clone();
         run('tail', [
-          { max: 7, enter(r) { r.data.t = 0; }, tick(r) { trail.push(G.player.pos.clone()); if (r.t > 2.5 && !r.data.a) { r.data.a = 1; say('身後的腳步聲，跟我停在同一拍。'); } if (r.t % 1.1 < .02) G.audio.footstep?.('wet', .8, v.copy(n0)); return r.t > 6 && isIn('street', 'eastlane', 'linklane', 'parking', 'plaza'); } },
+          { max: 7, enter(r) { r.data.t = 0; }, tick(r) { if (r.t > 2.5 && !r.data.a) { r.data.a = 1; say('身後的腳步聲，跟我停在同一拍。'); } if (r.t > r.data.t) { r.data.t += 1.1; G.audio.footstep?.('wet', .8, v.copy(n0)); } return r.t > 6 && isIn('street', 'eastlane', 'linklane', 'parking', 'plaza'); } },
           { max: 48, enter() { const d = G.player.dir(), q = v.copy(G.player.pos).addScaledVector(d, -13).setY(0); let best = null, bd = 1e9; for (const n of G.nav.nodes.values()) { if (n.p.y > .5 || !['street', 'eastlane', 'linklane', 'parking', 'plaza', 'alley'].includes(n.zone)) continue; const k = n.p.distanceTo(q), e = n.p.distanceTo(G.player.pos); if (e < 9 || e > 24) continue; const to = n.p.clone().sub(G.player.pos).normalize(); if (to.dot(d) > .1) continue; if (k < bd) { bd = k; best = n; } } this.fail = !best; if (!best) return; G.npcs.place?.('zhao', best.id); G.npcs.override?.('zhao', { at: best.id, activity: '跟在後面', until: now() + 1500 }); },
-            tick(r) { if (this.fail) return true; const z = npc('zhao'); if (!z || !isIn('street', 'eastlane', 'linklane', 'parking', 'plaza', 'alley')) return true; const d = dist(z); r.data.re = (r.data.re || 0) - 1 / 60; if (d > 13 && r.data.re < 0) { r.data.re = 1.4; const near = G.nav.nearest?.(G.player.pos); if (near) G.npcs.goto?.('zhao', near.id || near, {}); } else if (d < 8.5 && r.data.re < 0) { r.data.re = 1; G.npcs.stop?.('zhao'); } v.copy(z.pos).setY(z.pos.y + 1.3); const vis = !G.physics.blocked(eye(), v, { slack: .5 }); v.sub(eye()).normalize(); if (d < 26 && vis && v.dot(G.player.ray.dir) > .93) { r.data.seen = (r.data.seen || 0) + 1 / 60; if (r.data.seen > .45) return true; } } },
+            tick(r, dt) { if (this.fail) return true; const z = npc('zhao'); if (!z || !isIn('street', 'eastlane', 'linklane', 'parking', 'plaza', 'alley')) return true; const d = dist(z); r.data.re = (r.data.re || 0) - dt; if (d > 13 && r.data.re < 0) { r.data.re = 1.4; const near = G.nav.nearest?.(G.player.pos); if (near) G.npcs.goto?.('zhao', near.id || near, {}); } else if (d < 8.5 && r.data.re < 0) { r.data.re = 1; G.npcs.stop?.('zhao'); } v.copy(z.pos).setY(z.pos.y + 1.3); const vis = !G.physics.blocked(eye(), v, { slack: .5 }); v.sub(eye()).normalize(); if (d < 26 && vis && v.dot(G.player.ray.dir) > .93) { r.data.seen = (r.data.seen || 0) + dt; if (r.data.seen > .45) return true; } } },
           { max: 6, enter(r) { const z = npc('zhao'); if (this.skip = !z || !r.data.seen) return; G.npcs.stop?.('zhao'); G.npcs.lookAt?.('zhao', eye()); G.npcs.hold?.('zhao', 'camera'); setTimeout(() => { G.audio.sfx?.('flash', { at: z.pos, vol: 1 }); const L = G.lights.add({ pos: v.copy(z.pos).setY(z.pos.y + 1.5).clone(), color: '#eaf4ff', intensity: 90, distance: 26, zone: here(), priority: 50 }); setTimeout(() => G.lights.remove(L), 110); f('tailPhoto', true); }, 900); say('風衣，兩台相機。他舉起其中一台，對著我。'); note(`${fmt(now())}，趙子衡在街上跟蹤我，還拍了一張。他想知道我查到了哪裡。`, '街上'); }, tick(r) { return this.skip || r.t > 3.4; } },
+          /* 他沒有跑。走過去就能當面問他，不理他也行 */
+          { max: 16, enter(r) { const z = npc('zhao'); if (this.skip = !z || !r.data.seen) return; G.npcs.hold?.('zhao', null); G.npcs.stop?.('zhao'); say('他沒有跑，也沒有走過來。'); }, tick(r) { const z = npc('zhao'); if (this.skip || !z) return true; if (dist(z) < 3.4 && idle()) { G.dialogue.scene('zhao', 'tailed'); return true; } return dist(z) > 24; } },
         ], { tension: .6, onEnd() { G.npcs.hold?.('zhao', null); G.npcs.release?.('zhao'); if (!f('tailPhoto')) f('tailPhoto', true); } });
       },
     },
@@ -82,19 +85,20 @@ export function makeEvents() {
     intruder: {
       when: () => f('shenFound') && f('gaoAlert') && now() > T(24, 10) && now() < T(29, 10) && isIn('oldhall', 'mirrorhall', 'tower') && (rt.old || 0) > 45 && idle() && !running.has('movereel') && npc('gao'),
       fire() {
+        const shen = s => { const n = npc('shen'); if (n && isIn('tower') && (n.zone?.id || n.zone) === 'tower') G.npcs.say?.('shen', s, 4); };
         run('intruder', [
-          { max: 8, enter() { G.audio.sfx?.('metalshut', { at: [-18, 1, -53.5], vol: 1, range: 60 }); setTimeout(() => say(isIn('tower') ? '樓下有光在動。有人找到了這裡。' : '有人進來了。手電筒的光在牆上晃。'), 1500); G.ui.tip('hide', '躲起來，或從別的門離開。蹲下、關掉手電筒，比較不容易被發現。'); }, tick: r => r.t > 5 },
+          { max: 8, enter() { G.audio.sfx?.('metalshut', { at: [-18, 1, -53.5], vol: 1, range: 60 }); setTimeout(() => say(isIn('tower') ? '樓下有光在動。有人找到了這裡。' : '有人進來了。手電筒的光在牆上晃。'), 1500); G.ui.tip('hide', '躲起來，或從別的門離開。蹲下、關掉手電筒，比較不容易被發現。'); }, tick(r) { if (r.t > 3.5 && !r.data.hush) { r.data.hush = 1; shen('噓。不要動。'); } return r.t > 5; } },
           { max: 40, enter(r) { G.npcs.place?.('gao', 'p.passageOld'); G.npcs.hold?.('gao', 'torch'); G.npcs.override?.('gao', { at: 'old.center', activity: '在找人', until: now() + 1800, hold: 'torch' }); G.npcs.goto?.('gao', 'old.center', { then: () => { r.data.a = 1; } }); }, tick: r => spot(r) || (r.data.a && r.t > 14) },
-          { max: 60, enter(r) { G.npcs.say?.('gao', '月白？出來談。價錢可以再談。', 4); G.npcs.goto?.('gao', f('mirrorOpen') || G.interact.openables.get('mirror.gate')?.open ? 'mirror.center' : 'old.stair', { then: () => { r.data.b = 1; } }); }, tick: r => spot(r) || (r.data.b && r.t > 20) },
+          { max: 60, enter(r) { G.npcs.say?.('gao', '月白？出來談。價錢可以再談。', 4); G.npcs.goto?.('gao', f('mirrorOpen') || G.interact.openables.get('mirror.gate')?.open ? 'mirror.center' : 'old.stair', { then: () => { r.data.b = 1; } }); }, tick(r) { if (r.t > 6 && !r.data.board) { r.data.board = 1; shen('第三塊地板會響。別踩。'); } return spot(r) || (r.data.b && r.t > 20); } },
           { max: 40, enter(r) { G.npcs.say?.('gao', '……老鼠。', 2); G.npcs.goto?.('gao', 'p.passageOld', { then: () => { r.data.c = 1; } }); }, tick: r => spot(r) || r.data.c },
-        ], { tension: .85, onEnd(r) { G.npcs.hold?.('gao', null); G.npcs.release?.('gao'); if (!r.data.caught) { note('高啟明帶著手電筒摸進舊館，喊了月白的名字。他沒有找到上塔的路。', '舊館'); f('hidShen', true); } } });
+        ], { tension: .85, onEnd(r) { st('intruder').done = now(); G.npcs.hold?.('gao', null); G.npcs.release?.('gao'); if (!r.data.caught) { note('高啟明帶著手電筒摸進舊館，喊了月白的名字。他沒有找到上塔的路。', '舊館'); f('hidShen', true); } } });
         function spot(r) { if (r.data.caught || r.t < 1 || !caughtBy('gao', isIn('tower') ? 5 : 9)) return false; r.data.caught = true; f('gaoKnowsOld', true); G.state.S.stats.caught++; G.npcs.lookAt?.('gao', eye()); G.npcs.say?.('gao', '偵探。原來這裡還通得過來。', 4); note('高啟明在舊館撞見了我。他現在知道這裡有路。', '舊館'); r.next(3); return false; }
       },
     },
     /* 匿名電話 */
-    anoncall: { when: () => now() > T(22, 30) && isIn('lobby') && !has('mirror') && !has('shen') && idle() && (rt.zoneT || 0) > 12, fire() { ring('lobby', 'anon', '一個壓得很低的聲音', [['', '（聽筒裡有風聲，和很遠的雨。）'], ['？', '「妳來了。」'], ['？', '「台上的聲音是舊的。別在那裡找我。」'], ['？', '「鏡子要熱的水，才肯說話。」'], ['', '（掛斷了。）']], () => { note('大廳的公用電話響了。有人用手帕摀著話筒：「鏡子要熱的水，才肯說話。」', '匿名電話'); f('anonCall', true); }); } },
-    harborcall: { when: () => now() > T(24, 5) && isIn('street', 'plaza') && !has('horn') && has('tape') && idle() && nearPhone('street', 16), fire() { ring('street', 'harbor', '港務員', [['港務員', '「妳是銀星那位偵探吧？分局的老周說的。」'], ['港務員', '「妳在問今晚的汽笛？二十一點就起霧了，全港禁鳴。」'], ['港務員', '「不信，自己來翻日誌。小屋的門沒鎖，我下班了。」']], () => note('港務員打電話來：二十一點起全港禁鳴。日誌在碼頭的港務小屋。', '電話')); } },
-    offercall: { when: () => now() > T(23, 40) && isIn('agency') && f('gaoAlert') && !f('bribed') && !f('bribeRefused') && idle() && (rt.zoneT || 0) > 8, fire() { ring('agency', 'offer', '高啟明', [['高啟明', '「這麼晚還沒睡。」'], ['高啟明', '「月白付妳多少？我付兩倍，買妳今晚睡個好覺。」'], ['高啟明', '「我在大廳。想通了，過來拿。」']], () => { f('bribeOffer', true); note('高啟明打電話到事務所，想用兩倍的價錢讓我停手。他說他在大廳等。', '電話'); }); } },
+    anoncall: { when: () => now() > T(22, 30) && isIn('lobby') && !has('mirror') && !has('shen') && idle() && (rt.zoneT || 0) > 12, fire() { ring('lobby', 'anoncall', '一個壓得很低的聲音', [['', '（聽筒裡有風聲，和很遠的雨。）'], ['？', '「妳來了。」'], ['？', '「台上的聲音是舊的。別在那裡找我。」'], ['？', '「鏡子要熱的水，才肯說話。」'], ['', '（掛斷了。）']], () => { note('大廳的公用電話響了。有人用手帕摀著話筒：「鏡子要熱的水，才肯說話。」', '匿名電話'); f('anonCall', true); }); } },
+    harborcall: { when: () => now() > T(24, 5) && isIn('street', 'plaza') && !has('horn') && has('tape') && idle() && nearPhone('street', 16), fire() { ring('street', 'harborcall', '港務員', [['港務員', '「妳是銀星那位偵探吧？分局的老周說的。」'], ['港務員', '「妳在問今晚的汽笛？二十一點就起霧了，全港禁鳴。」'], ['港務員', '「不信，自己來翻日誌。小屋的門沒鎖，我下班了。」']], () => note('港務員打電話來：二十一點起全港禁鳴。日誌在碼頭的港務小屋。', '電話')); } },
+    offercall: { when: () => now() > T(23, 40) && isIn('agency') && f('gaoAlert') && !f('bribed') && !f('bribeRefused') && idle() && (rt.zoneT || 0) > 8, fire() { ring('agency', 'offercall', '高啟明', [['高啟明', '「這麼晚還沒睡。」'], ['高啟明', '「月白付妳多少？我付兩倍，買妳今晚睡個好覺。」'], ['高啟明', '「我在大廳。想通了，過來拿。」']], () => { f('bribeOffer', true); note('高啟明打電話到事務所，想用兩倍的價錢讓我停手。他說他在大廳等。', '電話'); }); } },
     /* 封口費 */
     bribe: { when: () => f('gaoAlert') && !f('bribed') && !f('bribeRefused') && now() > T(23, 50) && now() < T(29, 20) && idle() && isIn('lobby', 'foyer') && npc('gao') && !running.size && (f('bribeOffer') || (proofs() >= 3 && now() > T(25))), fire: () => bribe() },
     /* 天亮前 */
@@ -106,8 +110,11 @@ export function makeEvents() {
 
   const proofs = () => Object.values(G.story.proof()).filter(a => a.length).length;
   function nearPhone(id, r) { const t = G.interact.get('phone.' + id) || G.interact.get(id + '.phone'); return t ? G.interact.center(t, v).distanceTo(G.player.pos) < r : isIn(id === 'street' ? 'street' : id); }
-  /** 讓場景裡的電話響起；接起後播放對話 */
-  function ring(phone, id, name, lines, onEnd) { const ok = G.puzzles.ring?.(phone, { id, name, lines, onEnd }); if (ok === false) onEnd?.(); }
+  /** 讓場景裡的電話響起；接起後播放對話。話機正忙就等一下再打；沒有接到，隔一陣子會再打來，最多三次 */
+  function ring(phone, id, name, lines, onEnd) {
+    const e = st(id), h = G.puzzles.ring?.(phone, { id, name, lines, onEnd() { e.done = now(); onEnd?.(); G.state.touch(); } }), later = s => { if (e.done) return; delete e.fired; e.retry = now() + s; G.state.touch(); }; if (!h) return later(240);
+    h.answered?.then(ok => { if (!ok && (e.missed = (e.missed || 0) + 1) < 3) later(900); });
+  }
 
   /** 高啟明開價：他在大廳攔下玩家，帶進二樓經理室。收下之後仍可退還；一直收著到天亮（或回事務所睡到天亮）才會走到「沉默的價碼」 */
   async function bribe() {
@@ -120,6 +127,7 @@ export function makeEvents() {
     const r = await G.dialogue.scene('gao', 'bribe'); G.npcs.hold?.('gao', null); G.npcs.release?.('gao');
     if (f('bribed')) { note('高啟明的信封在我外套裡。一千五。只要天亮以前什麼都不說，這件事就結束了。', '經理室'); G.npcs.remember?.('gao', 'bribed'); setTimeout(() => say('信封不重。奇怪的是，走起路來一直覺得它在。'), 1500); }
     else if (r || f('bribeRefused')) { f('bribeRefused', true); G.npcs.remember?.('gao', 'refusedBribe'); note('高啟明出一千五買我收手，還說「比那個記者多」。我沒有收。', '經理室'); f('gaoSlip', true); }
+    else { const e = st('bribe'); delete e.fired; e.retry = now() + 1500; f('bribeOffered', false); }   // 話沒說完就被打斷：晚一點他會再開一次口
     G.state.save('auto');
   }
   /** 在高公館被屋主撞見 */
@@ -130,6 +138,26 @@ export function makeEvents() {
     const L = ['「那我會記得換鎖。請。」', '「剪報紙剪的。請妳出去，我當作沒看見。」', '「……慢走。外面雨大。」'][c ?? 2]; say(L, '高啟明', 3); if (c === 1) note('我問起他的手指，他說是剪報紙剪的。他的客廳裡，一份報紙也沒有。', '高公館'); await new Promise(x => setTimeout(x, 2600));
     await G.ui.fade(1, .6); r.stop(); const e = st('homecoming'); e.done = now(); G.player.teleport(42, 0, 4.6, Math.PI); G.world.enter(G.world.zone('street'), true); G.lights.snap(G.camera); G.player.control = true; for (const d of ['gao.front', 'gao.gate']) G.interact.openables.get(d)?.go?.(0); G.npcs.release?.('gao'); G.audio.sfx?.('doorshut', { at: [42, 1, 11] }); await G.ui.fade(0, .8); say('門在背後鎖上了。拿到的東西都還在口袋裡。');
   }
+
+  /* 屋主照自己的作息回來，撞見玩家：第一次當面說清楚（可以選怎麼回答），之後只剩一句，都會被請出門。拿到的東西仍留著 */
+  const CAUGHT = {
+    zhao: { zones: ['room203'], to: [28.2, 3.62, -14, -Math.PI / 2, 'hotel2'], doors: ['203.door'], again: '「……又是妳。麵都涼了。」', out: '門在背後關上了。' },
+    gao: { zones: ['gao1', 'gao2', 'gaogarden'], to: [42, 0, 4.6, Math.PI, 'street'], doors: ['gao.front', 'gao.gate'], again: '「我說過了。用走的，離開。」', out: '門在背後鎖上了。拿到的東西都還在口袋裡。' },
+    office: { zones: ['office', 'cctv'], to: [-5.5, 4.52, -12.6, Math.PI, 'foyer'], doors: ['office.door'], again: '「我說過了。用走的，離開。」', out: '門在背後關上了。拿到的東西都還在口袋裡。' },
+    zhou: { zones: ['police'], when: () => now() > T(24, 40) && now() < T(25, 40), to: [22, 0, 4.8, 0, 'street'], doors: [], again: '「正門。不用翻窗。」', out: '分局的門在背後輕輕帶上。' },
+  };
+  let throwing = false;
+  G.bus.on('npcsee', ({ id, what, zone }) => {
+    const k = id === 'gao' && ['office', 'cctv'].includes(zone) ? 'office' : id, C = CAUGHT[k], n = npc(id); if (!C || what !== 'private' || throwing || !C.zones.includes(zone) || !n?.moving || (C.when && !C.when()) || running.has('homecoming') || running.has('movereel') || running.has('intruder')) return;
+    throwing = true; setTimeout(() => thrown(id, k, C).catch(e => { console.error('[events]', e); G.player.control = true; }).finally(() => { throwing = false; }), 1300);
+  });
+  async function thrown(id, k, C) {
+    if (!idle() || hidden() || !C.zones.includes(here())) return; const e = st('caught'), n = npc(id); G.npcs.stop?.(id, 6);
+    if (!e[k]) { e[k] = now(); G.state.touch(); await G.dialogue.scene(id, 'caught'); } else { G.player.control = false; G.player.lookAt(v.copy(n.pos).setY(n.pos.y + 1.5).clone(), .5); say(C.again, PEOPLE[id].name, 2.6); await new Promise(r => setTimeout(r, 2400)); }
+    if (G.state.flag('ended')) return; G.state.S.stats.caught++; G.player.control = false; await G.ui.fade(1, .6); const [x, y, z, yaw, zone] = C.to; G.player.teleport(x, y, z, yaw); G.world.enter(G.world.zone(zone), true); G.lights.snap(G.camera); for (const d of C.doors) G.interact.openables.get(d)?.go?.(0); G.npcs.release?.(id); G.player.control = true; await G.ui.fade(0, .8); say(C.out); G.state.save('auto');
+  }
+  /* 葉晴看見玩家拿走鑰匙板上的後台鑰匙 */
+  G.bus.on('npcsee', ({ id, what, item }) => { if (id === 'ye' && what === 'take' && item === 'script.propkey' && !f('propkeyOK')) setTimeout(() => { if (idle() && !f('propkeyOK')) G.dialogue.scene('ye', 'propkey'); }, 1500); });
 
   /* 環境裡的小動靜 */
   const AMB = [[() => isIn('street', 'plaza', 'westlane', 'parking'), ['growl', 9], ['meow', 7]], [() => isIn('alley', 'quay', 'terrace', 'roof'), ['gull', 16], ['splash', 9]], [() => isIn(...OLD), ['plank', 7], ['clink', 9], ['plank', 5]], [() => isIn('basement', 'electric', 'understage', 'icetunnel', 'icestore'), ['steam', 9], ['clink', 8], ['plank', 9]], [() => isIn('hotel1', 'hotel2', 'room203'), ['static', 7], ['doorshut', 11]], [() => isIn('hall', 'stage', 'catwalk'), ['plank', 12], ['ladder', 13]]];
@@ -144,14 +172,17 @@ export function makeEvents() {
       // 事件進行到一半時存檔：原版搬到一半的接著搬完，其他的當作已經結束
       const mv = S.events.movereel; if (mv?.fired && !mv.done && S.flags.reelMoved && !S.flags.gaoGone) run('movereel', [{ max: 240, enter(r) { G.npcs.hold?.('gao', 'reel_white'); G.npcs.override?.('gao', { at: 'lot.car', activity: '往停車場', until: now() + 3000, hold: 'reel_white' }); G.npcs.goto?.('gao', 'lot.car', { then: () => { r.data.car = 1; } }); }, tick: r => r.data.car }, { max: 6, enter() { G.audio.sfx?.('cardoor', { at: [48, 1, -20], vol: 1, range: 60 }); }, tick: r => r.t > 4 }], { tension: .3, onEnd() { mv.done = now(); G.npcs.hold?.('gao', null); G.npcs.release?.('gao'); } });
       for (const [id, who] of [['homecoming', 'gao'], ['intruder', 'gao'], ['tail', 'zhao']]) { const e = S.events[id]; if (e?.fired && !e.done && !running.has('movereel')) { e.done = now(); G.npcs.hold?.(who, null); G.npcs.release?.(who); } } if (S.events.tail?.fired) f('tailPhoto', true);
+      // 還沒接起（或話沒說完）的電話與開價，讀檔後重新等時機
+      for (const [id, k] of [['anoncall', 'anonCall'], ['harborcall'], ['offercall', 'bribeOffer']]) { const e = S.events[id]; if (e?.fired && !e.done && !S.flags[k] && (e.missed || 0) < 3) delete e.fired; }
+      if (!S.flags.bribed && !S.flags.bribeRefused) { if (S.events.bribe) delete S.events.bribe.fired; if (S.flags.bribeOffered) S.flags.bribeOffered = false; }
       if (S.flags.gaoGone && !S.flags.ended) G.npcs.override?.('gao', { at: 'quay.pier', activity: '等船', until: T(31), hold: 'suitcase' }); buildDynamic();
     },
     update(dt) {
       if (!G.state.playing || G.state.flag('ended')) { G.audio.tension?.(0); return; }
       if (cineActive() || G.finale.active || G.prologue.active) return;      // 過場會改動時間，不可誤觸事件
       const z = here(); if (z !== rt.zone) { rt.zone = z; rt.zoneT = 0; } rt.zoneT += dt; if (HOUSE.includes(z)) rt.house = (rt.house || 0) + dt; else if (z !== 'gaogarden') rt.house = 0; if (OLD.includes(z)) rt.old = (rt.old || 0) + dt; else rt.old = 0; if (['street', 'eastlane', 'linklane', 'parking', 'plaza'].includes(z)) rt.out = (rt.out || 0) + dt; else rt.out = 0;
-      const live = !G.ui.blocking(); if (live) for (const r of [...running.values()]) { const s = r.stages[r.i]; if (!s) { running.delete(r.id); continue; } r.t += dt; let ok; try { ok = s.tick?.(r); } catch (e) { console.error('[events]', r.id, e); ok = true; } if (running.has(r.id) && r.stages[r.i] === s && (ok || (s.max && r.t > s.max))) r.next(); }
-      tick -= dt; if (tick < 0) { tick = .5; for (const [id, d] of Object.entries(DEFS)) { const e = G.state.S.events[id]; if (e?.fired && !d.repeat) continue; if (d.repeat && running.has(id)) continue; let ok = false; try { ok = d.when(); } catch (x) { if (!d.warned) { d.warned = 1; console.error('[events]', id, x); } } if (ok) { api.fire(id); break; } } }
+      const live = !G.ui.blocking(); if (live) for (const r of [...running.values()]) { const s = r.stages[r.i]; if (!s) { running.delete(r.id); continue; } r.t += dt; let ok; try { ok = s.tick?.(r, dt); } catch (e) { console.error('[events]', r.id, e); ok = true; } if (running.has(r.id) && r.stages[r.i] === s && (ok || (s.max && r.t > s.max))) r.next(); }
+      tick -= dt; if (tick < 0) { tick = .5; for (const [id, d] of Object.entries(DEFS)) { const e = G.state.S.events[id]; if ((e?.fired && !d.repeat) || e?.retry > now()) continue; if (d.repeat && running.has(id)) continue; let ok = false; try { ok = d.when(); } catch (x) { if (!d.warned) { d.warned = 1; console.error('[events]', id, x); } } if (ok) { api.fire(id); break; } } }
       if (live) ambient(dt); const h = Math.floor(now() / 3600); if (hour < 0) hour = h; if (h !== hour) { hour = h; const n12 = h % 12 || 12, CN = '零一二三四五六七八九十'.split(''); G.bus.emit('hourlight', { h: n12 }); if (h < 31 && isIn('quay', 'alley', 'roof', 'terrace', 'tower', 'hotelroof')) { say(`碼頭的報時燈閃了${n12 > 10 ? '十' + (CN[n12 - 10]) : CN[n12]}下。`); if (once('hourlight')) note(`碼頭的報時燈每到整點會閃，幾點就閃幾下。剛才閃的時候，是 ${fmt(h * 3600)} 整。`, '碼頭', 'hourlight'); } }
       let want = f('gaoAlert') && HOUSE.includes(z) ? .4 : HOUSE.includes(z) ? .26 : OLD.includes(z) ? .14 : 0; for (const r of running.values()) want = Math.max(want, r.id === 'movereel' && !(npc('gao') && dist(npc('gao')) < 22) ? 0 : r.tension); if (now() > T(29, 50)) want = Math.max(want, clamp((now() - T(29, 50)) / 2400, 0, 1) * .6); tens = damp(tens, want, 1.2, dt); api.tension = tens; G.audio.tension?.(tens);
     },

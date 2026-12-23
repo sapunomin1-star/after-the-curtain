@@ -102,7 +102,7 @@ export const SCHEDULE = {
     e(h(22, 45), 'police.desk', '在值班台喝茶', 'sitdrink', { mood: 'tired', lines: ['還剩半壺。', '老了，茶也淡了。'] }),
     e(h(23, 20), 'police.desk', '在值班台寫日誌', 'write', { mood: 'calm', lines: ['首映，暫停。人，未尋獲。報案人……不簽名。'] }),
     e(h(24, 10), 'police.desk', '在值班台看公文', 'sitread', { mood: 'tired', lines: ['又一份。都一九六八年了，還在用複寫紙。'] }),
-    ...patrol(h(24, 30), h(25, 12), '沿著銀星街巡邏', ['street.police', 'street.east', 'street.hotel', 'street.theatre', 'street.west', 'street.agency', 'street.gao'], { hold: 'umbrella', mood: 'calm', lines: ['門窗，有鎖。', '銀星街，無異狀。……算是吧。', '這裡的燈泡，報修三次了。'] }),
+    ...patrol(h(24, 30), h(25, 12), '在外面巡邏', ['street.police', 'street.crossS', 'quay.bench', 'quay.mid', 'alley.ice', 'elane.north', 'street.east'], { hold: 'umbrella', mood: 'calm', lines: ['門窗，有鎖。', '無異狀。……算是吧。', '這裡的燈泡，報修三次了。'] }),
     e(h(25, 12), 'police.desk', '在值班台寫日誌', 'write', { mood: 'calm', lines: ['一點十五分，巡邏完畢。', '門……我出去的時候，是這樣的嗎。'] }),
     e(h(26, 20), 'police.desk', '在值班台打盹', 'sit', { mood: 'tired', lines: ['……嗯？沒事。沒事。'] }),
     e(h(28), 'police.desk', '在值班台喝茶', 'sitdrink', { mood: 'tired', lines: ['快六點的時候，最容易有人想走。'] }),

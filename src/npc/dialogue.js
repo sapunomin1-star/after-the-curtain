@@ -5,6 +5,7 @@
 //   '文字' 對方說；'>文字' 玩家說；'*文字' 動作描述；'@ye 文字' 另一個人說
 //   '#tense close away hold:cigarette sfx:coin wait:1.2 end' 舞台指示（表情、鏡位、視線、手持物、音效、停頓、結束談話）
 //   { t, a, s } 信任／警戒／壓力增減　{ claim } 登記證詞　{ said } 登記一般陳述　{ flag, v }　{ ev }　{ item }　{ note, id, kind }　{ quest:[id,階段] }　{ ret } 回傳值
+//   題目 { id, q, say, more, … }；題目裡有謊話時加上 lie:證詞 id、overQ、over，揭穿以後改問改答，不會再把謊話重講一遍
 //   { ask:[{ q, when, then, end }] } 分岔選項　{ menu:[…], exit } 反覆選單　{ if, then, else }　{ do(c) } 自訂（可回傳台詞）　函式 c => 台詞
 import * as THREE from 'three';
 import { G, clamp, damp, smooth, esc } from '../core/g.js';
@@ -53,7 +54,7 @@ export function makeDialogue() {
       id, s, t: s.talk, o, G, real, over: false, ret: undefined, after: null, cost: 0, press: 0, quiet: 0, last: null, rec: null, warm: 0, script: SCRIPTS[id] || {},
       get trust() { return s.trust; }, get alert() { return s.alert; }, get stress() { return s.stress; }, get time() { return S().time; }, get first() { return c.t.n <= 1; },
       ev: (...a) => a.every(x => st.has(x)), any: (...a) => a.some(x => st.has(x)), count: () => st.count(), item: x => st.hasItem(x), tool: x => st.hasTool(x), f: x => G.state.flag(x), heard: x => st.heard(x), broken: x => st.broken(x), quest: x => st.quest(x),
-      did: x => Object.keys(s.asked).some(k => k === x || k.startsWith(x + '#')), shown: x => c.t.shown[x]?.n || 0, showedAny: () => Object.keys(c.t.shown).length, mem: k => s.memory.some(m => kindOf(m) === k), past: (h, m = 0) => S().time >= (h < 12 ? h + 24 : h) * 3600 + m * 60,
+      did: x => Object.keys(s.asked).some(k => k === x || k.startsWith(x + '#') || k === x + '^'), shown: x => c.t.shown[x]?.n || 0, showedAny: () => Object.keys(c.t.shown).length, mem: k => s.memory.some(m => kindOf(m) === k), past: (h, m = 0) => S().time >= (h < 12 ? h + 24 : h) * 3600 + m * 60,
       met: p => !!S().npc[p]?.talk?.n, of: p => S().npc[p] || {}, zone: p => G.npcs?.get?.(p)?.zone?.id || G.npcs?.get?.(p)?.zone || null, been: z => !!S().visited[z], clock: () => fmt(S().time),
       /** 循環取一句，不連續重複 */
       pick(a, key) { a = list(a, c); if (!a.length) return []; const i = (c.t.v[key] ?? -1) + 1; c.t.v[key] = i; return arr(a[i % a.length]); },
@@ -127,7 +128,9 @@ export function makeDialogue() {
   }
 
   /* ───────── 詢問 ───────── */
-  const vkey = (c, tp) => tp.ver ? `${tp.id}#${+tp.ver(c) || 0}` : tp.id;
+  /** 題目裡那句謊話（tp.lie）已經被揭穿，或真相已由別的話說破：改問 overQ、改答 over */
+  const moot = (c, tp) => !!tp.lie && (st.broken(tp.lie) || !!c.f(CLAIMS[tp.lie].flag));
+  const vkey = (c, tp) => moot(c, tp) ? tp.id + '^' : tp.ver ? `${tp.id}#${+tp.ver(c) || 0}` : tp.id, wording = (c, tp, n) => { const q = moot(c, tp) ? tp.overQ : n && tp.q2 ? tp.q2 : tp.q; return typeof q === 'function' ? q(c) : q; };
   /** 目前可問的題目 */
   function topics(c) {
     const r = []; for (const tp of c.script.topics || []) if (!tp.when || tp.when(c)) r.push(tp);
@@ -138,7 +141,8 @@ export function makeDialogue() {
   /** 戒心太重時什麼都不肯說；安撫、離開一陣子或帶來他在意的東西都能緩和，不會永久關上 */
   const shut = (c, a = 78, t = 32) => c.real && !c.o.phone && c.alert > a && c.trust < t;
   async function ask(c, tp) {
-    const key = vkey(c, tp), n = c.s.asked[key] || 0; c.cost += 22; c.press = c.quiet = 0; c.last = tp; { const q0 = n && tp.q2 ? tp.q2 : tp.q; if (!/^[（(]/.test(q0)) await play(c, '>' + q0); }
+    const key = vkey(c, tp), n = c.s.asked[key] || 0; c.cost += 22; c.press = c.quiet = 0; c.last = tp; { const q0 = wording(c, tp, n); if (!/^[（(]/.test(q0)) await play(c, '>' + q0); }
+    if (moot(c, tp)) { c.last = null; c.s.asked[key] = n + 1; if (!n) { c.warm++; bump(c.s, 'trust', 2); } else if (n > 1) await play(c, c.pick(c.script.again, 'again')); await play(c, tp.over); return; }
     if (!n && (!ready(c, tp.need) || shut(c))) { await play(c, (!ready(c, tp.need) && tp.cold) || c.pick(c.script.cold, 'cold')); return; }
     if (n) { c.s.asked[key] = n + 1; if (n > 2) bump(c.s, 'alert', 2); if (tp.again) await play(c, tp.again); else { await play(c, c.pick(c.script.again, 'again')); await play(c, recap(c, tp)); } return; }
     c.s.asked[key] = 1; c.warm++; bump(c.s, 'trust', 2); G.state.touch(); await play(c, tp.say); if (c.over || c.dead) return; if (tp.warm && c.trust >= (tp.warmAt ?? 50)) { c.s.asked[key + '~'] = 1; await play(c, tp.warm); }
@@ -167,7 +171,7 @@ export function makeDialogue() {
   }
 
   /* ───────── 出示與反駁 ───────── */
-  const lies = c => Object.keys(CLAIMS).filter(k => CLAIMS[k].who === c.id && !CLAIMS[k].truth && !st.broken(k) && (!CLAIMS[k].needs || c.f(CLAIMS[k].needs)));
+  const lies = c => Object.keys(CLAIMS).filter(k => CLAIMS[k].who === c.id && !CLAIMS[k].truth && !st.broken(k) && !c.f(CLAIMS[k].flag) && (!CLAIMS[k].needs || c.f(CLAIMS[k].needs)));
   const lay = (c, ids) => { const n = ids.map(i => `「${EVIDENCE[i]?.name || ITEMS[i]?.name}」`), m = FEMALE.has(c.id) ? '她' : '他'; return c.pick(ids.length > 1 ? [`*妳把${n.join('和')}並排放在${m}面前。`, `*妳先放下${n[0]}，再放下${n[1]}。`] : [`*妳把${n[0]}遞到${m}面前。`, `*妳拿出${n[0]}。`, `*妳讓${m}看${n[0]}。`], 'lay' + ids.length); };
   /** 出示（不針對特定說法）：只有反應；太早亮出關鍵證物，對方會收口或先想好說詞 */
   async function show(c, ids) {
@@ -195,7 +199,7 @@ export function makeDialogue() {
     if (C && !C.truth && st.refutes(k, ids)) {
       const r = T.ready[k]; if (r && r.n < 2 && c.stress < 62 && S().time - r.t < 2400 && st.refutes(k, r.ev) && ids.every(i => r.ev.includes(i))) { r.n++; bump(c.s, 'stress', 14); await play(c, d.ready || c.pick(c.script.wrong, 'wr')); return; }
       let done = false; c.breakNow = () => { if (done) return; done = true; bump(c.s, 'stress', 14); bump(c.s, 'alert', 6); st.breakClaim(k, ids); };
-      G.audio?.tension?.(.6); mood(c, 'tense'); frame(c, 'close'); const full = c.script.full && c.f(c.script.full.flag); await play(c, typeof d.broken === 'function' ? d.broken(c, ids) : d.broken); c.breakNow(); c.breakNow = null; delete T.ready[k]; if (!c.dead) await play(c, d.then);
+      G.audio?.tension?.(.6); mood(c, 'tense'); frame(c, 'close'); const full = c.script.full && c.f(c.script.full.flag); await play(c, typeof d.broken === 'function' ? d.broken(c, ids) : d.broken); c.breakNow(); c.breakNow = null; c.last = null; delete T.ready[k]; if (!c.dead) await play(c, d.then);
       if (c.script.full && !full && c.f(c.script.full.flag) && !c.dead) { await c.ui.pause(.5); await play(c, c.script.full.say); } G.audio?.tension?.(0); frame(c, 'mid'); return;
     }
     const near = ids.map(i => d.near?.[i]).find(Boolean); if (near) { bump(c.s, 'alert', 3); await play(c, near); return; }
@@ -231,7 +235,7 @@ export function makeDialogue() {
     if (c.f('ended')) return play(c, morning(c)); await opening(c); let tab = 'case';
     if (c.wasRec && !c.over && !c.dead) { await play(c, `*${FEMALE.has(c.id) ? '她' : '他'}看了一眼妳手上正在轉的帶盤。妳按下停止鍵，把錄音機放低。`); await play(c, '>介意我錄下來嗎？'); await consent(c); }
     while (!c.over && !c.dead && cur === c) {
-      const cold = c.t.cold > S().time, tps = cold ? [] : topics(c), says = statements(c); const act = await c.ui.menu({ tab, cold, tabs: TABS.map(([id, name]) => ({ id, name, items: id === 'said' ? says.map(x => ({ q: `「${x.text}」`, seen: x.broken, off: x.broken, k: x.k })) : tps.filter(t => (t.group || 'case') === id).map(t => { const n = c.s.asked[vkey(c, t)] || 0; return { q: n && t.q2 ? t.q2 : t.q, seen: n > 0, tp: t }; }).sort((a, b) => a.seen - b.seen) })), canFollow: !!c.last, canShow: st.count() > 0, canRec: !!st.hasTool('recorder'), rec: !!c.rec });
+      const cold = c.t.cold > S().time, tps = cold ? [] : topics(c), says = statements(c); const act = await c.ui.menu({ tab, cold, tabs: TABS.map(([id, name]) => ({ id, name, items: id === 'said' ? says.map(x => ({ q: `「${x.text}」`, seen: x.broken, off: x.broken, k: x.k })) : tps.filter(t => (t.group || 'case') === id).map(t => { const n = c.s.asked[vkey(c, t)] || 0; return { q: wording(c, t, n), seen: n > 0, tp: t }; }).sort((a, b) => a.seen - b.seen) })), canFollow: !!c.last, canShow: st.count() > 0, canRec: !!st.hasTool('recorder'), rec: !!c.rec });
       if (!act || c.dead) break; tab = act.tab || tab; const n0 = c.t.log.length;
       if (act.k === 'leave') { await play(c, c.pick(c.script.bye, 'bye')); break; }
       if (act.k === 'ask') await ask(c, act.item.tp); else if (act.k === 'follow') await follow(c); else if (act.k === 'press' || act.k === 'soothe' || act.k === 'quiet') await tone(c, act.k); else if (act.k === 'rec') await record(c);
