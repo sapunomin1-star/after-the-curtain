@@ -1,10 +1,11 @@
 // 程序生成的人物：頭、髮、身體、衣著共用一副骨架；姿勢混合、步態、視線、表情與說話都在這裡。
 import * as THREE from 'three';
 import { G, clamp, lerp, hash, rng } from '../core/g.js';
-import { buildHead, paintHead, skinMaterial, canvasTex, eyeTexture, eyeGeometry, normalCanvas, vnoise, fnoise, sstep, MORPHS } from './figure-head.js';
-import { buildHair, hairMaterial, hairY } from './figure-hair.js';
+import { offload } from '../engine/offload.js';
+import { shape, unpack } from './figure-kit.js';
+import { paintHead, skinMaterial, canvasTex, eyeTexture, normalCanvas, vnoise, fnoise, sstep, MORPHS } from './figure-head.js';
+import { hairMaterial } from './figure-hair.js';
 import { metrics } from './figure-body.js';
-import { wear } from './figure-wear.js';
 import { CAST } from './figure-cast.js';
 import { heldProp, tickProps } from './figure-props.js';
 import { POSES, CH, N, holdVec } from './figure-pose.js';
@@ -28,27 +29,25 @@ const SURF = {
 const surf = (k, C, id) => shared[`${k}.${k === 'cloth' || k === 'silk' ? id : ''}`] ||= Object.assign(SURF[k](C), { name: 'npc.' + k });
 
 /* ───────── 每位人物的幾何與貼圖（全體實例共用） ───────── */
-const kits = new Map();
-function kit(id, { coat = false } = {}) {
-  const key = id + (coat ? '+coat' : ''); if (kits.has(key)) return kits.get(key); const C = CAST[id] || CAST.lu, base = coat ? kit(id) : null, M = metrics(C), I = M.index, o = M.headO; let head, hair, eyes, mats;
-  if (base) ({ head, hair, eyes, mats } = base); else {
-    const H = buildHead(C.F), size = { low: .5, medium: .75, high: 1 }[G.render?.level] ?? .75, T = paintHead(H, C.S, size); head = { H, geo: cull(H.geometry, C.S).translate(...o) }; skin(head.geo, (x, y) => { const h = y - o[1], a = sstep(-.172, -.100, h), c = sstep(-.168, -.212, h); return [[I.head, a], [I.neck, (1 - a) * (1 - c)], [I.chest, (1 - a) * c]]; });
-    const S = { ...C.S, hairO: { ...C.S.hairO, body: longHair(M) } }; hair = buildHair(H.field, S).translate(...o); skin(hair, (x, y, z) => { const h = y - o[1], a = sstep(-.20, -.055, h); return [[I.head, a], [I.neck, (1 - a) * .25], [I.chest, (1 - a) * .75]]; });
-    const g = eyeGeometry(), P = [], Nn = [], U = [], X = []; let b = 0; for (const n of ['L', 'R']) { const J = M.J['eye' + n], p = g.attributes.position, nn = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { P.push(p.getX(i) + J[0], p.getY(i) + J[1], p.getZ(i) + J[2]); Nn.push(nn.getX(i), nn.getY(i), nn.getZ(i)); U.push(u.getX(i), u.getY(i)); } for (const i of g.index.array) X.push(i + b); b += p.count; } eyes = new THREE.BufferGeometry(); eyes.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); eyes.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); eyes.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); eyes.setIndex(X); skin(eyes, x => [[x > 0 ? I.eyeL : I.eyeR, 1]]);
-    mats = { head: skinMaterial({ map: canvasTex(T.map, true), normalMap: canvasTex(T.normal), roughnessMap: canvasTex(T.rough), roughness: 1, alphaTest: .5 }), hair: hairMaterial(C.S.hairR), eyes: new THREE.MeshStandardMaterial({ map: eyeTexture(C.S.iris), roughness: .12, envMapIntensity: 1.15, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 }) }; }
-  const parts = wear(id, M, head.H.field ? { field: head.H.field } : head, C, { coat }), list = []; for (const [k, g] of parts) list.push({ k, g, m: surf(k, C, id), far: lodOf(g, g.userData.lod) }); head.far ||= coarse(head.geo, .0105); hair.userData.far ||= coarse(hair, .0125);
-  for (const g of [head.geo, hair, eyes, ...parts.values()]) { g.userData.shared = true; g.boundingSphere = new THREE.Sphere(V(0, .9, 0), 1.35); }
-  const K = { id, C, M, head, hair, eyes, mats, list }; kits.set(key, K); return K;
+const kits = new Map(), made = new Map(), headSize = () => ({ low: .5, medium: .75, high: 1 })[G.render?.level] ?? .75;
+/** 先把某人的幾何與頭部貼圖交給背景執行緒；prepareFigure 之前等它完成即可省下主執行緒的時間 */
+export function kitAhead(id, coat = false) {
+  const key = id + (coat ? '+coat' : ''); if (kits.has(key) || made.has(key)) return made.get(key)?.wait;
+  const rec = { wait: offload('kit', { id, coat, size: headSize() }).then(r => { if (!r) { made.delete(key); return; } const s = unpack(r); if (r.tex) for (const k in r.tex) { const b = r.tex[k], c = s.tex[k] = document.createElement('canvas'); c.width = b.width; c.height = b.height; c.getContext('2d').drawImage(b, 0, 0); b.close(); } made.set(key, s); }) }; made.set(key, rec); return rec.wait;
 }
-/* 頭皮被髮殼或帽子蓋住的三角形不必畫 */
-function cull(g, S) { const p = g.attributes.position, out = [], ix = g.index.array, hat = S.style === 'under', hid = i => { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (hat) return y > .066; const d = Math.atan2(Math.abs(x), z) * 180 / PI; return y > hairY(d, S.hairO || {}) + .014 && Math.hypot(x, z) > .02 || y > .10; }; for (let i = 0; i < ix.length; i += 3) if (!(hid(ix[i]) && hid(ix[i + 1]) && hid(ix[i + 2]) && Math.abs(p.getX(ix[i])) < .078)) out.push(ix[i], ix[i + 1], ix[i + 2]); g.setIndex(out); return g; }
+function kit(id, { coat = false } = {}) {
+  const key = id + (coat ? '+coat' : ''); if (kits.has(key)) return kits.get(key); const C = CAST[id] || CAST.lu, base = coat ? kit(id) : null, M = metrics(C), W = made.get(key)?.parts ? made.get(key) : shape(id, coat, base?.H); made.delete(key); let head, hair, eyes, mats;
+  if (base) ({ head, hair, eyes, mats } = base); else {
+    const T = W.tex || paintHead(W.H, C.S, headSize()); head = { geo: W.head, far: farOf(W.head, W.headFar) }; ({ hair, eyes } = W); hair.userData.far = farOf(hair, W.hairFar);
+    mats = { head: skinMaterial({ map: canvasTex(T.map, true), normalMap: canvasTex(T.normal), roughnessMap: canvasTex(T.rough), roughness: 1, alphaTest: .5 }), hair: hairMaterial(C.S.hairR), eyes: new THREE.MeshStandardMaterial({ map: eyeTexture(C.S.iris), roughness: .12, envMapIntensity: 1.15, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 }) }; }
+  const list = []; for (const [k, g] of W.parts) list.push({ k, g, m: surf(k, C, id), far: lodOf(g, g.userData.lod) });
+  for (const g of [head.geo, hair, eyes, ...W.parts.map(p => p[1])]) { g.userData.shared = true; g.boundingSphere = new THREE.Sphere(V(0, .9, 0), 1.35); }
+  const K = { id, C, M, H: W.H, head, hair, eyes, mats, list }; kits.set(key, K); return K;
+}
 /* 遠景共用同一份頂點，只換索引範圍 */
 function lodOf(g, [a, b]) { const f = new THREE.BufferGeometry(); for (const [k, v] of Object.entries(g.attributes)) f.setAttribute(k, v); f.setIndex(g.index); f.setDrawRange(a, b); f.userData.shared = true; f.boundingSphere = new THREE.Sphere(V(0, .9, 0), 1.35); return f; }
-/* 頭與髮的遠景版：把相距一公分內的頂點併成一個，只換索引（表情仍可用） */
-function coarse(g, cell) { const p = g.attributes.position, n = g.attributes.normal, rep = new Map(), id = new Uint32Array(p.count), out = []; for (let i = 0; i < p.count; i++) { const k = Math.round(p.getX(i) / cell) + ',' + Math.round(p.getY(i) / cell) + ',' + Math.round(p.getZ(i) / cell) + (n.getZ(i) > -.2 ? 'f' : 'b') + (n.getX(i) > 0 ? 'l' : 'r'); let r = rep.get(k); if (r === undefined) rep.set(k, r = i); id[i] = r; } const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const a = id[ix[i]], b = id[ix[i + 1]], c = id[ix[i + 2]]; if (a !== b && b !== c && a !== c) out.push(a, b, c); } const f = new THREE.BufferGeometry(); for (const [k, v] of Object.entries(g.attributes)) f.setAttribute(k, v); f.morphAttributes = g.morphAttributes; f.morphTargetsRelative = g.morphTargetsRelative; f.setIndex(out); f.userData.shared = true; f.boundingSphere = new THREE.Sphere(V(0, .9, 0), 1.35); return f; }
-function skin(g, w) { const p = g.attributes.position, n = p.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const a = w(p.getX(i), p.getY(i), p.getZ(i)).filter(q => q[1] > .004); let t = 0; for (const q of a) t += q[1]; a.slice(0, 4).forEach((q, k) => { si[i * 4 + k] = q[0]; sw[i * 4 + k] = q[1] / t; }); } g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); return g; }
-/* 長髮不穿進肩膀與背 */
-function longHair(M) { const s = M.s, o = M.headO, R = M.R; return (p, g, _t, front) => { const y = p[1] + o[1]; if (y > 1.475 * s) return; let j = 0; while (j < R.length - 2 && R[j + 1][0] < y) j++; const A = R[j], B = R[j + 1], t = clamp((y - A[0]) / (B[0] - A[0]), 0, 1), ex = .040 + .030 * sstep(1.33 * s, 1.40 * s, y) + (p[2] + o[2] > .03 ? .022 * (1 - sstep(1.27 * s, 1.36 * s, y)) : 0), a = lerp(A[1], B[1], t) + ex, z0 = lerp(A[4], B[4], t), z = p[2] + o[2] - z0 - .012, d = lerp(z > 0 ? A[2] : A[3], z > 0 ? B[2] : B[3], t) + ex, r = Math.hypot(p[0] / a, z / d); if (r < 1 && r > .05) { const nz = (front ? 1 : Math.sign(z || -1)) * Math.sqrt(Math.max(0, 1 - (p[0] / a) ** 2)) * d; if (Math.abs(p[0]) < a * .96) p[2] = nz + z0 + .012 - o[2]; else { p[0] /= r; p[2] = z / r + z0 + .012 - o[2]; } } }; }
+/* 頭與髮的遠景版：同一份頂點，換上併過點的索引（表情仍可用） */
+function farOf(g, index) { const f = new THREE.BufferGeometry(); for (const [k, v] of Object.entries(g.attributes)) f.setAttribute(k, v); f.morphAttributes = g.morphAttributes; f.morphTargetsRelative = g.morphTargetsRelative; f.setIndex(new THREE.BufferAttribute(index, 1)); f.userData.shared = true; f.boundingSphere = new THREE.Sphere(V(0, .9, 0), 1.35); return f; }
 
 /* ───────── 表情 ───────── */
 const MOOD = { calm: {}, neutral: {}, warm: { smile: .34, squint: .16, browUp: .06 }, smile: { smile: .72, squint: .34, browUp: .06 }, smug: { smile: .30, squint: .30, browIn: .12, press: .18 }, tense: { browIn: .42, press: .45, squint: .22 }, angry: { browIn: .95, press: .40, squint: .42, frown: .30 }, sad: { browSad: .80, frown: .42, squint: .16 }, afraid: { browSad: .72, browUp: .50, jaw: .10, frown: .18, wide: .55 }, surprised: { browUp: .95, jaw: .24, wide: .75 }, tired: { browSad: .22, frown: .14, lids: .30 }, away: { browIn: .10, frown: .16, press: .16 } };

@@ -6,6 +6,19 @@ import { mat, ownMat } from '../engine/materials.js';
 import { GROUP } from '../engine/physics.js';
 import { SIGHT, SEALS } from './sight.js';
 
+/* ───────── 矩陣更新 ───────── */
+const native = THREE.Object3D.prototype.updateMatrixWorld;
+class Pose { constructor() { this.x = this.y = this.z = this.a = this.b = this.c = this.d = this.u = this.v = this.w = NaN; this.parent = null; } }
+/** 等同 updateMatrixWorld，但位置、旋轉、縮放與父物件都沒變的就跳過（自己記一份，因為 updateWorldMatrix 會清掉旗標） */
+function sync(o, force) {
+  if (o.updateMatrixWorld !== native) { o.updateMatrixWorld(force); return; }
+  const p = o.position, q = o.quaternion, s = o.scale, k = o._pose ||= new Pose();
+  if (!o.matrixAutoUpdate) force = true; else if (k.x !== p.x || k.y !== p.y || k.z !== p.z || k.a !== q.x || k.b !== q.y || k.c !== q.z || k.d !== q.w || k.u !== s.x || k.v !== s.y || k.w !== s.z) { k.x = p.x; k.y = p.y; k.z = p.z; k.a = q.x; k.b = q.y; k.c = q.z; k.d = q.w; k.u = s.x; k.v = s.y; k.w = s.z; o.updateMatrix(); force = true; }
+  if (k.parent !== o.parent) { k.parent = o.parent; force = true; }
+  if (force || o.matrixWorldNeedsUpdate) { if (o.matrixWorldAutoUpdate) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); o.matrixWorldNeedsUpdate = false; force = true; }
+  const l = o.children; for (let i = 0; i < l.length; i++) sync(l[i], force);
+}
+
 /* ───────── 世界登錄 ───────── */
 export function makeWorld() {
   const zones = new Map();
@@ -38,7 +51,8 @@ export function makeWorld() {
   w.root.name = 'world';
   // 隔開兩區的門（連同門框）搬到獨立群組：任一側看得見就要畫，不隨所屬區域一起消失
   const skins = []; G.bus.on('worldready', () => { for (const id of SEALS) { const op = G.interact.openables.get(id); if (!op) continue; const g = new THREE.Group(), ids = new Set([op.zone]); g.name = 'skin.' + id; for (const [k, l] of Object.entries(SIGHT)) if (l.includes(id)) k.split('>').forEach(x => ids.add(x)); for (const n of [...op.parts.map(p => p.node), op.frameNode]) if (n && [...zones.values()].some(z => z.group === n.obj.parent)) g.add(n.obj); if (!g.children.length) continue; w.root.add(g); skins.push({ g, zones: [...ids].map(i => zones.get(i)).filter(Boolean) }); } });
-  const upd = w.root.updateMatrixWorld; w.root.updateMatrixWorld = function (f) { for (const k of skins) k.g.visible = k.zones.some(z => z.group.visible); upd.call(this, f); };
+  // three 每格重算全世界一萬多個物件的矩陣；這裡只處理看得見的區域裡真的動過的東西，隱藏的區域每格輪流檢查一個
+  let turn = 0; w.root.updateMatrixWorld = function () { for (const k of skins) k.g.visible = k.zones.some(z => z.group.visible); const l = this.children, n = l.length; turn = (turn + 1) % (n || 1); for (let i = 0; i < n; i++) if (l[i].visible || i === turn) sync(l[i], false); };   // 不理會傳入的 force：場景本身不動，three 卻總是傳 true
   return w;
 }
 
@@ -80,6 +94,7 @@ export class Node extends Builder {
 }
 
 /* ───────── 區域 ───────── */
+const FACE6 = ['px', 'nx', 'py', 'ny', 'pz', 'nz'];
 export class Zone extends Builder {
   /** def: {id, name, level(樓層), bounds:[x0,y0,z0,x1,y1,z1] 或多組, indoor, surface, reverb:'room|hall|stage|tunnel|street|tile', ambient:[天光色,地光色,強度], fog:[色,密度], music, sees:[區域id…]} */
   constructor(def) {
@@ -101,12 +116,15 @@ export class Zone extends Builder {
     const dirName = (x, z) => Math.abs(x) > Math.abs(z) ? (x > 0 ? 'e' : 'w') : (z > 0 ? 's' : 'n');
     const fz = dirName(Math.sin(yaw), Math.cos(yaw)), bz = dirName(-Math.sin(yaw), -Math.cos(yaw));
     const F = { pz: faces[fz] ?? m, nz: faces[bz] ?? m, px: m, nx: m, py: m, ny: m };
+    const side = (e, f, y0, y1) => { const w = .02, c = e + (f === 'px' ? -w / 2 : w / 2); if (y1 - y0 > .002) this.box({ c: [from[0] + ux * c, (y0 + y1) / 2, from[1] + uz * c], size: [w, y1 - y0, t], rot: yaw, mat: m, uv: [0, (y0 + y1) / 2, 0], skip: FACE6.filter(k => k !== f) }); };
     const seg = (a, b, y0, y1) => { if (b - a < .002 || y1 - y0 < .002) return; const c = (a + b) / 2, cx = from[0] + ux * c, cz = from[1] + uz * c, my = (y0 + y1) / 2; if (solid) this.solid({ c: [cx, my, cz], size: [b - a, y1 - y0, t], rot: yaw, surface: surface || surfaceOf(M(m).name) });
       // 牆段彼此重疊 1.5 毫米（不留透光的接縫），花紋沿整面牆連續
-      const g = .0015, a1 = a > .002 ? a - g : a, b1 = b < L - .002 ? b + g : b, c1 = (a1 + b1) / 2; this.box({ c: [from[0] + ux * c1, my, from[1] + uz * c1], size: [b1 - a1, y1 - y0 + g * 2, t], rot: yaw, mat: m, faces: F, uv: [c1, my, 0] });
+      const g = .0015; this.box({ c: [cx, my, cz], size: [b - a + g * 2, y1 - y0 + g * 2, t], rot: yaw, mat: m, faces: F, uv: [c, my, 0], skip: ['px', 'nx'] }); if (a < .002) side(0, 'nx', y0, y1); if (b > L - .002) side(L, 'px', y0, y1);
       if (skirt && y0 <= y + .01) this.box({ c: [cx, y + skirtH / 2, cz], size: [b - a, skirtH, t + .035], rot: yaw, mat: skirt, uv: [c, 0, 0] });
       if (rail && y0 <= y + railH && y1 > y + railH) this.box({ c: [cx, y + railH, cz], size: [b - a, .06, t + .05], rot: yaw, mat: rail, uv: [c, 0, 0] }); };
     let cur = 0; const list = [...openings].sort((a, b) => a.at - b.at);
+    // 牆段本身不做側面（側面會和相鄰牆段的正面共邊，露出一像素的亮線），只在牆的兩端與洞口兩側補上
+    for (const o of list) for (const [e, f] of [[o.at - o.w / 2, 'px'], [o.at + o.w / 2, 'nx']]) if (e > .002 && e < L - .002) side(e, f, y + (o.y || 0), Math.min(y + h, y + (o.y || 0) + o.h));
     if (list.some((o, i) => i && o.at - o.w / 2 < Math.max(...list.slice(0, i).map(p => p.at + p.w / 2)) - .002)) { // 上下交疊的洞（門上方另有窗）：逐段扣掉
       const cut = [...new Set([0, L, ...list.flatMap(o => [o.at - o.w / 2, o.at + o.w / 2]).filter(v => v > 0 && v < L)])].sort((a, b) => a - b);
       for (let i = 1; i < cut.length; i++) { const a = cut[i - 1], b = cut[i], m2 = (a + b) / 2; let lo = y; for (const o of list.filter(o => Math.abs(o.at - m2) < o.w / 2).sort((p, q) => (p.y || 0) - (q.y || 0))) { const y0 = y + (o.y || 0); if (y0 > lo) seg(a, b, lo, y0); lo = Math.max(lo, Math.min(y + h, y0 + o.h)); } seg(a, b, lo, y + h); }

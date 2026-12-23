@@ -1,6 +1,6 @@
 // 人物身體：骨架、體型距離場、可蒙皮的放樣（loft）工具與手部。所有衣物都由 Cloth 依材質合併成少數網格。
 // 模型座標：腳底中心為原點、+z 為正面、+x 為本人左側；休息姿勢雙臂外張 32 度。
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three.module.min.js';
 import { clamp } from '../core/g.js';
 import { smin, smax, sstep, mixn, cone, march, gradient, vnoise, fnoise, hx } from './figure-head.js';
 

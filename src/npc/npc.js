@@ -5,7 +5,7 @@ import { G, clamp, damp, lerp, smooth, angleDiff } from '../core/g.js';
 import { GROUP } from '../engine/physics.js';
 import { PEOPLE } from '../story/data.js';
 import { ANCHORS } from '../world/layout.js';
-import { Figure, prepareFigure, makeFigure, setFigurePose, tickProps } from './figure.js';
+import { Figure, prepareFigure, kitAhead, makeFigure, setFigurePose, tickProps } from './figure.js';
 import { POSES } from './figure-pose.js';
 import { SCHEDULE, TALKS, STRANGER, PRIVATE, REACT } from './schedule.js';
 
@@ -40,6 +40,7 @@ export function makeNpcs() {
     get seated() { return this.phase === 'seat' && !!this.spot?.h; }
   }
   for (const id of IDS) list.set(id, new Npc(id));
+  if (!G.dev || /[?&]cast\b/.test(location.search)) { IDS.forEach(id => kitAhead(id)); kitAhead('man', true); }
   const get = id => list.get(id) || null;
 
   /* ───────── 稱呼 ───────── */
@@ -319,7 +320,7 @@ export function makeNpcs() {
         const { RAPIER, world, groups, info } = G.physics; n.col = world.createCollider(RAPIER.ColliderDesc.capsule(.58, R).setTranslation(0, .58 + R + .06, 0).setFriction(0).setCollisionGroups(groups(GROUP.NPC, 0xffff)), n.body); info.set(n.col.handle, { npc: n.id, target: n.target, surface: 'fabric' }); n.col.setEnabled(false); n.solid = false; restore(n);
       }
       const what = document.querySelector('#boot .what'), bar = document.querySelector('#boot .bar i'); if (G.dev && !/[?&]cast\b/.test(location.search)) return; // 測試時用到誰才生成誰
-      for (let i = 0; i < IDS.length; i++) { if (what) what.textContent = '演員就位　' + PEOPLE[IDS[i]].name; if (bar) bar.style.width = 80 + 8 * i / IDS.length + '%'; await new Promise(r => setTimeout(r)); prepareFigure(IDS[i]); } await new Promise(r => setTimeout(r)); prepareFigure('man', { coat: true });
+      for (let i = 0; i < IDS.length; i++) { if (what) what.textContent = '演員就位　' + PEOPLE[IDS[i]].name; if (bar) bar.style.width = 80 + 8 * i / IDS.length + '%'; await Promise.all([kitAhead(IDS[i]), new Promise(r => setTimeout(r))]); prepareFigure(IDS[i]); } await Promise.all([kitAhead('man', true), new Promise(r => setTimeout(r))]); prepareFigure('man', { coat: true });
     },
     update(dt) {
       if (!G.state.playing) return; dt = Math.min(dt, .1);

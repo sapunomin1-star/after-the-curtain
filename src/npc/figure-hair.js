@@ -1,5 +1,5 @@
 // 髮型：頭皮上的底層髮殼＋沿著頭形「長」出來的髮束。每束都是有厚度的彎曲帶狀幾何，套同一張髮絲貼圖。
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three.module.min.js';   // 與 import map 的 three 是同一份；背景執行緒也要能載入
 import { clamp, rng } from '../core/g.js';
 import { gradient, sstep, mixn, vnoise, normalCanvas, canvasTex } from './figure-head.js';
 

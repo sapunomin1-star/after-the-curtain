@@ -179,7 +179,7 @@ module.exports = async ({ page, dev, shot, log, args }) => {
     await task('海報：從翹起的角往下撕', async () => { await use('poster', { keep: true }); await step(1); const a = await bot('local', 0, -.245, .04, 0); await page.mouse.move(a.x, a.y); await page.mouse.down(); for (let i = 1; i <= 20; i++) { await page.mouse.move(a.x + i * 6, a.y + i * 9); await step(.03); } await step(1); await page.mouse.up(); await step(.5); await settle(); await leave(); await evid('poster'); });
     await task('寄物間：工具箱、失物簿', async () => { await open('lobby.cloakgate'); await use('lobby.tool.uv'); await use('lobby.tool.powder'); await use('lobby.lostbook'); await quest('brooch', 0); });
     // 首映票背面寫著後台分機 427：從大廳的電話撥過去，化妝間的門會開
-    await task('撥 427', async () => { await use('phone.lobby', { keep: true }); await step(1); for (const k of '427') { await page.keyboard.press(k); await step(2.2); } await step(5); for (let i = 0; i < 20 && !(await bot('ui')).talk; i++) await step(.5); say(await bot('turn')); await step(1.5); await leave(); await evid('phone'); await flag('dressingOpen'); });
+    await task('撥 427', async () => { await use('phone.lobby', { keep: true }); await step(1); for (const k of '427') { await page.keyboard.press(k); await step(2.2); } for (let i = 0; i < 60 && !(await bot('ui')).talk; i++) await step(.4); say(await bot('turn')); await step(1.5); await leave(); await evid('phone'); await flag('dressingOpen'); });
   });
 
   chapter('舞台', { ev: ['mic', 'glass', 'tape', 'lu'], item: ['boothkey'], broken: ['lu_live'], star: ['flower'] }, async () => {
@@ -210,7 +210,7 @@ module.exports = async ({ page, dev, shot, log, args }) => {
   /* ═════════ 執行 ═════════ */
   const dir = args.ck && path.resolve(args.ck); if (dir) fs.mkdirSync(dir, { recursive: true });
   const at = n => { const i = CH.findIndex(([k], j) => k === n || String(j) === n); if (n && i < 0) throw new Error('沒有這一章：' + n + '　' + CH.map(c => c[0]).join('、')); return i; };
-  const from = args.from ? at(args.from) : 0, to = args.to ? at(args.to) : CH.length - 1; const ready = async () => { await page.evaluate('(' + install + ')(__dev)'); await page.evaluate(() => { G.warm.update = () => { }; }); }; await ready();   // 不繪圖，貼圖也就不必預熱
+  const from = args.from ? at(args.from) : 0, to = args.to ? at(args.to) : CH.length - 1; const ready = async () => { await page.evaluate('(' + install + ')(__dev)'); await page.addStyleTag({ content: '*{backdrop-filter:none!important;filter:none!important;box-shadow:none!important;text-shadow:none!important}' }); await page.evaluate(() => { G.warm.update = () => { }; }); }; await ready();   // 不繪圖，貼圖也就不必預熱
   if (from) { const S = fs.readFileSync(path.join(dir, `${from - 1}.json`), 'utf8'); await dev((d, S) => { d.G.state.adopt(JSON.parse(S)); d.G.leaving = true; }, S); await page.evaluate(S => { sessionStorage.setItem('ss3d.adopt', S); sessionStorage.setItem('ss3d.boot', 'adopt'); G.leaving = true; }, S); await page.goto(page.url().replace('&fresh', '')); await page.waitForFunction('window.__ready'); await ready(); await dev(d => { d.G.begin(false); d.step(.5); }); }
   const budget = +(args.budget || 1e9) * 1000;   // 排隊的時間不算在內；快到時限就停在章與章之間，下次接著跑
   for (let i = from; i <= to; i++) {

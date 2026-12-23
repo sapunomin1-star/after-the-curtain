@@ -5,6 +5,14 @@ import { GROUP } from '../engine/physics.js';
 
 export function makeInteract() {
   const targets = new Map(), animators = new Set(), v = new THREE.Vector3(), w = new THREE.Vector3();
+  /* 全世界兩千多個目標，每格逐一檢查太慢：每隔十幾格依位置篩出身邊的幾十個（留四公尺餘裕，門與抽屜移動不會漏掉） */
+  const near = []; let nearT = 0, nearX = 1e9, nearZ = 0, nearN = 0;
+  const nearby = o => {
+    if (--nearT > 0 && targets.size === nearN && Math.abs(o.x - nearX) + Math.abs(o.z - nearZ) < 1) return near;
+    nearT = 14; nearN = targets.size; nearX = o.x; nearZ = o.z; near.length = 0;
+    for (const x of targets.values()) { if (!x.assist) continue; if (G.dev && x.node) x.node.obj.updateWorldMatrix(true, false); const e = x.node && x.node.obj.matrixWorld.elements, px = e ? e[12] : x.at ? x.at[0] : 0, pz = e ? e[14] : x.at ? x.at[2] : 0, r = x.range + 4; if (x.node?.kind === 'dynamic' || Math.abs(px - o.x) < r && Math.abs(pz - o.z) < r) near.push(x); }
+    return near;
+  };
   const api = {
     targets, focus: null, hit: null, carrying: null, captureLook: null, grab: null, lastUse: 0,
     /** 登記一個可互動目標。
@@ -41,7 +49,9 @@ export function makeInteract() {
       let t = h?.meta.target && api.live(h.meta.target) && h.dist <= h.meta.target.range ? h.meta.target : null, hit = h;
       if (!t) { // 輔助：準星附近的小物件
         let best = .075; const lim = h ? h.dist + .12 : 9;
-        for (const x of targets.values()) { if (!x.assist || !api.live(x)) continue; api.center(x, v); w.subVectors(v, origin); const d = w.length(); if (d > x.range || d > lim || d < .1) continue; const a = w.angleTo(dir) - Math.min(.06, (x.box ? Math.max(...x.box.half) : .05) / d * .5); if (a < best) { const b = G.physics.blocked(origin, v, { slack: .12, predicate: m => m.target !== x }); if (!b) { best = a; t = x; hit = { dist: d, point: v.clone(), normal: w.clone().multiplyScalar(-1 / d), meta: { target: x } }; } } }
+        for (const x of nearby(origin)) {
+          if (x.zone && !x.openable?.door && !G.world.isVisible(x.zone)) continue;
+          api.center(x, v); w.subVectors(v, origin); const d = w.length(); if (d > x.range || d > lim || d < .1) continue; const a = w.angleTo(dir) - Math.min(.06, (x.box ? Math.max(...x.box.half) : .05) / d * .5); if (a < best && api.live(x)) { const b = G.physics.blocked(origin, v, { slack: .12, predicate: m => m.target !== x }); if (!b) { best = a; t = x; hit = { dist: d, point: v.clone(), normal: w.clone().multiplyScalar(-1 / d), meta: { target: x } }; } } }
       }
       api.hit = hit; if (t !== api.focus) { api.focus = t; G.bus.emit('focus', t); }
     },

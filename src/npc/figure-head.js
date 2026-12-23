@@ -1,6 +1,6 @@
 // 人物頭部：以距離場雕出骨相，再把有眼裂、唇線的網格投影上去；膚色、皺紋、鬍碴與眉毛畫在同一張貼圖。
 // 頭部局部座標：原點在兩耳之間、眼睛的高度；+z 為臉的方向，+x 為本人的左側，單位公尺。
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three.module.min.js';   // 與 import map 的 three 是同一份；背景執行緒也要能載入
 import { clamp, rng } from '../core/g.js';
 
 export const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };

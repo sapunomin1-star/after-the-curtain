@@ -1,5 +1,6 @@
 // 電影導演：在真實的 3D 場景裡架機位、排人物走位、上字幕。序幕、對質、結局共用。
 import * as THREE from 'three';
+import { mergeGeometries } from 'three-addons';
 import { G, clamp, damp, smooth, esc } from '../core/g.js';
 
 const V = (p, y, z) => p?.isVector3 ? p.clone() : Array.isArray(p) ? new THREE.Vector3(...p) : new THREE.Vector3(p, y, z);
@@ -68,9 +69,11 @@ export async function director({ zone, figs = [], lights = [], music, time } = {
 
 /** 觀眾席上的人影（只在過場存在）。facing：0 面向舞台；回傳移除函式 */
 export function audience({ keep = .78, skipSeat = true } = {}) {
-  const seats = (G.world.hallSeats || []).filter(s => !skipSeat || Math.hypot(s[0] - 3.6, s[2] + 34.4) > .5); if (!seats.length) return null; const pick = seats.filter((s, i) => ((i * 7919) % 100) < keep * 100).slice(0, 260), g = new THREE.Group(); g.name = '~audience';
-  const body = new THREE.LatheGeometry([[.001, 0], [.2, 0], [.23, .2], [.235, .42], [.2, .54], [.09, .6], [.055, .66]].map(p => new THREE.Vector2(...p)), 14).scale(1, 1, .62), head = new THREE.SphereGeometry(.105, 14, 12).scale(.92, 1.16, 1.02), hair = new THREE.SphereGeometry(.118, 14, 10, 0, 7, 0, 1.9).scale(.96, 1.12, 1.04); const M = o => new THREE.MeshStandardMaterial({ roughness: .9, ...o }); const parts = [[body, M({}), .42, ['#1d2226', '#2b2320', '#23303a', '#3a2a26', '#1a1a1e', '#4a3f34', '#30383a']], [head, M({}), 1.2, ['#a9826a', '#b58d73', '#9c765f']], [hair, M({ roughness: .6 }), 1.235, ['#15110f', '#1c1613', '#0e0d0e', '#4b4744']]], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
-  for (const [geo, mat, y, cols] of parts) { const I = new THREE.InstancedMesh(geo, mat, pick.length); pick.forEach((s, i) => { const r = k => ((i * 73 + k * 151) % 97) / 97; e.set(r(1) * .1 - .02, Math.PI + (r(2) - .5) * .5 + (s[3] || 0), (r(3) - .5) * .08); m.compose(V(s[0] + (r(4) - .5) * .06, s[1] + y + (r(5) - .5) * .09, s[2] + .02), q.setFromEuler(e), V(1, 1, 1)); I.setMatrixAt(i, m); I.setColorAt(i, c.set(cols[(i * 13 + 5) % cols.length])); }); I.frustumCulled = false; g.add(I); }
+  /* 空出主角的座位，以及從那裡望向台中央麥克風的視線 */
+  const seats = (G.world.hallSeats || []).filter(s => { if (!skipSeat) return true; const dx = s[0] - 3.6, dz = s[2] + 34.4, k = clamp((dx * -3.6 + dz * -5.66) / 45, 0, 1); return Math.hypot(dx, dz) > .5 && Math.hypot(dx + 3.6 * k, dz + 5.66 * k) > .4; }); if (!seats.length) return null; const pick = seats.filter((s, i) => ((i * 7919) % 100) < keep * 100).slice(0, 260), g = new THREE.Group(); g.name = '~audience';
+  const body = new THREE.LatheGeometry([[.001, 0], [.2, 0], [.23, .2], [.235, .42], [.2, .54], [.09, .6], [.055, .66]].map(p => new THREE.Vector2(...p)), 14).scale(1, 1, .62), ear = x => new THREE.SphereGeometry(.03, 8, 6).scale(.45, 1.1, .8).translate(x, -.01, -.005), head = mergeGeometries([new THREE.SphereGeometry(.105, 18, 14).scale(.9, 1.18, 1.02), ear(.097), ear(-.097), new THREE.CylinderGeometry(.052, .062, .14, 12, 1, true).translate(0, -.13, -.015)]), hair = new THREE.SphereGeometry(.116, 20, 12, 0, Math.PI * 2, 0, 1.86).rotateX(-.62).scale(.93, 1.14, 1.05).translate(0, 0, -.006);     // 髮際斜切：前額高、後頸低
+  const M = o => new THREE.MeshStandardMaterial({ roughness: .9, ...o }); const parts = [[body, M({}), .42, ['#1d2226', '#2b2320', '#23303a', '#3a2a26', '#1a1a1e', '#4a3f34', '#30383a']], [head, M({}), 1.2, ['#a9826a', '#b58d73', '#9c765f']], [hair, M({ roughness: .6 }), 1.235, ['#15110f', '#1c1613', '#0e0d0e', '#4b4744']]], m = new THREE.Matrix4(), sz = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
+  for (const [geo, mat, y, cols] of parts) { const I = new THREE.InstancedMesh(geo, mat, pick.length); pick.forEach((s, i) => { const r = k => ((i * 73 + k * 151) % 97) / 97; e.set(r(1) * .1 - .02, Math.PI + (r(2) - .5) * .5 + (s[3] || 0), (r(3) - .5) * .08); m.compose(V(s[0] + (r(4) - .5) * .06, s[1] + y + (r(5) - .5) * .09, s[2] + .02), q.setFromEuler(e), V(1, 1, 1)); if (geo === hair) { const w = r(6); m.multiply(w < .34 ? sz.makeScale(1.16, 1.3, 1.16).setPosition(0, -.03, -.012) : w < .6 ? sz.makeScale(1.03, 1.06, 1.05) : sz.identity()); } I.setMatrixAt(i, m); I.setColorAt(i, c.set(cols[(i * 13 + 5) % cols.length])); }); I.frustumCulled = false; g.add(I); }
   G.scene.add(g); return () => g.removeFromParent();
 }
 /** 投影在銀幕上的字卡。lines: [{t,size,y}]；回傳 mesh */

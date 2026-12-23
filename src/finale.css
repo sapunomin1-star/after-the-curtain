@@ -10,7 +10,7 @@
 .cine-dots{position:absolute;right:5vw;bottom:calc(11vh + 20px);width:9px;height:9px;border:solid var(--gold);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);opacity:.75;animation:nudge 1.6s infinite}@keyframes nudge{50%{opacity:.25}}
 #cine.empty .cine-dots{display:none}
 .cine-skip{position:absolute;right:3vw;top:3vh;z-index:2;color:#d9caa4;letter-spacing:.2em;padding:.5em 1em;font-size:.86rem;opacity:.7}.cine-skip:hover{opacity:1;color:var(--warm)}
-.pro-skip{--k:0;position:absolute;right:3vw;top:3vh;z-index:17;color:#d9caa4;letter-spacing:.12em;padding:.5em 1em;font-size:.84rem;background:linear-gradient(90deg,#c9994a66 calc(var(--k)*100%),transparent 0);opacity:.75}.pro-skip b{color:var(--gold);font-weight:500}
+.pro-skip{--k:0;position:absolute;right:3vw;top:3vh;z-index:17;color:#d9caa4;letter-spacing:.12em;padding:.5em 1em;font-size:.84rem;background:linear-gradient(90deg,#c9994a88 calc(var(--k)*100%),transparent 0),#0a1418a8;text-shadow:0 1px 3px #000;opacity:.9}.pro-skip b{color:var(--gold);font-weight:500}
 /* 指控單 */
 .charge .folio{background:linear-gradient(140deg,#efe2c1,#d8c597);color:#28281f;border:none;box-shadow:0 30px 100px #000d}.charge .folio-head{border-bottom:2px solid #5a2a1c55}.charge .folio-head h2{color:#5a2a1c}.charge .folio-head .ib{color:#5a2a1c}
 .charge .folio-body{display:grid;grid-template-columns:1fr;gap:1.3em;overflow:auto;padding-bottom:0}

@@ -8,7 +8,7 @@ import { ownMat, drawTexture, pictureMat, FONT } from '../../engine/materials.js
 const patched = new WeakMap(), PARS = THREE.ShaderChunk.lights_pars_begin.replace('float lightDistance = length( lVector );\n\t\tlight.color = pointLight', 'float lightDistance = max( length( lVector ), .9 );\n\t\tlight.color = pointLight').replace('float lightDistance = length( lVector );\n\t\t\tlight.color = spotLight', 'float lightDistance = max( length( lVector ), 4.2 );\n\t\t\tlight.color = spotLight');
 export function vmMat(m) {
   if (!m.isMeshStandardMaterial) return m; if (patched.has(m)) return patched.get(m); const c = m.clone(); c.name = m.name; c.userData = { ...m.userData, vm: 1 };
-  c.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', PARS).replace('#include <opaque_fragment>', 'outgoingLight = min( outgoingLight + diffuseColor.rgb * vec3( .030, .034, .038 ), vec3( 3. ) );\n#include <opaque_fragment>'); }; c.customProgramCacheKey = () => 'vm';
+  c.onBeforeCompile = s => { m.onBeforeCompile(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', PARS).replace('#include <opaque_fragment>', 'outgoingLight = min( outgoingLight + diffuseColor.rgb * vec3( .030, .034, .038 ), vec3( 3. ) );\n#include <opaque_fragment>'); }; c.customProgramCacheKey = () => 'vm' + (m.isAtlas ? 'atlas' : '');
   patched.set(m, c); patched.set(c, c); return c;
 }
 /** 手持模型的零件；用法同世界的 Node（child／done） */

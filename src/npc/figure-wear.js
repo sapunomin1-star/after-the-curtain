@@ -1,5 +1,5 @@
 // 衣著與隨身物：在同一個體型距離場上一層層往外長出襯衫、背心、外套、裙襬。每人一個 dress 函式。
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, rng } from '../core/g.js';
 import { sstep, mixn, march, gradient, vnoise, fnoise } from './figure-head.js';
 import { Cloth, bodyField, surface, outward, weights, sleeve, sleeveFolds, hand, handField, shoe, rgb, fieldAO, blendTo, sub, crs, nrm, addS, SN, CS } from './figure-body.js';
