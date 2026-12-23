@@ -84,5 +84,5 @@ function gallery(z) {
 }
 
 function nav(z) {
-  z.nav({ 'cat.door': [12.4, Y, -20.0], 'cat.a': [12.0, Y, -23.4], 'cat.b': [12.0, Y, -31.2], 'cat.n': [12.2, Y, -39.3], 'cat.g': [12.2, Y, -42.4], 'cat.st': [13.35, Y, -23.75], 'roof.stTop': [13.35, 9.5, -30.35] }, [['p.boothCat', 'cat.door', 'booth.cat'], ['cat.door', 'cat.a'], ['cat.a', 'cat.b'], ['cat.b', 'cat.mid'], ['cat.mid', 'cat.n'], ['cat.n', 'cat.g'], ['cat.g', 'cat.gallery'], ['cat.a', 'cat.st'], ['cat.st', 'roof.stTop']]);
+  z.nav({ 'cat.door': [12.4, Y, -20.0], 'cat.a': [12.0, Y, -23.4], 'cat.b': [12.0, Y, -31.2], 'cat.n': [12.2, Y, -39.3], 'cat.g': [12.2, Y, -42.4], 'cat.st': [13.35, Y, -23.75], 'roof.stTop': [13.35, 9.25, -29.95] }, [['p.boothCat', 'cat.door', 'booth.cat'], ['cat.door', 'cat.a'], ['cat.a', 'cat.b'], ['cat.b', 'cat.mid'], ['cat.mid', 'cat.n'], ['cat.n', 'cat.g'], ['cat.g', 'cat.gallery'], ['cat.a', 'cat.st'], ['cat.st', 'roof.stTop']]);
 }

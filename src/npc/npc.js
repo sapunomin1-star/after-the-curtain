@@ -21,7 +21,7 @@ const STRICT = new Set(['gao1', 'gao2']), BUSY = ['homecoming', 'intruder', 'mov
 
 export function makeNpcs() {
   const list = new Map(), seats = new Map(), closing = [], a0 = V(), a1 = V(), a2 = V(), d0 = V(), DOWN = { x: 0, y: -1, z: 0 }, talk = { cur: null, i: 0, wait: 0, cut: false, heard: 0 };
-  let acc = 0, eyeP = V(), seq = 0, pz = null, blackT = 0;
+  let acc = 0, frozen = false, eyeP = V(), seq = 0, pz = null, blackT = 0;
   const S = () => G.state.S, now = () => G.state.S.time, flag = id => G.state.S.flags[id], rnd = (a, b) => a + Math.random() * (b - a), node = id => G.nav.nodes.get(id), save = id => S().npc[id] ||= {};
 
   class Npc {
@@ -322,7 +322,10 @@ export function makeNpcs() {
       for (let i = 0; i < IDS.length; i++) { if (what) what.textContent = '演員就位　' + PEOPLE[IDS[i]].name; if (bar) bar.style.width = 80 + 8 * i / IDS.length + '%'; await new Promise(r => setTimeout(r)); prepareFigure(IDS[i]); } await new Promise(r => setTimeout(r)); prepareFigure('man', { coat: true });
     },
     update(dt) {
-      if (!G.state.playing) return; dt = Math.min(dt, .1); eyeP.copy(G.player.view); eyeP.y += G.player.eye; pz = G.world.current?.id; acc += dt; tickProps(acc); for (const n of list.values()) { step(n, dt); mutter(n, dt); } talks(dt); shutDoors(dt);
+      if (!G.state.playing) return; dt = Math.min(dt, .1);
+      // 過場影片期間（cine.js 的 hideCast）本尊離場：時刻可能被改成案發當時，整組凍結，結束後原地接續
+      const off = list.get('gao').offstage; if (off !== frozen) { frozen = off; for (const n of list.values()) { if (off) { n.obj.visible = false; solid(n, false); lamp(n, false); } else n.snap = true; } } if (off) { tickProps(acc += dt); return; }
+      eyeP.copy(G.player.view); eyeP.y += G.player.eye; pz = G.world.current?.id; acc += dt; tickProps(acc); for (const n of list.values()) { step(n, dt); mutter(n, dt); } talks(dt); shutDoors(dt);
       if (blackT > 0 && (blackT -= dt) <= 0) { let b = null; for (const n of list.values()) if (n.full && !n.gone && n.near < 13 && (!b || n.near < b.near)) b = n; if (b) { b.barkT = 0; bark(b, 'dark'); b.mood = 'surprised'; b.moodT = 3; } }
     },
   };

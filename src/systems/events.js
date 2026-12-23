@@ -108,13 +108,17 @@ export function makeEvents() {
   /** 讓場景裡的電話響起；接起後播放對話 */
   function ring(phone, id, name, lines, onEnd) { const ok = G.puzzles.ring?.(phone, { id, name, lines, onEnd }); if (ok === false) onEnd?.(); }
 
-  /** 高啟明開價。收下之後仍可退還；一直收著到天亮（或回事務所睡到天亮）才會走到「沉默的價碼」 */
+  /** 高啟明開價：他在大廳攔下玩家，帶進二樓經理室。收下之後仍可退還；一直收著到天亮（或回事務所睡到天亮）才會走到「沉默的價碼」 */
   async function bribe() {
-    const n = npc('gao'); G.npcs.override?.('gao', { at: 'lobby.pillar', activity: '等妳', until: now() + 900 }); if (n && dist(n) > 9) G.npcs.place?.('gao', isIn('foyer') ? 'foyer.office' : 'lobby.pillar'); await new Promise(r => setTimeout(r, 500)); if (!idle()) { delete G.state.S.events.bribe.fired; return; }
-    G.player.lookAt(v.copy(npc('gao').pos).setY(npc('gao').pos.y + 1.55).clone(), 1); G.npcs.lookAt?.('gao', eye()); G.npcs.hold?.('gao', 'papers'); say('「偵探，借一步說話。」', '高啟明', 2.4); await new Promise(r => setTimeout(r, 2500));
+    const n = npc('gao'); G.npcs.override?.('gao', { at: isIn('foyer') ? 'foyer.office' : 'lobby.pillar', activity: '等妳', until: now() + 900 }); if (n && dist(n) > 9) G.npcs.place?.('gao', isIn('foyer') ? 'foyer.office' : 'lobby.pillar'); await new Promise(r => setTimeout(r, 500)); if (!idle()) { delete G.state.S.events.bribe.fired; G.npcs.release?.('gao'); return; }
+    G.player.lookAt(v.copy(npc('gao').pos).setY(npc('gao').pos.y + 1.55).clone(), 1); G.npcs.lookAt?.('gao', eye()); say('「偵探，借一步說話。樓上。」', '高啟明', 2.4); await new Promise(r => setTimeout(r, 2500));
+    const room = G.world.zone('office') && G.nav.nodes.get('office.desk'); if (room) {
+      G.player.control = false; await G.ui.fade(1, .6); G.npcs.override?.('gao', { at: 'office.desk', activity: '在經理室談價錢', until: now() + 1200, pose: 'desk' }); G.npcs.place?.('gao', 'office.desk'); G.interact.openables.get('office.door')?.go?.(0); G.audio.sfx?.('doorshut', { at: [-5.5, 5.5, -14.7] });
+      G.player.teleport(-5.2, 4.52, -15.5, 0, -.12); G.world.enter(G.world.zone('office'), true); G.lights.snap(G.camera); await new Promise(r => setTimeout(r, 250)); G.player.control = true; await G.ui.fade(0, .6);
+    } else G.npcs.hold?.('gao', 'papers');
     const r = await G.dialogue.scene('gao', 'bribe'); G.npcs.hold?.('gao', null); G.npcs.release?.('gao');
-    if (f('bribed')) { note('高啟明的信封在我外套裡。一千五。只要天亮以前什麼都不說，這件事就結束了。', '大廳'); G.npcs.remember?.('gao', 'bribed'); setTimeout(() => say('信封不重。奇怪的是，走起路來一直覺得它在。'), 1500); }
-    else if (r || f('bribeRefused')) { f('bribeRefused', true); G.npcs.remember?.('gao', 'refusedBribe'); note('高啟明出一千五買我收手，還說「比那個記者多」。我沒有收。', '大廳'); f('gaoSlip', true); }
+    if (f('bribed')) { note('高啟明的信封在我外套裡。一千五。只要天亮以前什麼都不說，這件事就結束了。', '經理室'); G.npcs.remember?.('gao', 'bribed'); setTimeout(() => say('信封不重。奇怪的是，走起路來一直覺得它在。'), 1500); }
+    else if (r || f('bribeRefused')) { f('bribeRefused', true); G.npcs.remember?.('gao', 'refusedBribe'); note('高啟明出一千五買我收手，還說「比那個記者多」。我沒有收。', '經理室'); f('gaoSlip', true); }
     G.state.save('auto');
   }
   /** 在高公館被屋主撞見 */

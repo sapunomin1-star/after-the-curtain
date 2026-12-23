@@ -71,6 +71,7 @@
 .rc-eyebar{position:absolute;left:0;right:0;bottom:var(--tl);display:flex;flex-wrap:wrap;align-items:center;gap:7px 18px;padding:8px 20px;background:#07181ed9;border-top:1px solid var(--line);pointer-events:auto;cursor:default}
 .rc-who{display:flex;align-items:center;gap:8px;min-width:0}.rc-who>small{color:var(--gold);white-space:nowrap}.rc-who>div{display:flex;flex-wrap:wrap;gap:4px}.rc-who button{padding:.2em .7em;border:1px solid #d9b98238;font-size:.84rem;color:var(--sub);transition:.15s}.rc-who button:hover{color:var(--warm)}.rc-who button[aria-pressed=true]{background:#e4bd7330;color:var(--warm);border-color:var(--gold)}.rc-who em{font-style:normal;font-size:.84rem;color:var(--sub)}
 .rc-fov{grid-template-columns:auto 110px 34px!important;min-height:0!important;gap:8px!important;font-size:.84rem}.rc-eyebar .btn{min-height:32px;padding:.25em .7em;margin-left:auto;font-size:.88rem}
+.rc-pop .rc-x{position:absolute;right:6px;top:6px;color:var(--sub)}
 @media(max-height:620px){.rc-face{width:29px;height:29px}.rc-grab{padding:3px 6px}.rc-body{padding:8px 10px 10px}.rc-pop{padding:12px 15px}}
 @media(max-width:820px){.layer.recon{--dock:132px;--side:208px}.rc-top h2{display:none}.rc-top{grid-template-columns:auto 1fr;gap:10px;padding-left:12px}}
 .reduced .rc-head:before{box-shadow:none}

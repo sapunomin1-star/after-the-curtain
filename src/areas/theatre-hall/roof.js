@@ -35,7 +35,7 @@ function hut(z) {
 
 /* ───────── 招牌背面 ───────── */
 function sign(z) {
-  const n = X.neon(z, { at: [1.5, Y + 2.35, -20.0], text: '銀星大戲院', size: 1.55, vertical: false, color: '#ff5a48', border: '#5fd8d0', back: 'frame', double: true, circuit: null, intensity: 34, distance: 18, solid: false }); void n;
+  const n = X.neon(z, { at: [1.5, Y + 2.35, -20.0], text: '銀星大戲院', size: 1.55, vertical: false, color: '#ff5a48', border: '#5fd8d0', back: 'frame', double: false, circuit: null, intensity: 34, distance: 18, solid: false }); void n;
   const w = 10.2; for (let i = 0; i < 6; i++) { const x = 1.5 + (i - 2.5) * 1.9; rod(z, [x, Y, -20.05], [x, Y + 3.3, -20.05], .035, iron, 8); rod(z, [x, Y + 2.9, -20.07], [x, Y + .03, -21.5], .026, iron, 6); z.box({ at: [x, Y, -21.5], size: [.24, .06, .24], mat: 'concrete' }); z.solid({ at: [x, Y, -20.05], size: [.12, 2.4, .12], surface: 'metal' }); } for (const y of [1.05, 3.45]) rod(z, [1.5 - w / 2 + .1, Y + y, -20.05], [1.5 + w / 2 - .1, Y + y, -20.05], .03, iron, 8);
   // 變壓器箱
   const at = [-5.0, Y, -20.3], B = z.at(at, PI); B.box({ at: [0, 0, 0], size: [.8, .1, .5], mat: 'concrete' }); B.box({ at: [0, .1, -.02], size: [.7, .86, .4], mat: ['painted', { color: '#4a5a54' }], solid: true, bevel: .01, seg: 1 }); B.tube({ points: [[.3, .3, -.1], [.9, .06, -.2], [2.4, .04, .1], [3.3, .5, .2]], r: .018, seg: 6, steps: 40, mat: black }); B.box({ c: [0, .98, 0], size: [.8, .03, .52], mat: iron });

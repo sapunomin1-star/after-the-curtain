@@ -2,7 +2,7 @@
 import { Zone } from '../../world/kit.js';
 import { ZONES } from '../../world/layout.js';
 import { X } from '../../props/exterior.js';
-import { G, PI, UP, N, S, E, W, wood, flatc, IRON, Sheets, note, page, card, shell, sfx, print, hand, rule, paperBase } from './common.js';
+import { G, THREE, PI, UP, N, S, E, W, wood, flatc, IRON, Sheets, note, page, card, shell, sfx, print, hand, rule, paperBase } from './common.js';
 
 export function passage() {
   const z = new Zone(ZONES.passage), A = new Sheets(1024, 1024), INK = A.ink, BR = ['brick', { color: '#7a6a5a' }], PL = ['plasterworn', { color: '#8a8272' }];
@@ -10,7 +10,7 @@ export function passage() {
   for (const x of [-15.05, -16.5]) { for (const s of [-54.26, -52.74]) z.box({ at: [x, 0, s], size: [.12, 2.6, .12], mat: wood('#3d2f22'), solid: true }); z.box({ c: [x, 2.52, -53.5], size: [.12, .14, 1.64], mat: wood('#3d2f22') }); }
   z.box({ c: [-16, .06, -54.3], size: [3.8, .12, .03], mat: wood('#3d2f22') }); z.box({ c: [-16, .06, -52.7], size: [3.8, .12, .03], mat: wood('#3d2f22') });
   // 背板的反面：從這一側推，也推得開
-  z.use({ id: 'passage.panel', at: [-14.03, .96, -53.5], size: [.06, 1.86, .88], label: '一片木板', verb: '推開', range: 2, enabled: () => { const o = G.interact.openables.get('dressing.wardrobe'); return !!o && o.goal < .5; }, use: () => { for (const id of ['dressing.closet.doorL', 'dressing.closet.doorR', 'dressing.closet.clothes', 'dressing.wardrobe']) { const o = G.interact.openables.get(id); o?.unlock?.(true); o?.go?.(1); } G.ui.caption('木板往裡退開。樟腦和香粉的味道。'); } });
+  z.use({ id: 'passage.panel', at: [-14.03, .96, -53.5], size: [.06, 1.86, .88], label: '一片木板', verb: '推開', range: 2, enabled: () => { const o = G.interact.openables.get('dressing.wardrobe'); return !!o && o.goal < .5; }, use: () => { const p = G.player.pos; if (p.x > -15.02) G.player.moveAlong([new THREE.Vector3(-15.08, p.y, -53.5)], .5); for (const id of ['dressing.closet.doorL', 'dressing.closet.doorR', 'dressing.closet.clothes', 'dressing.wardrobe']) { const o = G.interact.openables.get(id); o?.unlock?.(true); o?.go?.(1); } G.ui.caption('木板往裡退開。樟腦和香粉的味道。'); } });
   z.box({ c: [-14.09, 1.0, -52.93], size: [.03, .16, .06], mat: 'brass', bevel: .008 });
 
   /* 腳印：只往西，沒有回來的 */

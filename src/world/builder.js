@@ -1,7 +1,6 @@
 // 幾何建造器。靜態物件依材質合併成少量網格；動態物件（門、抽屜、道具）各自成組。
 // 座標約定：x 向東、z 向南、y 向上。box/cyl 的 at 是「底面中心」，c 是「體中心」。
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three-addons';
 import { mat, mergedMaterial, simpler, TINT } from '../engine/materials.js';
 
 const V = (a, b = 0, c = 0) => Array.isArray(a) ? new THREE.Vector3(a[0], a[1], a[2]) : a?.isVector3 ? a.clone() : new THREE.Vector3(a, b, c);
@@ -22,17 +21,18 @@ export class Grow {
 /* 幾何桶：累積三角形，最後合併 */
 class Bucket {
   constructor(material) { this.material = material; this.p = new Grow(); this.n = new Grow(); this.u = new Grow(); this.c = new Grow(); this.i = new Grow(Uint32Array); }
-  add(g, m, tint) {
-    const pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv, base = this.p.length / 3, v = new THREE.Vector3();
-    N3.getNormalMatrix(m); const flip = m.determinant() < 0;
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i).applyMatrix4(m); this.p.push(v.x, v.y, v.z);
-      if (nor) { v.fromBufferAttribute(nor, i).applyMatrix3(N3).normalize(); this.n.push(v.x, v.y, v.z); } else this.n.push(0, 1, 0);
-      this.u.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0); this.c.push(tint.r, tint.g, tint.b);
+  /** k：貼圖座標倍率。直接讀型別陣列，避免逐點建立向量 */
+  add(g, m, tint, k = 1) {
+    const pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv, n = pos.count, base = this.p.length / 3, e = m.elements, flip = m.determinant() < 0, flat = t => { if (!t) return null; if (!t.isInterleavedBufferAttribute && !t.normalized) return t.array; const o = new Float32Array(t.count * t.itemSize); for (let i = 0; i < t.count; i++) for (let j = 0; j < t.itemSize; j++) o[i * t.itemSize + j] = t.getComponent(i, j); return o; };
+    const pa = flat(pos), na = flat(nor), ua = flat(uv), ns = nor?.itemSize || 3, q = N3.getNormalMatrix(m).elements;
+    this.p.room(n * 3); this.n.room(n * 3); this.u.room(n * 2); this.c.room(n * 3); const P = this.p.a, N = this.n.a, U = this.u.a, C = this.c.a; let o = base * 3, w = base * 2;
+    for (let i = 0; i < n; i++, o += 3, w += 2) {
+      const x = pa[i * 3], y = pa[i * 3 + 1], z = pa[i * 3 + 2]; P[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      if (na) { const a = na[i * ns], b = na[i * ns + 1], c = na[i * ns + 2]; const X = q[0] * a + q[3] * b + q[6] * c, Y = q[1] * a + q[4] * b + q[7] * c, Z = q[2] * a + q[5] * b + q[8] * c, l = Math.hypot(X, Y, Z) || 1; N[o] = X / l; N[o + 1] = Y / l; N[o + 2] = Z / l; } else { N[o] = N[o + 2] = 0; N[o + 1] = 1; }
+      if (ua) { U[w] = ua[i * 2] * k; U[w + 1] = ua[i * 2 + 1] * k; } else U[w] = U[w + 1] = 0; C[o] = tint.r; C[o + 1] = tint.g; C[o + 2] = tint.b;
     }
-    const push = (a, b, c) => flip ? this.i.push(base + a, base + c, base + b) : this.i.push(base + a, base + b, base + c);
-    if (g.index) { const ix = g.index; for (let i = 0; i < ix.count; i += 3) push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); }
-    else for (let i = 0; i < pos.count; i += 3) push(i, i + 1, i + 2);
+    this.p.length = this.n.length = this.c.length = (base + n) * 3; this.u.length = (base + n) * 2;
+    const ix = g.index?.array, T = ix ? g.index.count : n; this.i.room(T); const I = this.i.a; let v = this.i.length; for (let i = 0; i < T; i += 3) { const a = base + (ix ? ix[i] : i), b = base + (ix ? ix[i + 1] : i + 1), c = base + (ix ? ix[i + 2] : i + 2); I[v++] = a; I[v++] = flip ? c : b; I[v++] = flip ? b : c; } this.i.length = v;
   }
   /** 併入另一桶 */
   join(b) { const base = this.p.length / 3; for (const k of ['p', 'n', 'u', 'c']) this[k].append(b[k]); this.i.append(b.i, base); }
@@ -52,10 +52,10 @@ const WHITE = new THREE.Color(1, 1, 1), CASTER = [new THREE.MeshBasicMaterial(),
 export const casters = [];
 export class Target {
   constructor(group) { this.group = group; this.buckets = new Map(); }
-  push(g, material, m) {
+  push(g, material, m, k) {
     const own = !material.userData.base, mm = own ? material : mergedMaterial(simpler(material)), tint = own ? WHITE : material.userData.tint;
     let b = this.buckets.get(mm.uuid); if (!b) this.buckets.set(mm.uuid, b = new Bucket(mm));
-    b.add(g, m, tint);
+    b.add(g, m, tint, k);
   }
   /** 靜態場景：整區共用一組頂點與索引緩衝，各材質只是其中一段；大區域再依位置切塊，讓視錐剔除有效。
    *  投影另以兩個合併網格（單面、雙面）代替，陰影貼圖每區只需畫兩次 */
@@ -101,11 +101,19 @@ export class Target {
   collide() { /* 子類實作 */ }
 }
 
-/* 以世界尺度展開的盒子（貼圖不會被拉伸） */
-function boxGeometry(w, h, d, tiles) {
-  const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, p = g.attributes.position;
-  for (let f = 0; f < 6; f++) { const t = tiles[f]; for (let k = 0; k < 4; k++) { const i = f * 4 + k; const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const [a, b] = f < 2 ? [z, y] : f < 4 ? [x, z] : [x, y]; uv.setXY(i, a / t, b / t); } }
-  return g;
+/* 盒子的一個面，貼圖以世界尺度展開（不會被拉伸）。cut 為圓角半徑，seg 為圓角分段：
+   每面是一張格網，邊緣的點沿圓角推出，相鄰兩面在 45 度處相接 */
+const AXES = [[2, 1, 0, -1, 1, 1], [2, 1, 0, 1, 1, -1], [0, 2, 1, 1, -1, 1], [0, 2, 1, 1, 1, -1], [0, 1, 2, 1, 1, 1], [0, 1, 2, -1, 1, -1]], GRID = new Map();
+function faceGeometry(size, f, tile, cut = 0, seg = 1) {
+  const [u, v, w, su, sv, sw] = AXES[f], hu = size[u] / 2, hv = size[v] / 2, hw = size[w] / 2, L = [], n = cut ? seg * 2 + 2 : 2; for (let i = 0; i < n; i++) L.push(!cut ? i : i <= seg ? i / seg : (n - 1 - i) / seg);   // L：0 在 45 度線上，1 在平面起點
+  const N = n * n, P = new Float32Array(N * 3), Q = new Float32Array(N * 3), U = new Float32Array(N * 2); let k = 0;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
+    const du = i < n / 2 ? -1 : 1, dv = j < n / 2 ? -1 : 1; let a = du * hu, b = dv * hv, c = hw, x = 0, y = 0, z = 1;
+    if (cut) { x = du * Math.tan((1 - L[i]) * Math.PI / 4); y = dv * Math.tan((1 - L[j]) * Math.PI / 4); const l = Math.hypot(x, y, 1); x /= l; y /= l; z /= l; a = du * (hu - cut) + x * cut; b = dv * (hv - cut) + y * cut; c = hw - cut + z * cut; }
+    const o = k * 3; P[o + u] = a * su; P[o + v] = b * sv; P[o + w] = c * sw; Q[o + u] = x * su; Q[o + v] = y * sv; Q[o + w] = z * sw; const p = [P[o], P[o + 1], P[o + 2]]; U[k * 2] = (f < 2 ? p[2] : p[0]) / tile; U[k * 2 + 1] = (f > 1 && f < 4 ? p[2] : p[1]) / tile;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+  let ix = GRID.get(n); if (!ix) { const I = []; for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i; I.push(a, a + 1, a + n + 1, a, a + n + 1, a + n); } GRID.set(n, ix = new THREE.BufferAttribute(new Uint16Array(I), 1)); } g.setIndex(ix); return g;
 }
 const FACES = ['px', 'nx', 'py', 'ny', 'pz', 'nz'];
 
@@ -119,12 +127,8 @@ export class Builder {
   /** {at|c, size:[w,h,d], mat, faces:{px,nx,py,ny,pz,nz}, skip:['ny'], rot, bevel, solid, surface} */
   box(o) {
     const [w, h, d] = o.size, c = o.c || [o.at?.[0] || 0, (o.at?.[1] || 0) + h / 2, o.at?.[2] || 0], m = this._m(c, o.rot);
-    if (o.bevel) { const g = new RoundedBoxGeometry(w, h, d, o.seg || 2, Math.min(o.bevel, w / 2.01, h / 2.01, d / 2.01)); const mm = M(o.mat), t = mm.userData.tile || 1, uv = g.attributes.uv, p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i)); const [a, b] = ax > ay && ax > az ? [p.getZ(i), p.getY(i)] : ay > az ? [p.getX(i), p.getZ(i)] : [p.getX(i), p.getY(i)]; uv.setXY(i, a / t, b / t); } this.target.push(g, mm, m); }
-    else {
-      const ms = FACES.map(f => M(o.faces?.[f] ?? o.mat)), g = boxGeometry(w, h, d, ms.map(x => x.userData.tile || 1));
-      if (!o.faces && !o.skip) this.target.push(g, ms[0], m);
-      else for (let f = 0; f < 6; f++) { if (o.skip?.includes(FACES[f])) continue; const s = new THREE.BufferGeometry(); s.setAttribute('position', g.attributes.position); s.setAttribute('normal', g.attributes.normal); s.setAttribute('uv', g.attributes.uv); this.target.push(sub(g, f), ms[f], m); }
-    }
+    const cut = o.bevel ? Math.min(o.bevel, w / 2.01, h / 2.01, d / 2.01) : 0, seg = o.seg || (cut < .014 ? 1 : 2), one = o.faces ? null : M(o.mat);
+    for (let f = 0; f < 6; f++) { if (!cut && o.skip?.includes(FACES[f])) continue; const mm = one || M(o.faces[FACES[f]] ?? o.mat); this.target.push(faceGeometry(o.size, f, mm.userData.tile || 1, cut, seg), mm, m); }
     if (o.solid) this._solid(c, o.size, o.rot, { surface: o.surface || surfaceOf(M(o.mat).name) });
     return this;
   }
@@ -149,9 +153,8 @@ export class Builder {
   extrude(o) { const s = o.shape.getPoints ? o.shape : new THREE.Shape(o.shape.map(p => new THREE.Vector2(p[0], p[1]))); return this.geom(new THREE.ExtrudeGeometry(s, { depth: o.depth, bevelEnabled: !!o.bevel, bevelSize: o.bevel || 0, bevelThickness: o.bevel || 0, bevelSegments: 2, curveSegments: o.seg || 12, steps: 1 }), o.mat, { c: o.at || o.c, rot: o.rot, uv: 1 }); }
   /** 任意幾何。uv: 'keep' 保留；數字 = 原 uv 乘以多少公尺 */
   geom(g, material, o = {}) {
-    const mm = M(material); g = g.clone();
-    if (o.uv !== 'keep' && mm.userData.base && g.attributes.uv) { const k = (typeof o.uv === 'number' ? o.uv : 1) / (mm.userData.tile || 1), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * k, uv.getY(i) * k); }
-    this.target.push(g, mm, this._m(o.c || o.at || [0, 0, 0], o.rot, o.scale));
+    const mm = M(material), k = o.uv !== 'keep' && mm.userData.base ? (typeof o.uv === 'number' ? o.uv : 1) / (mm.userData.tile || 1) : 1;
+    this.target.push(g, mm, this._m(o.c || o.at || [0, 0, 0], o.rot, o.scale), k);
     if (o.solid) { g.computeBoundingBox(); const b = g.boundingBox, s = b.getSize(new THREE.Vector3()), cc = b.getCenter(new THREE.Vector3()); this.at(o.c || o.at || [0, 0, 0], o.rot || 0, o.scale || 1)._solid(cc.toArray(), s.toArray(), 0, { surface: o.surface || surfaceOf(mm.name) }); }
     return this;
   }
@@ -160,11 +163,6 @@ export class Builder {
   /** 此建造器原點的世界座標與 yaw（供燈光、標記點使用） */
   world(p = [0, 0, 0]) { return V(p).applyMatrix4(this.m); }
   yaw() { const e = new THREE.Euler().setFromRotationMatrix(this.m, 'YXZ'); return e.y; }
-}
-function sub(g, f) { // 取盒子的一個面
-  const s = new THREE.BufferGeometry(), a = f * 4;
-  for (const k of ['position', 'normal', 'uv']) { const t = g.attributes[k]; s.setAttribute(k, new THREE.BufferAttribute(t.array.slice(a * t.itemSize, (a + 4) * t.itemSize), t.itemSize)); }
-  s.setIndex([0, 2, 1, 2, 3, 1]); return s;
 }
 const SURF = { wood: 'wood', planks: 'wood', parquet: 'wood', marble: 'marble', marbleplain: 'marble', checker: 'tile', tile: 'tile', carpet: 'carpet', carpetplain: 'carpet', velvet: 'carpet', fabric: 'carpet', concrete: 'concrete', brick: 'concrete', plaster: 'concrete', plasterworn: 'concrete', asphalt: 'wet', cobble: 'wet', metal: 'metal', brass: 'metal', painted: 'metal', rust: 'metal', corrugated: 'metal', rooftile: 'concrete', sand: 'sand', ice: 'ice' };
 export const surfaceOf = name => SURF[String(name).replace('*', '')] || 'wood';

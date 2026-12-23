@@ -1,9 +1,9 @@
 // 港邊模組共用：牆線、開口表（室內與外殼同一份）、紙張、收工具、屋頂曲面、人在水裡的處理。
 import { G, rng, clamp } from '../../core/g.js';
 import { MODELS, paint, paperBase, print, hand, handWrap, rule, frame, stamp } from '../../props/models.js';
-import { THREE, poly, rod, pl, matte, semi, iron, halo, anim, surf } from '../../props/exterior/core.js';
+import { THREE, rod, pl, matte, semi, iron, halo, anim, surf } from '../../props/exterior/core.js';
 import { labelMat } from '../../props/interior/base.js';
-export { THREE, G, rng, clamp, MODELS, paint, paperBase, print, hand, handWrap, rule, frame, stamp, poly, rod, pl, matte, semi, iron, halo, anim, surf, labelMat };
+export { THREE, G, rng, clamp, MODELS, paint, paperBase, print, hand, handWrap, rule, frame, stamp, rod, pl, matte, semi, iron, halo, anim, surf, labelMat };
 
 export const PI = Math.PI, H = PI / 2, FACE = { s: 0, e: H, n: PI, w: -H }, FLAT = [-H, 0, 0], T = (h, m = 0) => (h * 60 + m) * 60;
 export const SAIL = T(30, 30);                                          // 海燕號開船
@@ -49,7 +49,13 @@ export const poster = (key, w, h, draw, o = {}) => { const m = paint('hb:' + key
 export const lines = (x, a, px, py, size, gap, o = {}) => a.forEach((s, i) => (o.hand ? hand : print)(x, s, px, py + i * gap, size, { c: '#2a231a', a: 'left', ...o }));
 /** 收下後給工具 */
 export function tool(z, id, o) { const m = MODELS[id]; return z.item({ name: m.name, build: m.build, where: z.name, inspect: { rot: m.rot }, ...o, onTake: () => { if (!G.story.giveTool(id)) G.ui.toast('多一個備用。'); } }); }
-/** 雙面三角形、四邊形 */
+/** 平面多邊形（uv 以公尺計） */
+export function poly(pts) {
+  const v = pts.map(p => new THREE.Vector3(...p)), u = v[1].clone().sub(v[0]).normalize(), n = new THREE.Vector3().crossVectors(v[1].clone().sub(v[0]), v[2].clone().sub(v[0])).normalize(), w = new THREE.Vector3().crossVectors(n, u), P = [], N = [], U = [], I = [];
+  for (const p of v) { const d = p.clone().sub(v[0]); P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); U.push(d.dot(u), d.dot(w)); } for (let i = 2; i < v.length; i++) I.push(0, i - 1, i);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
+}
+/** 兩面都看得到的多邊形 */
 export const face = (z, p, m) => { z.geom(poly(p), m, { uv: 1 }); z.geom(poly([...p].reverse()), m, { uv: 1 }); };
 /** 廠房山形屋頂的一塊：沿 x、z 的矩形，貼著斜面。d：法線方向位移 */
 export function slope(z, x0, x1, z0, z1, m, { t = .05, d = 0, faces } = {}) {

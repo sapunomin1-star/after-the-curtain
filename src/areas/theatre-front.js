@@ -12,5 +12,5 @@ export { WINDOWS } from './theatre-front/common.js';
 export function build() {
   const T = {};
   for (const f of [lobby, foyer, cctvRoom, office, booth, shell]) try { f(T); } catch (e) { console.error('theatre-front.' + f.name, e); G.errors.push(`theatre-front.${f.name}: ${e.stack || e}`); }
-  G.cull?.boxes('lobby.toolbox', 'office.mirror.door0', 'office.liquor.lowR', 'booth.cot.mattress'); gates();
+  G.cull?.boxes('lobby.toolbox', 'office.mirror.door0', 'office.liquor.lowR', 'booth.cot.mattress', 'lobby.coat.grey', 'lobby.coat.khaki', 'lobby.coat.navy'); gates();
 }

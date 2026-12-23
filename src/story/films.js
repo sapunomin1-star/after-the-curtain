@@ -43,8 +43,8 @@ export function film(id, { charge = {} } = {}) {
       { zone: 'lobby', time: DAWN, cam: [-3.2, 1.6, -8.4], look: [-8.6, 2, -12.5], to: { cam: [-3.9, 1.6, -8.9] }, secs: 9, fov: 42, cap: '售票大廳', line: '海報上的燙金字被重新壓平。「導演　高啟明」。翹起來的那個角，再也看不見了。' },
     ],
     escape: [
-      { zone: 'quay', time: T(30, 30), cam: [-24, 1.65, -66], look: [-37, 2.6, -72], to: { cam: [-25.4, 1.65, -66.6] }, secs: 11, fov: 42, sfx: [[.2, 'horn', { vol: .8 }]], cap: '06:30　／　銀星碼頭', line: '跳板收了起來。渡輪鳴了一聲，慢慢離開碼頭。' },
-      { zone: 'quay', time: T(30, 33), cam: [-32.6, 3.1, -68.6], look: [-36.5, 3.1, -72.4], to: { cam: [-31.6, 3, -68] }, secs: 9, fov: 30, figs: [{ id: 'gao', at: [-36, 1.62, -71.4], yaw: .75, pose: 'lean', hold: 'suitcase' }], cap: '往南洋', lines: [{ text: '有個人站在船尾，腳邊放著一件行李。他沒有揮手。' }] },
+      { zone: 'quay', time: T(30, 30), cam: [-24, 1.65, -66], look: [-37, 2.6, -72], to: { cam: [-25.4, 1.65, -66.6] }, secs: 11, fov: 42, enter() { G.world.ferry?.sail([0, 0, -.3], [6, 0, -4], 11); }, leave() { G.world.ferry?.set(null); }, sfx: [[.2, 'horn', { vol: .8 }]], cap: '06:30　／　銀星碼頭', line: '跳板收了起來。渡輪鳴了一聲，慢慢離開碼頭。' },
+      { zone: 'quay', time: T(30, 33), cam: [-37, 1.9, -74.6], look: [-39.4, 1.65, -84.6], to: { cam: [-36.6, 1.95, -73.8] }, secs: 9, fov: 24, figs: [{ id: 'gao', at: [-39.4, .25, -84.6], yaw: .3, pose: 'stand', hold: 'suitcase' }], enter() { G.world.ferry?.set([6, 0, -6]); }, leave() { G.world.ferry?.set(null); }, cap: '往南洋', lines: [{ text: '有個人站在船尾，腳邊放著一件行李。他沒有揮手。' }] },
       { zone: 'tower', time: T(30, 40), cam: [-24.4, 11.2, -52], look: [-27.4, 10.7, -54.6], to: { cam: [-24.8, 11.1, -52.5] }, secs: 9, fov: 38, figs: [{ id: 'shen', at: [-27, 9.5, -54.2], yaw: N, pose: 'stand' }, { id: 'ye', at: [-26, 9.5, -53.4], yaw: N, pose: 'stand' }], cap: '北塔', line: '她們從塔窗看著那艘船變小。月白說，沒關係，我們走路回家。' },
       { zone: 'lobby', time: DAWN, cam: [2.4, 1.6, -8.6], look: [-1, 1.7, -13.4], to: { cam: [1.8, 1.6, -9.2] }, secs: 9, fov: 44, cap: '三個月後', line: '《潮汐以南》在南洋上映。片尾打著一個名字。沒有人寫信來問，為什麼第七卷的顆粒比較新。' },
     ],

@@ -44,6 +44,12 @@ export function makeRenderer(canvas) {
     r.info.reset(); r.toneMappingExposure = api.exposure;
     api.busy = true; if (post) post.render(scene, camera, api, dt); else r.render(scene, camera); api.busy = false;
   };
+  /** 載入時先把整個世界用到的著色器平行編譯好，走進新區域才不會停頓。最多等 secs 秒，其餘在背景完成 */
+  api.precompile = (scene, camera, secs = 20) => {
+    const t = r.getRenderTarget(), tm = r.toneMapping; let job; if (post) { r.setRenderTarget(post.main); r.toneMapping = THREE.NoToneMapping; }
+    try { job = r.compileAsync(scene, camera); } catch (e) { console.warn('著色器預先編譯失敗', e); } finally { r.setRenderTarget(t); r.toneMapping = tm; }
+    return Promise.race([job, new Promise(k => setTimeout(k, secs * 1000))]);
+  };
   api.resize();
   return api;
 }
