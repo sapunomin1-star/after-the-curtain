@@ -36,7 +36,7 @@ G.errors = []; window.G = G; window.THREE = THREE;
 async function boot() {
   G.dev = params.has('dev'); const canvas = $('#view');
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('nogl');
-  G.bus = makeBus(); G.state = makeState();
+  G.bus = makeBus(); G.state = makeState(); G.bus.on('beforesave', persistPhysicals);
   const want = sessionStorage.getItem('ss3d.boot') || ''; sessionStorage.removeItem('ss3d.boot');
   if (want === 'adopt') { try { G.state.adopt(JSON.parse(sessionStorage.getItem('ss3d.adopt'))); } catch { /* 忽略 */ } sessionStorage.removeItem('ss3d.adopt'); }
   else if (want.startsWith('load:')) G.state.load(want.slice(5)); else if (want !== 'new' && !params.has('fresh')) G.state.load('auto');
@@ -82,7 +82,7 @@ function tick(dt) {
     G.clock.update(dt); G.player.update(dt); G.interact.update(dt); G.tools.update?.(dt); G.npcs.update?.(dt); G.dialogue.update?.(dt); G.events.update?.(dt); G.recon.update?.(dt); G.prologue.update?.(dt); G.finale.update?.(dt);
     G.closeup.update(dt, G.camera); if (G.view) G.view(G.camera, dt); G.world.update();
     autosave += dt; if (autosave > 45 && !G.ui.blocking() && G.player.grounded) { autosave = 0; if (G.state.dirty) G.state.save('auto'); }
-  } else titleCamera(dt);
+  } else if (G.view) { G.view(G.camera, dt); G.world.update(); } else titleCamera(dt);
   for (const u of G.updaters) u(dt); G.physics.writeBack(); G.weather.update(dt, G.camera); G.lights.update(dt, G.camera); G.inspect.update(dt); G.audio.update?.(dt);
 }
 G.updaters = new Set();

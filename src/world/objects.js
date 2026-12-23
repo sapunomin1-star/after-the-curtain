@@ -98,14 +98,14 @@ Object.assign(Zone.prototype, {
     return op;
   },
 
-  /** 抽屜。at 為抽屜面板中心（關閉時），局部 +z 為拉出方向。{id, at, rot, size:[w,h,d], travel, mat, front, handle, label, lock, parent(節點)} 回傳 {op, node}；抽屜內物品用 parent:node, inside:id，局部原點即面板中心 */
+  /** 抽屜。at 為抽屜面板中心（關閉時），局部 +z 為拉出方向。{id, at, rot, size:[w,h,d], travel, mat, front, handle, label, lock, parent(節點), build(n) 自訂面板與把手, cast:false 不投影} 回傳 {op, node}；抽屜內物品用 parent:node, inside:id，局部原點即面板中心 */
   drawer(o) {
     const [w, h, d] = o.size, m = o.mat || ['wood', { color: '#5b3822' }], inner = o.inner || ['wood', { color: '#8a6a48' }], travel = o.travel ?? d * .78;
     const base = Array.isArray(o.at) ? new THREE.Vector3(...o.at) : o.at, n = this.node(base, o.rot || 0, { parent: o.parent });
-    n.box({ c: [0, 0, 0], size: [w, h, .022], mat: o.front || m, solid: true, bevel: .004 }); n.box({ c: [0, -h / 2 + .012, -d / 2], size: [w - .03, .01, d - .02], mat: inner, solid: true });
+    if (o.build) { o.build(n); n.solid({ c: [0, 0, 0], size: [w, h, .022] }); } else n.box({ c: [0, 0, 0], size: [w, h, .022], mat: o.front || m, solid: true, bevel: .004 }); n.box({ c: [0, -h / 2 + .012, -d / 2], size: [w - .03, .01, d - .02], mat: inner, solid: true });
     for (const s of [-1, 1]) n.box({ c: [s * (w / 2 - .02), -.01, -d / 2], size: [.012, h - .04, d - .02], mat: inner, solid: true }); n.box({ c: [0, -.01, -d + .015], size: [w - .03, h - .04, .012], mat: inner });
-    if (o.handle !== 'none') { if (o.handle === 'knob') for (const s of w > .5 ? [-1, 1] : [0]) n.sphere({ c: [s * w * .28, 0, .026], r: .015, seg: 12, mat: o.metal || 'brass' }); else { n.box({ c: [0, 0, .034], size: [Math.min(.12, w * .4), .014, .012], mat: o.metal || 'brass', bevel: .004 }); for (const s of [-1, 1]) n.box({ c: [s * Math.min(.05, w * .17), 0, .022], size: [.012, .014, .02], mat: o.metal || 'brass' }); } }
-    n.done(); const home = n.obj.position.clone(), dir = new THREE.Vector3(0, 0, 1).applyQuaternion(n.obj.quaternion);
+    if (!o.build && o.handle !== 'none') { if (o.handle === 'knob') for (const s of w > .5 ? [-1, 1] : [0]) n.sphere({ c: [s * w * .28, 0, .026], r: .015, seg: 12, mat: o.metal || 'brass' }); else { n.box({ c: [0, 0, .034], size: [Math.min(.12, w * .4), .014, .012], mat: o.metal || 'brass', bevel: .004 }); for (const s of [-1, 1]) n.box({ c: [s * Math.min(.05, w * .17), 0, .022], size: [.012, .014, .02], mat: o.metal || 'brass' }); } }
+    n.done(o.cast === false ? { cast: false } : undefined); const home = n.obj.position.clone(), dir = new THREE.Vector3(0, 0, 1).applyQuaternion(n.obj.quaternion);
     const op = new Openable({ id: o.id, speed: 2, blocksPlayer: false, parts: [{ node: n, apply: a => n.obj.position.copy(home).addScaledVector(dir, travel * a) }], sounds: { open: 'drawer', close: 'drawer', shut: 'drawershut' }, onOpen: o.onOpen });
     const locked = () => !!(o.lock && !saved(o.id + '#u', 0)); op.locked = locked; op.unlock = () => { G.state.obj(o.id + '#u', 1); G.audio?.sfx?.('unlock', { at: pos(n) }); };
     const use = () => { if (locked()) { if (o.lock.key && G.story.hasItem(o.lock.key)) { op.unlock(); G.ui.toast(o.lock.unlocked || '鎖開了。'); return; } G.audio?.sfx?.('locked', { at: pos(n), vol: .6 }); G.ui.toast(o.lock.msg || '抽屜上了鎖。'); return; } op.toggle(); };

@@ -1,0 +1,15 @@
+/* 文件與器材類機關的介面補充 */
+#ui:has(.layer.closeup) #caption{bottom:calc(5vh + 104px)}
+#ui:has(.layer.closeup .d-row) #caption{bottom:calc(5vh + 156px)}
+.closeup .i-hint{padding:.35em 1em;background:linear-gradient(90deg,#0a181d00,#0a181dc4 12%,#0a181dc4 88%,#0a181d00);max-width:min(760px,86vw);text-align:center;line-height:1.8}
+.closeup .ph-num{font:700 1.5rem/1.2 var(--serif);letter-spacing:.12em;color:#ffe7b4}
+.closeup:active .i-spot{opacity:0}
+.closeup .d-row{position:absolute;left:0;right:0;bottom:calc(5vh + 92px);display:flex;justify-content:center;gap:10px;pointer-events:none}
+.closeup .d-row>*{pointer-events:auto;background:#0a181dd0;color:#efe2c2}
+/* 右手邊要留給搖把的器材 */
+.closeup .d-row.left{justify-content:flex-start;left:clamp(18px,3.4vw,60px);right:auto;max-width:62vw}
+.d-field{display:block;text-align:left}.d-field span{display:block;margin-bottom:.5em;color:#cfc2a0;font-size:.92rem}
+.d-field input{width:100%;padding:.55em .8em;background:#06131a;border:1px solid var(--gold);color:#fbefd2;font:600 1.3rem/1.4 var(--serif);letter-spacing:.2em;text-align:center}
+.d-field input:focus{outline:2px solid #ffe0a0;outline-offset:2px}.d-msg{min-height:1.7em}
+#ui:has(.layer.closeup) #cross{opacity:0}
+.closeup .i-hint:empty{visibility:hidden}

@@ -63,7 +63,7 @@ export function makeInteract() {
     },
     update(dt) {
       for (const a of [...animators]) if (a.tick(dt) === false) animators.delete(a);
-      if (G.ui?.blocking() || !G.state.playing) { if (api.focus) { api.focus = null; G.bus.emit('focus', null); } return; }
+      if (G.ui?.blocking() || !G.state.playing || api.sealed) { if (api.focus) { api.focus = null; G.bus.emit('focus', null); } return; }
       if (api.grab) return;
       if (api.carrying) { const h = api.carrying.hint ||= { id: '~carry', verb: '放下', label: () => (api.carrying?.t?.label || '') + '　左鍵丟出　R 轉向' }; if (api.focus !== h) { api.focus = h; G.bus.emit('focus', h); } return; }
       api.scan();

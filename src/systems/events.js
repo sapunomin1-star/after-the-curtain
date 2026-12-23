@@ -100,7 +100,7 @@ export function makeEvents() {
     packing: { when: () => now() > T(29, 38), fire() { f('gaoGone', true); f('reelGone', !has('white')); G.npcs.override?.('gao', { at: 'quay.pier', activity: '等船', until: T(31), hold: 'suitcase' }); G.npcs.goto?.('gao', 'quay.pier'); say('天邊開始發白。六點半有一班渡輪。'); G.ui.toast('05:38　離早班渡輪開船，不到一小時', 'time'); note('天快亮了。早班渡輪 06:30 離港。要指認誰，得在那之前。', '時間'); } },
     lasthorn: { when: () => now() > T(30, 12), fire() { G.audio.sfx?.('horn', { at: [-36, 6, -76], vol: 1.6, range: 260 }); say('霧散了。禁鳴解除，今晚的第一聲汽笛。'); note('06:12，渡輪鳴笛。這是整夜第一次聽見真的汽笛。', '碼頭'); } },
     lastcall: { when: () => now() > T(30, 22), fire() { G.ui.toast('06:22　渡輪開始收跳板', 'time'); G.audio.sfx?.('bell', { at: [-36, 3, -72], range: 120 }); } },
-    escape: { when: () => now() >= T(30, 30) - 2 && !f('ended') && !G.finale.active && !G.dialogue.active, fire() { G.closeup.active && G.closeup.close?.(); G.finale.end?.('escape'); } },
+    escape: { when: () => now() >= T(30, 30) - 2 && !f('ended') && !G.finale.active && !G.dialogue.active, fire() { G.closeup.active && G.closeup.close?.(); G.finale.end?.(f('bribed') ? 'silence' : 'escape'); } },
   };
 
   const proofs = () => Object.values(G.story.proof()).filter(a => a.length).length;
@@ -108,13 +108,14 @@ export function makeEvents() {
   /** 讓場景裡的電話響起；接起後播放對話 */
   function ring(phone, id, name, lines, onEnd) { const ok = G.puzzles.ring?.(phone, { id, name, lines, onEnd }); if (ok === false) onEnd?.(); }
 
+  /** 高啟明開價。收下之後仍可退還；一直收著到天亮（或回事務所睡到天亮）才會走到「沉默的價碼」 */
   async function bribe() {
     const n = npc('gao'); G.npcs.override?.('gao', { at: 'lobby.pillar', activity: '等妳', until: now() + 900 }); if (n && dist(n) > 9) G.npcs.place?.('gao', isIn('foyer') ? 'foyer.office' : 'lobby.pillar'); await new Promise(r => setTimeout(r, 500)); if (!idle()) { delete G.state.S.events.bribe.fired; return; }
-    G.player.lookAt(v.copy(npc('gao').pos).setY(npc('gao').pos.y + 1.55).clone(), 1); G.npcs.lookAt?.('gao', eye()); G.npcs.hold?.('gao', 'papers'); say('「偵探，借一步說話。」', '高啟明', 2.6); await new Promise(r => setTimeout(r, 2700));
-    const c = await G.ui.choose({ title: '高啟明遞來一只信封', text: '「裡面是一千五。明天的報紙會寫，女主角鬧脾氣，把片子弄丟了。過兩個禮拜，沒有人會記得。」<br>信封很厚。封口印著「啟明影業」。', options: [{ label: '推回去', note: '「我的委託人，付的是另一種價錢。」', value: 'no' }, { label: '收下信封，當著他的面拆開', note: '「一個記者八百，偵探一千五。行情不錯。」', value: 'mock', disabled: !has('cash') }, { label: '收下，今晚就到這裡', note: '案子結束。沒有人會再問起。', value: 'yes' }] });
-    G.npcs.hold?.('gao', null);
-    if (c === 'yes' && await G.ui.confirm({ title: '收下信封', text: '收下之後，調查就結束了。沈月白的信，不會再有回音。', ok: '收下', cancel: '再想想', danger: true })) { f('bribed', true); G.finale.end?.('silence'); return; }
-    f('bribeRefused', true); G.npcs.remember?.('gao', 'refusedBribe'); if (c === 'mock') { G.npcs.say?.('gao', '……那個記者，嘴巴比底片還不牢。', 4); note('高啟明聽到「八百」的時候，沒有問是哪個記者。', '大廳'); f('gaoSlip', true); } else { G.npcs.say?.('gao', '妳會後悔的。這個港口，記性很差。', 4); note('高啟明出一千五買我收手。我沒有收。', '大廳'); } G.state.save('auto'); G.npcs.release?.('gao');
+    G.player.lookAt(v.copy(npc('gao').pos).setY(npc('gao').pos.y + 1.55).clone(), 1); G.npcs.lookAt?.('gao', eye()); G.npcs.hold?.('gao', 'papers'); say('「偵探，借一步說話。」', '高啟明', 2.4); await new Promise(r => setTimeout(r, 2500));
+    const r = await G.dialogue.scene('gao', 'bribe'); G.npcs.hold?.('gao', null); G.npcs.release?.('gao');
+    if (f('bribed')) { note('高啟明的信封在我外套裡。一千五。只要天亮以前什麼都不說，這件事就結束了。', '大廳'); G.npcs.remember?.('gao', 'bribed'); setTimeout(() => say('信封不重。奇怪的是，走起路來一直覺得它在。'), 1500); }
+    else if (r || f('bribeRefused')) { f('bribeRefused', true); G.npcs.remember?.('gao', 'refusedBribe'); note('高啟明出一千五買我收手，還說「比那個記者多」。我沒有收。', '大廳'); f('gaoSlip', true); }
+    G.state.save('auto');
   }
   /** 在高公館被屋主撞見 */
   async function caughtHome(r) {
@@ -142,7 +143,7 @@ export function makeEvents() {
       const z = here(); if (z !== rt.zone) { rt.zone = z; rt.zoneT = 0; } rt.zoneT += dt; if (HOUSE.includes(z)) rt.house = (rt.house || 0) + dt; else if (z !== 'gaogarden') rt.house = 0; if (OLD.includes(z)) rt.old = (rt.old || 0) + dt; else rt.old = 0; if (['street', 'eastlane', 'linklane', 'parking', 'plaza'].includes(z)) rt.out = (rt.out || 0) + dt; else rt.out = 0;
       const live = !G.ui.blocking(); if (live) for (const r of [...running.values()]) { const s = r.stages[r.i]; if (!s) { running.delete(r.id); continue; } r.t += dt; let ok; try { ok = s.tick?.(r); } catch (e) { console.error('[events]', r.id, e); ok = true; } if (running.has(r.id) && r.stages[r.i] === s && (ok || (s.max && r.t > s.max))) r.next(); }
       tick -= dt; if (tick < 0) { tick = .5; for (const [id, d] of Object.entries(DEFS)) { const e = G.state.S.events[id]; if (e?.fired && !d.repeat) continue; if (d.repeat && running.has(id)) continue; let ok = false; try { ok = d.when(); } catch (x) { if (!d.warned) { d.warned = 1; console.error('[events]', id, x); } } if (ok) { api.fire(id); break; } } }
-      if (live) ambient(dt); const h = Math.floor(now() / 3600); if (hour < 0) hour = h; if (h !== hour) { hour = h; G.bus.emit('hourlight', { h: h % 24 }); if (h < 31 && isIn('quay', 'alley', 'roof', 'terrace', 'tower', 'hotelroof')) { say('碼頭的報時燈閃了三下。整點。'); if (once('hourlight')) note(`碼頭的報時燈每到整點會閃三下。閃的時候，是 ${fmt(h * 3600)} 整。`, '碼頭', 'hourlight'); } }
+      if (live) ambient(dt); const h = Math.floor(now() / 3600); if (hour < 0) hour = h; if (h !== hour) { hour = h; const n12 = h % 12 || 12, CN = '零一二三四五六七八九十'.split(''); G.bus.emit('hourlight', { h: n12 }); if (h < 31 && isIn('quay', 'alley', 'roof', 'terrace', 'tower', 'hotelroof')) { say(`碼頭的報時燈閃了${n12 > 10 ? '十' + (CN[n12 - 10]) : CN[n12]}下。`); if (once('hourlight')) note(`碼頭的報時燈每到整點會閃，幾點就閃幾下。剛才閃的時候，是 ${fmt(h * 3600)} 整。`, '碼頭', 'hourlight'); } }
       let want = f('gaoAlert') && HOUSE.includes(z) ? .4 : HOUSE.includes(z) ? .26 : OLD.includes(z) ? .14 : 0; for (const r of running.values()) want = Math.max(want, r.id === 'movereel' && !(npc('gao') && dist(npc('gao')) < 22) ? 0 : r.tension); if (now() > T(29, 50)) want = Math.max(want, clamp((now() - T(29, 50)) / 2400, 0, 1) * .6); tens = damp(tens, want, 1.2, dt); api.tension = tens; G.audio.tension?.(tens);
     },
   };

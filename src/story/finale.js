@@ -84,6 +84,7 @@ export function makeFinale() {
     const c0 = G.world.curtain?.amount; G.world.curtain?.set?.(1); const wide = o => D.cut([1.9, 2.1, -37.4], [0, 1.3, -43], 42, { drift: [-.5, -.1, -.5], ...o }), me = t => D.line('妳', t), nameOf = k => PEOPLE[k]?.name || '';
     wide(); await G.ui.fade(0, .9); const via = { phone: '周維安掛上電話，二十分鐘後，把每一個人都帶到了台上。', police: '周維安把報案單摺好放進口袋，陪妳走回戲院。所有人都到了台上。', quay: '碼頭的風很大。周維安攔下跳板，把所有人帶回戲院的舞台。' }[A.how] || '妳一個一個把他們請到台上。沒有人坐下。'; await D.line('', via, { cap: `${fmt(S.time)}　／　主舞台` });
     if (who === 'shen') { D.on('gao', { dist: 1.7 }); await D.line('高啟明', '「偵探，大家都在等。是誰？」', { actor: 'gao' }); wide(); await me('「拿走第七卷的人，是沈月白。」'); } else { D.on(who, { dist: 1.8 }); await D.line('', `${nameOf(who)}站在燈下，看著妳。`); await me(`「換走第七卷的人，是${nameOf(who)}。」`); }
+    if (f('bribed')) { D.on('gao', { dist: 1.6 }); await D.line('高啟明', '「……我們不是談好了嗎？」', { actor: 'gao' }); await me('「信封在這裡。一千五，一張都沒少。」'); await D.line('', '周維安看了看信封，又看了看妳，把它收進證物袋。'); f('bribed', false); f('bribeRefused', true); }
 
     if (wrong) {
       for (const [k, t] of WRONG[who].lines) { if (k) D.on(k, { dist: 1.55, side: k === who ? .4 : -.45 }); else wide(); await D.line(k ? nameOf(k) : '', t, { actor: k }); }

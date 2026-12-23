@@ -32,7 +32,10 @@ export function makeRenderer(canvas) {
     if (slow > 2.5 && api.scale > .55) { api.scale = Math.max(.55, api.scale - .12); slow = 0; api.resize(); }
     if (fast > 12 && api.scale < 1) { api.scale = Math.min(1, api.scale + .08); fast = 0; api.resize(); }
   };
+  /** hold 為 true 時略過 3D 繪圖：不透明的介面（公事包）完全遮住場景時使用 */
+  api.hold = false;
   api.render = (scene, camera, dt) => {
+    if (api.hold) return;
     r.info.reset(); r.toneMappingExposure = api.exposure;
     if (post) post.render(scene, camera, api, dt); else r.render(scene, camera);
   };

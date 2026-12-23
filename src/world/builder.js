@@ -102,7 +102,7 @@ export class Builder {
   /** 平面，預設朝 +z。畫作、招牌、文件都用它；貼圖 0–1 */
   plane(o) { const g = new THREE.PlaneGeometry(o.size[0], o.size[1], o.div || 1, o.div || 1), mm = M(o.mat); if (mm.userData.base) { const t = mm.userData.tile, uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * o.size[0] / t, uv.getY(i) * o.size[1] / t); } this.target.push(g, mm, this._m(o.c || o.at || [0, 0, 0], o.rot)); return this; }
   /** shape: THREE.Shape 或 [[x,y],…]（位於 xy 平面），沿 +z 擠出 depth */
-  extrude(o) { const s = o.shape.isShape ? o.shape : new THREE.Shape(o.shape.map(p => new THREE.Vector2(p[0], p[1]))); return this.geom(new THREE.ExtrudeGeometry(s, { depth: o.depth, bevelEnabled: !!o.bevel, bevelSize: o.bevel || 0, bevelThickness: o.bevel || 0, bevelSegments: 2, curveSegments: o.seg || 12, steps: 1 }), o.mat, { c: o.at || o.c, rot: o.rot, uv: 1 }); }
+  extrude(o) { const s = o.shape.getPoints ? o.shape : new THREE.Shape(o.shape.map(p => new THREE.Vector2(p[0], p[1]))); return this.geom(new THREE.ExtrudeGeometry(s, { depth: o.depth, bevelEnabled: !!o.bevel, bevelSize: o.bevel || 0, bevelThickness: o.bevel || 0, bevelSegments: 2, curveSegments: o.seg || 12, steps: 1 }), o.mat, { c: o.at || o.c, rot: o.rot, uv: 1 }); }
   /** 任意幾何。uv: 'keep' 保留；數字 = 原 uv 乘以多少公尺 */
   geom(g, material, o = {}) {
     const mm = M(material); g = g.clone();

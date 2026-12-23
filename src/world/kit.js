@@ -24,7 +24,9 @@ export function makeWorld() {
       if (!G.state.S.visited[z.id]) { G.state.S.visited[z.id] = G.state.S.time; G.bus.emit('discover', z); }
       G.bus.emit('zone', { zone: z, from });
     },
-    update() { const z = w.at(G.player.view); if (z) { w.enter(z); if (G.player.grounded) w.safe = G.player.pos.toArray(); } },
+    /** 過場時固定顯示某區 */
+    pinned: null,
+    update() { if (w.pinned) { w.enter(w.pinned); return; } const z = w.at(G.player.view); if (z) { w.enter(z); if (G.player.grounded) w.safe = G.player.pos.toArray(); } },
     /** 該處上方是否有屋頂（雨水遮蔽） */
     covered(x, y, z) { for (const r of w.roofs) if (x > r[0] && x < r[2] && z > r[1] && z < r[3] && y < r[4]) return true; return false; },
   };

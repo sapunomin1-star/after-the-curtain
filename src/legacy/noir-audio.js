@@ -693,7 +693,7 @@
     safety.connect(master);
     const input=filter('highpass',36,safety,.7);
     const music=gain(input,mVol), fx=gain(input,fVol);
-    const orchestra=gain(music,ducked?.17:1), foley=gain(fx), weather=gain(fx,ducked?.31:1);
+    const orchestra=gain(music,ducked?.17:1), foley=gain(fx), weather=gain(fx,airOn?(ducked?.31:1):0);
     const notes=gain(orchestra), spot=gain(foley);
     later(()=>room(notes,orchestra,2.77,.37),39);
     later(()=>room(spot,foley,1.11,.16),147);
@@ -1075,12 +1075,15 @@
     setGain(mixer.music,mVol); setGain(mixer.fx,fVol);
     if(mixer.wire) setGain(mixer.wire,fVol);
   }
+  // The 3D world renders its own spatial weather, so the score can play alone.
+  let airOn=true;
+  function air(on) { airOn=!!on; if(mixer) setGain(mixer.weather,airOn?1:0,.2); }
   function duck(on) {
     if(ducked===!!on) return;
     ducked=!!on;
     if(!mixer) return;
     setGain(mixer.orchestra,ducked?.17:1,ducked?.057:.32);
-    setGain(mixer.weather,ducked?.31:1,ducked?.068:.31);
+    setGain(mixer.weather,airOn?(ducked?.31:1):0,ducked?.068:.31);
   }
   function scene(id) {
     if(!Object.prototype.hasOwnProperty.call(charts,id)) return;
@@ -1188,6 +1191,6 @@
     return {play,stop,close,clock:()=>ac.currentTime,duration:id=>score(id).duration,
       volume:v=>{if(!closed&&Number.isFinite(v))setGain(mixer.music,lim(v,0,1));}};
   }
-  window.NoirAudio={start,scene,set,sfx,tone,duck,turntable,context:()=>ac,buses:()=>mixer};
+  window.NoirAudio={start,air,buffer:name=>ac?name==='rain'?rain():effect(name):null,scene,set,sfx,tone,duck,turntable,context:()=>ac,buses:()=>mixer};
 })();
 

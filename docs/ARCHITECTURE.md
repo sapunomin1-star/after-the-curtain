@@ -102,6 +102,16 @@ loop 名稱：rain rainroof rainwindow wind sea hum fridge projector clock drip 
 ### G.finale　`src/story/finale.js`　／　G.prologue　`src/story/prologue.js`
 `finale.accuse(方式)`（board|phone|police）、`finale.end(結局id)`、`finale.archive()`、`finale.after()`、`finale.report()`。`prologue.play() → Promise`。
 
+### 過場與事件補充（區域與系統都會用到）
+- `src/story/cine.js`：`playShots(shots,opt)`（結局短片，機位與演員都在真實場景裡）、`director({zone,figs,lights})`（舞台對質）、`actor({id,at,yaw,pose,hold})`、`lamp(zoneId,{…})`、`audience()`、`screenCard()`。過場期間 `G.view(camera,dt)` 接管鏡頭、`G.world.pinned` 固定目前區域、`G.ui.cine(true)` 關閉互動。
+- 觀眾席模組要提供：`G.world.hallSeats = [[x,座面下地板y,z,微轉yaw],…]`、`G.world.seatB07 = [x,y,z]`（B 排 07 的地板座標，玩家序幕坐的位置）、`G.world.curtain = { amount, set(0–1), go(0–1, 秒) }`（0 閉、1 全開，平常 .15；狀態不必存檔）。
+- `G.player.hidden = true/false`：躲藏點（`gao.hide`、床底、布幕後…）設定；為真時 NPC 看不見玩家。
+- `G.interact.sealed`：序幕期間停用互動。
+- 事件 `hourlight {h}`：每個遊戲整點發出一次，h 為 1–12（燈塔報時燈號用）。
+- 事件新增旗標：gaoSeenAtLocker gaoSeenReel gaoGone ferryTaken tailPhoto anonCall bribeOffer bribeRefused gaoSlip hidShen gaoKnowsOld mirrorOpen reelRecovered。
+- 電話來電劇本：`G.puzzles.ring(phoneId, { id, name, lines:[[說話者id或null, 文字],…], onEnd(answered) })`；互動 id 為 `phone.<id>`。
+- 音訊補充：`G.audio.loops`（Map）、`murmur(人物id, 秒, {at,vol,phone})`、`duck(on)`；`zone.music` 決定配樂場景，`zone.reverb` 決定殘響。
+
 ### 事件（G.bus）
 evidence{id} evidence:<id> item{id} itemused tool{id} note claim{id} claimbroken{id,by} fullbreak{who} star{id} quest{id,stage} flag{id,v} flag:<id> zone{zone,from} discover(zone) openable{id,open} unlock{id} locked{id} use{id,target} take{id,def} read{id} carry drop impact{node,force} trace{id,kind} photo{photo} circuit{id,on} minute(分) dawn timeskip saved prefs resume worldready focus(target) inspect inspectend npcarrive npcsee npctail dialogue{id,on} solve{id}（謎題完成） ending{id}
 

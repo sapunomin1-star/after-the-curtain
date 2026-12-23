@@ -24,9 +24,10 @@ export function makeLights(scene, q) {
   const A = { sky: new THREE.Color('#6f8790'), ground: new THREE.Color('#2a221a'), i: .35 };
 
   const api = {
-    emitters, pool, spots, hemi, torch, torchOn: false, torchFlicker: 0, ambient: A,
+    emitters, pool, spots, hemi, torch, torchOn: false, torchFlicker: 0, torchAt: new THREE.Vector3(.16, -.17, 0), ambient: A,   // torchAt：手電筒相對鏡頭的位置
     /** def: {pos:Vector3, color, intensity(cd), distance, kind:'point'|'spot', dir:Vector3, angle, penumbra, shadow, zone, circuit, flicker, on, mats:[會發亮的材質], priority} */
     add(def) {
+      for (const k in def) if (def[k] === undefined) delete def[k];   // 未指定的選項要落回預設值（priority 為 undefined 會讓燈永遠排不進燈光池）
       const e = Object.assign({ kind: 'point', color: '#ffd7a0', intensity: 12, distance: 9, on: true, level: 1, flicker: 0, priority: 1, mats: [], cur: 0, seed: Math.random() * 100, circuit: null }, def);
       e.c = new THREE.Color(e.color); e.lit = () => e.on && (!e.circuit || circuits.get(e.circuit) !== false);
       for (const m of e.mats) m.userData.full ??= m.isMeshBasicMaterial ? m.color.clone() : m.emissiveIntensity;
@@ -60,7 +61,7 @@ export function makeLights(scene, q) {
       // 手電筒：略慢於視線，有重量感
       const on = api.torchOn ? 1 : 0; let k = on; if (api.torchFlicker > 0) { api.torchFlicker -= dt; k *= Math.random() > .4 ? 1 : .15; }
       torch.intensity = damp(torch.intensity, k * 130 * br, 22, dt); torch.shadow.autoUpdate = torch.intensity > 1;
-      cam.updateMatrixWorld(); v.set(.16, -.17, 0).applyMatrix4(cam.matrixWorld); torch.position.copy(v);
+      cam.updateMatrixWorld(); v.copy(api.torchAt).applyMatrix4(cam.matrixWorld); torch.position.copy(v);
       cam.getWorldDirection(v); torch.userData.dir ??= v.clone(); torch.userData.dir.lerp(v, 1 - Math.exp(-14 * dt)).normalize();
       torch.target.position.copy(torch.position).addScaledVector(torch.userData.dir, 6); torch.target.updateMatrixWorld();
     },

@@ -1,0 +1,98 @@
+/* 對話：字幕、話題清單、動作列、證物選取、談話紀錄、通話標示 */
+#ui.talking :is(#cross,#prompt,#toolbox){opacity:0!important;pointer-events:none}
+#ui .layer.talk{display:block;padding:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;overflow:hidden;color:#f7ecd2}
+.talk [hidden]{display:none!important}
+.tk-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#03090df0,#03090dc4 13%,#03090d66 26%,#03090d00 42%);animation:tkIn .7s both}
+.talk:has(.tk-menu:not([hidden])) .tk-shade{background:linear-gradient(0deg,#03090df0,#03090dc4 13%,#03090d66 26%,#03090d00 42%),linear-gradient(270deg,#03090dd6,#03090d9c 24%,#03090d3d 42%,#03090d00 56%)}
+@keyframes tkIn{from{opacity:0}}
+@keyframes tkRow{from{opacity:0;transform:translateX(14px)}}
+.talk-phone .tk-shade{background:radial-gradient(120% 90% at 50% 38%,#03090d1c 20%,#03090dcc 78%),linear-gradient(0deg,#03090df0,#03090d00 46%)}
+
+/* 字幕 */
+.tk-foot{position:absolute;left:0;right:0;bottom:calc(2.6vh + var(--safeB,0px));display:grid;justify-items:center;gap:1.1vh;pointer-events:none}
+.tk-line{position:relative;width:min(900px,80vw);min-height:6.1rem;text-align:left;transition:opacity .25s;text-shadow:0 0 5px #000,0 1px 2px #000,0 0 22px #000a}
+.tk-name{display:flex;align-items:baseline;gap:.7em;margin-bottom:.22em;font-family:var(--serif)}
+.tk-name b{font-weight:600;font-size:1.02rem;letter-spacing:.24em;color:var(--gold)}
+.tk-name small{font:400 .8rem var(--sans);letter-spacing:.1em;color:#cfc1a0b8}
+.tk-line p{font:500 1.34rem/1.72 var(--serif);letter-spacing:.045em;text-wrap:pretty;margin:0}
+.tk-line p .rest{visibility:hidden}
+.tk-line.me p{color:#cfe0df;font-size:1.24rem}.tk-line.me .tk-name b{color:#a9c4c4}
+.tk-line.side p{color:#d9ccb0;font-size:1.18rem;font-weight:400;letter-spacing:.06em;padding-top:1.55rem;opacity:.94}
+.tk-line.dim{min-height:0;opacity:.6}.tk-line.dim p{font-size:1.1rem}.tk-line.dim .tk-name{display:none!important}.tk-line.dim.side p{padding-top:0}
+.tk-next{display:inline-block;position:absolute;margin:.42em 0 0 .5em;line-height:1;color:var(--gold);opacity:0;transition:opacity .2s}
+.talk:has(.tk-menu[hidden]) .tk-line.done:not(.dim) .tk-next{opacity:.85;animation:tkNext 1.5s ease-in-out infinite}
+@keyframes tkNext{50%{transform:translateY(4px)}}
+
+/* 動作列 */
+.tk-bar{display:flex;align-items:center;gap:.2em;width:min(1180px,94vw);padding-top:.75em;border-top:1px solid #d9bb9030;pointer-events:auto;animation:tkIn .3s both}
+.tk-bar i{flex:1}
+.tk-bar button{display:inline-flex;align-items:center;gap:.55em;padding:.42em .78em;font:500 .95rem/1.3 var(--sans);letter-spacing:.1em;color:#ecdfc2;border-radius:3px;transition:background .16s,color .16s}
+.tk-bar kbd{font:600 .72rem/1 var(--sans);min-width:1.75em;text-align:center;padding:.4em .45em;border:1px solid #d9bb9070;border-radius:3px;color:var(--warm);background:#0a171cb0}
+.tk-bar button:disabled{opacity:.34}
+.tk-bar button:hover:not(:disabled),.tk-bar button:focus-visible{background:#ead3a21c;color:#ffe7b6}
+
+/* 話題 */
+.tk-menu{position:absolute;right:clamp(20px,4.4vw,96px);bottom:calc(2.6vh + 9.6rem + var(--safeB,0px));width:clamp(330px,37vw,520px);pointer-events:auto}
+.tk-menu.plain{bottom:calc(2.6vh + 8.2rem + var(--safeB,0px))}
+.tk-tabs{display:flex;gap:1.5em;margin:0 0 .5em .75em;border-bottom:1px solid #d9bb9026}
+.tk-tabs button{position:relative;padding:.3em 0 .55em;font:500 .9rem var(--sans);letter-spacing:.14em;color:#cbbd9d;transition:color .18s}
+.tk-tabs button::after{content:"";position:absolute;left:0;right:.14em;bottom:-1px;height:2px;background:var(--gold);transform:scaleX(0);transition:transform .22s}
+.tk-tabs button.on{color:var(--warm)}.tk-tabs button.on::after{transform:none}.tk-tabs button:hover{color:#fff0cd}
+.tk-list{list-style:none;margin:0;padding:0 4px 0 0;max-height:min(46vh,25rem);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#d9bb9055 transparent}
+.tk-list li{animation:tkRow .3s both}
+.tk-list li:nth-child(2){animation-delay:.03s}.tk-list li:nth-child(3){animation-delay:.06s}.tk-list li:nth-child(4){animation-delay:.09s}.tk-list li:nth-child(5){animation-delay:.12s}.tk-list li:nth-child(n+6){animation-delay:.15s}
+.tk-list button{display:grid;grid-template-columns:1.5em 1fr;gap:.35em;width:100%;text-align:left;padding:.44em .8em .44em .6em;font:500 1.1rem/1.5 var(--serif);letter-spacing:.04em;color:#f6ead0;border-left:2px solid transparent;text-shadow:0 1px 3px #000;transition:background .14s,border-color .14s,color .14s}
+.tk-list b{font:600 .76rem/1.9 var(--sans);color:#dcb878;opacity:.78;text-align:center}
+.tk-list small{display:block;font:400 .84rem/1.5 var(--sans);color:#cfc1a0}
+.tk-list button:is(:hover,.on,:focus-visible):not(:disabled){background:linear-gradient(90deg,#e6bd7930,#e6bd7900);border-color:var(--gold);color:#fff4da;outline:none}
+.tk-list button.seen{color:#c3b697a8}.tk-list button.seen b{opacity:.42}
+.tk-list button.quiet{color:#bfd0ceb8}
+.tk-list button:disabled{color:#bfb19069;text-decoration:line-through;text-decoration-color:#d9bb9055}
+.tk-list .hint{padding:.35em .85em .5em;font:400 .92rem var(--sans);letter-spacing:.08em;color:#d2c4a4c4}
+
+/* 錄音與通話標示 */
+.tk-rec{position:absolute;left:28px;top:24px;display:flex;align-items:center;gap:.6em;font:500 .86rem var(--sans);letter-spacing:.14em;color:#f2d9c4;text-shadow:0 1px 3px #000}
+.tk-rec i{width:9px;height:9px;border-radius:50%;background:#e0513c;box-shadow:0 0 10px #e0513c;animation:tkRec 1.3s steps(2) infinite}
+@keyframes tkRec{50%{opacity:.25}}
+.tk-call{position:absolute;left:50%;top:7vh;transform:translateX(-50%);display:flex;align-items:center;gap:.75em;padding:.55em 1.3em;color:#f2e3c0;border-block:1px solid #d9bb9040;background:linear-gradient(90deg,#08161c00,#08161cc0 22% 78%,#08161c00);animation:tkIn .5s both;white-space:nowrap}
+.tk-call svg{color:var(--gold)}.tk-call span{font:400 .84rem var(--sans);letter-spacing:.16em;color:#cfc1a0}.tk-call b{font:600 1.08rem var(--serif);letter-spacing:.14em}
+
+/* 談話紀錄 */
+.talk:has(.tk-log:not([hidden])) :is(.tk-menu,.tk-bar i~*){visibility:hidden}
+.tk-log{position:absolute;right:0;top:0;bottom:0;width:min(560px,92vw);display:grid;grid-template-rows:auto 1fr;background:#0b181d;border-left:1px solid #d9bb9040;box-shadow:-30px 0 70px #000a;pointer-events:auto;animation:tkLog .28s cubic-bezier(.2,.8,.3,1) both;z-index:3}
+@keyframes tkLog{from{transform:translateX(40px);opacity:0}}
+.tk-log header{display:flex;align-items:center;justify-content:space-between;padding:1.1em 1.1em .8em 1.7em;border-bottom:1px solid #d9bb9026}
+.tk-log h3{font:600 1.12rem var(--serif);letter-spacing:.18em;color:var(--warm)}
+.tk-pages{overflow-y:auto;padding:1.2em 1.7em 2em;scrollbar-width:thin;scrollbar-color:#d9bb9055 transparent}
+.tk-pages p{font:400 1.03rem/1.75 var(--serif);margin:0 0 .75em;color:#f3e6ca;padding-left:4.7rem;position:relative}
+.tk-pages b{position:absolute;left:0;font:600 .88rem/2 var(--serif);letter-spacing:.08em;color:var(--gold)}
+.tk-pages .me{color:#c4d6d5}.tk-pages .me b{color:#9fbaba}.tk-pages .side{color:#bfb193;font-size:.96rem}
+
+/* 證物選取 */
+.tk-ev{position:absolute;inset:0;display:grid;place-items:center;padding:3vh 3vw;background:linear-gradient(90deg,#03090d73,#03090dd1);pointer-events:auto;animation:tkIn .22s both;z-index:4}
+.tk-pick{width:min(1080px,100%);height:clamp(min(88vh,420px),66vh,640px);display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:linear-gradient(160deg,#10222af7,#0a171cf7);border:1px solid #d9bb9048;box-shadow:0 30px 90px #000c}
+.tk-pick header{padding:1.15em 1.7em .9em;border-bottom:1px solid #d9bb9026;display:flex;flex-wrap:wrap;align-items:baseline;gap:.5em 1.4em}
+.tk-pick h3{font:600 1.22rem var(--serif);letter-spacing:.16em;color:var(--warm)}
+.tk-pick q{font:500 1.04rem/1.6 var(--serif);color:#f3dfb8;quotes:"「" "」"}
+.tk-cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr);min-height:0}
+.tk-grid{overflow-y:auto;padding:1.1em 1.1em 1.3em 1.5em;display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px;align-content:start;scrollbar-width:thin;scrollbar-color:#d9bb9055 transparent}
+.tk-grid h4{grid-column:1/-1;margin:.7em 0 .1em;font:500 .86rem var(--sans);letter-spacing:.16em;color:#cbbd9d}
+.tk-grid button{position:relative;text-align:left;padding:.62em .85em .7em;border:1px solid #d9bb9029;background:#d9bb900d;transition:background .14s,border-color .14s;min-height:4rem}
+.tk-grid small{display:block;font:400 .76rem var(--sans);letter-spacing:.1em;color:#bfb193}
+.tk-grid b{font:600 1.03rem/1.45 var(--serif);color:#f6ead0}
+.tk-grid .cur{border-color:#e6bd7999;background:#e6bd791a}
+.tk-grid .sel{border-color:var(--gold);background:#e6bd7938;box-shadow:inset 3px 0 0 var(--gold)}
+.tk-pick aside{padding:1.5em 1.6em;border-left:1px solid #d9bb9026;overflow-y:auto}
+.tk-pick aside small{font:400 .84rem var(--sans);letter-spacing:.08em;color:#bfb193}
+.tk-pick aside h3{margin:.25em 0 .7em;letter-spacing:.08em}
+.tk-pick aside p{font:400 1.03rem/1.8 var(--serif);color:#f1e4c8}
+.tk-pick aside em{display:block;margin-top:.9em;padding-top:.9em;border-top:1px solid #d9bb9022;font:400 1rem/1.75 var(--serif);font-style:normal;color:#cbbb98}
+.tk-pick aside em:empty{display:none}
+.tk-pick footer{display:flex;align-items:center;gap:.8em;padding:.9em 1.5em;border-top:1px solid #d9bb9026}
+.tk-pick footer span{flex:1;font:500 1rem var(--serif);color:#e8d6ae;letter-spacing:.05em}
+
+@media (max-width:900px){
+ .tk-menu{width:min(92vw,440px);right:12px}.tk-list button{font-size:1rem}.tk-bar{gap:0;flex-wrap:wrap}.tk-bar button{padding:.4em .5em}
+ .tk-cols{grid-template-columns:1fr}.tk-pick aside{border-left:0;border-top:1px solid #d9bb9026;max-height:30vh}
+}
+@media (prefers-reduced-motion:reduce){.tk-list li,.tk-log,.tk-ev,.tk-shade,.tk-next{animation:none!important}}

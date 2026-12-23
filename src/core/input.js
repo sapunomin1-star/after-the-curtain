@@ -23,7 +23,7 @@ export function makeInput(canvas) {
     lock() {
       api.wantLock = true;
       if (document.pointerLockElement === canvas) { api.locked = true; return; }
-      const go = opt => { try { const p = canvas.requestPointerLock?.(opt); p?.catch?.(() => { if (opt) go(); else api.fallback(); }); if (!canvas.requestPointerLock) api.fallback(); } catch { api.fallback(); } };
+      const go = opt => { try { const p = canvas.requestPointerLock?.(opt); p?.catch?.(() => { if (!api.wantLock) return; if (opt) go(); else api.fallback(); }); if (!canvas.requestPointerLock) api.fallback(); } catch { api.fallback(); } };
       go({ unadjustedMovement: false });
     },
     // 有些環境（內嵌框架、部分瀏覽器）不允許鎖定指標：改為按住滑鼠拖曳轉動視角。
@@ -36,6 +36,7 @@ export function makeInput(canvas) {
   };
   document.addEventListener('pointerlockchange', () => {
     const on = document.pointerLockElement === canvas;
+    if (on && !api.wantLock) { document.exitPointerLock(); return; }   // 請求鎖定後介面又開了：晚到的鎖定要放掉，否則介面收不到滑鼠
     if (on) { api.locked = true; api.dragLook = false; api.lastLock = performance.now(); G.bus.emit('locked'); }
     else { const was = api.locked; api.locked = false; held.clear(); api.buttons.fill(false); if (was && api.wantLock) { api.wantLock = false; G.bus.emit('lostlock'); } }
   });

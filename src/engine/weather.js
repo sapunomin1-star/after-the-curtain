@@ -34,8 +34,10 @@ export function makeWeather(scene, q) {
       vec3 day=mix(vec3(.46,.40,.36),vec3(.16,.22,.29),smoothstep(0.,.5,y)); day+=vec3(.55,.24,.10)*exp(-y*6.)*smoothstep(-.4,.9,n.x);
       vec3 col=mix(night,day,dawn); float cl=smoothstep(.32,.78,c*.7+c2*.35); col=mix(col,col*.45+vec3(.012,.016,.019)*(1.-dawn),cl*.8);
       vec3 m=normalize(vec3(-.35,.42,-.84)); float mo=dot(n,m); col+=vec3(.55,.62,.62)*(1.-dawn)*(smoothstep(.99935,.9996,mo)*.35+pow(max(mo,0.),180.)*.10)*(1.-cl*.75);
-      col+=flash*vec3(.36,.42,.5)*(.35+cl)*smoothstep(-.1,.3,y); gl_FragColor=vec4(col,1.); #include <tonemapping_fragment>
-      #include <colorspace_fragment> }` })); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
+      col+=flash*vec3(.36,.42,.5)*(.35+cl)*smoothstep(-.1,.3,y); gl_FragColor=vec4(col,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }` })); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
   const moon = new THREE.DirectionalLight('#8fb0c4', 0); moon.position.set(-35, 42, -84); scene.add(moon, moon.target);
 
   /* 雨水流過的玻璃 */
@@ -45,7 +47,7 @@ export function makeWeather(scene, q) {
 
   let next = 22, bolt = 0, outdoor = 0, near = 0; const fogC = new THREE.Color(), dawnC = new THREE.Color('#8f8f8c');
   const api = {
-    glass, sea, rain, sky, moon, get outdoor() { return outdoor; }, get dawn() { return dawn.value; }, storm: 1,
+    glass, sea, rain, sky, moon, get outdoor() { return outdoor; }, get dawn() { return dawn.value; }, get density() { return density.value; }, storm: 1,
     /** 世界建好後呼叫：把 zone.roof() 登記的矩形寫進高度圖 */
     bakeRoofs() { data.fill(0); for (const [x0, z0, x1, z1, y] of G.world.roofs) { const a = Math.floor((x0 - AREA.x0) / AREA.w * N), b = Math.ceil((x1 - AREA.x0) / AREA.w * N), c0 = Math.floor((z0 - AREA.z0) / AREA.d * N), d = Math.ceil((z1 - AREA.z0) / AREA.d * N), v = clamp(Math.round(y / 24 * 255), 0, 255); for (let j = Math.max(0, c0); j < Math.min(N, d); j++) for (let i = Math.max(0, a); i < Math.min(N, b); i++) { const k = (j * N + i) * 4; if (data[k] < v) data[k] = v; } } roofTex.needsUpdate = true; },
     lightning() { bolt = .55; const wait = .6 + Math.random() * 2.4; setTimeout(() => G.audio?.sfx?.('thunder', { vol: outdoor > .5 ? 1 : .55 }), wait * 1000); },
