@@ -172,10 +172,10 @@ export function setupCase() {
 /* ───────── 證物卡（背包右頁與推理板的「查看」共用） ───────── */
 const docOf = id => id === 'letter' ? 'letter' : G.world.models[id]?.doc || models?.[id]?.doc || null;
 const readDoc = id => { const d = docOf(id); if (d === 'letter') { G.ui.letter(); return; } G.ui.document({ title: d.title, pages: typeof d.pages === 'function' ? d.pages() : d.pages, style: d.style }); };
-/** 重新拿起證物或物品，進入 3D 檢視；結束後回到公事包 */
+/** 重新拿起證物或物品，進入 3D 檢視；結束後回到公事包。場景裡的模型朝向各異，沒有附上檢視角度的就改用模型表的那一份 */
 export function examine(id, k = 'ev') {
   const key = k === 'tool' && modelOf('tool-' + id) ? 'tool-' + id : id, w = G.world.models[key], m = modelOf(key); if (!m) return; const d = k === 'ev' ? EVIDENCE[id] : k === 'item' ? ITEMS[id] : TOOLS[id], wi = w?.inspect || {}; away(true); const back = () => { away(false); };
-  G.inspect.show({ title: d.name, kind: k === 'ev' ? d.kind : k === 'item' ? '隨身物品' : '調查工具', desc: d.desc, rot: m.rot, ...(m.inspect || {}), ...wi, build: w?.build || m.build, evidence: k === 'ev' ? id : undefined, take: false, onAccept: undefined, onClose: back });
+  G.inspect.show({ title: d.name, kind: k === 'ev' ? d.kind : k === 'item' ? '隨身物品' : '調查工具', desc: d.desc, rot: m.rot, ...(m.inspect || {}), ...wi, build: wi.build || (w?.build && (wi.rot || !m.rot) ? w.build : m.build), evidence: k === 'ev' ? id : undefined, take: false, onAccept: undefined, onClose: back });
 }
 export const pinned = (k, ref) => !!G.state.S.board?.cards?.some(c => c.k === k && c.ref === String(ref));
 /** 右側紙頁：一件東西的完整紀錄 */

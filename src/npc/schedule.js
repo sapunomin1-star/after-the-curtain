@@ -7,6 +7,8 @@ const e = (t, at, act, pose = 'stand', o = {}) => ({ t, at, act, pose, ...o });
 /** 巡邏：把一段時間平均分給幾個站點 */
 const patrol = (t0, t1, act, stops, o = {}) => stops.map((at, i) => e(t0 + (t1 - t0) * i / stops.length, at, act, i % 2 ? 'look' : 'stand', o));
 const solved = f => f('solvedPublic') || f('solvedPrivate'), over = f => f('ended') && solved(f), lost = f => f('ended') && !solved(f);
+/** 被指錯又沒有收回的人，清晨坐在分局的長椅上 */
+const held = id => e(0, 'police.bench', '在分局的長椅上', 'sit', { mood: 'sad', when: f => lost(f) && f('accused') === id });
 
 export const SCHEDULE = {
   gao: [
@@ -40,6 +42,7 @@ export const SCHEDULE = {
     e(h(26, 10), '203.bed', '在 203 坐著', 'sitlean', { mood: 'tired', lines: ['睡不著，睡不著。', '她六歲了。', '天亮就見報了。'] }),
     e(h(24), 'cafe.booth', '在藍月重寫稿子', 'write', { mood: 'calm', when: f => f('zhaoBroke') && !f('ended'), lines: ['時間。地點。價錢。', '……這次寫真的。'] }),
     e(0, 'street.marquee', '在戲院門口拍照', 'camera', { mood: 'calm', when: over, lines: ['別動，雲就要開了。'] }),
+    held('zhao'),
   ],
   ye: [
     e(0, 'script.desk', '在場記室對表', 'write', { mood: 'tense', lines: ['第六場，第三條。……第七場。', '燈，提早兩秒。', '白膠又用完了。'] }),
@@ -53,6 +56,7 @@ export const SCHEDULE = {
     e(0, 'tower.stair', '在北塔', 'stand', { mood: 'warm', when: f => f('yeInvited') && !f('ended'), lines: ['樓梯是二十四階。以前是二十五。'] }),
     e(0, 'tower.projector', '在北塔看著放映機', 'work', { mood: 'warm', when: f => f('watchedFilm8') && !f('ended'), lines: ['快門有一點慢。慢得剛剛好。'] }),
     e(0, 'quay.mid', '在碼頭看景', 'camera', { mood: 'smile', when: over, lines: ['再等一下。等海變白。'] }),
+    held('ye'),
   ],
   lu: [
     e(0, 'stage.recorder', '在側台收線', 'work', { mood: 'afraid', lines: ['先把線收一收……先收線。', '不要纏在一起，拜託。'] }),
@@ -64,6 +68,7 @@ export const SCHEDULE = {
     e(h(26), 'stage.recorder', '在側台坐著', 'sit', { mood: 'sad', lines: ['喇叭還有一點熱。', '她說沒關係的。'] }),
     e(h(27, 30), 'booth.projector', '在放映間擦機器', 'work', { mood: 'tired', lines: ['擦亮一點。說不定明天用得到。'] }),
     e(0, 'booth.projector', '在放映間', 'work', { mood: 'warm', when: over, lines: ['這一卷，我要自己放。'] }),
+    held('lu'),
   ],
   shen: [
     e(0, 'tower.window', '在塔窗邊', 'window', { mood: 'sad', lines: ['那邊的燈，還沒有關。', '樓下終於安靜了。'] }),
@@ -90,6 +95,7 @@ export const SCHEDULE = {
     e(h(25, 30), '201.bed', '在旅社房間裡', 'sitlean', { mood: 'tired', lines: ['媽，我今天唱了十一首。', '腳好痛。這雙鞋一定是仇人做的。'] }),
     e(h(26, 40), '201.bed', '在旅社房間裡', 'sitread', { hold: 'letter', mood: 'sad', lines: ['字還是這麼醜。……我也很想妳啊。'] }),
     e(0, 'cafe.center', '在藍月', 'stand', { mood: 'smile', when: over, lines: ['早安。今天的第一首，要點什麼？'] }),
+    held('man'),
   ],
   zhou: [
     e(0, 'police.desk', '在值班台寫日誌', 'write', { mood: 'calm', lines: ['案由……空白。空白也是一種寫法。', '雨聲太大，寫錯兩個字。'] }),

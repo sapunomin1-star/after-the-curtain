@@ -161,13 +161,14 @@ export const FACTS = [
 ];
 
 /* ───────── 指控表 ───────── */
+/* 正確答案不要固定排在第一個 */
 export const CHARGE = [
   { id: 'who', q: '誰調換了第七卷，偷走了一個人的名字？', type: 'person', options: SUSPECTS, answer: 'gao', weight: 3 },
-  { id: 'how', q: '他是怎麼做到的？', options: { swap: '用改過片尾的拷貝換走原版，再貼上紅封', steal: '趁停電把第七卷帶出戲院', force: '逼陸川交出片盒', edit: '直接剪掉原版的片尾' }, answer: 'swap', weight: 2 },
-  { id: 'why', q: '為了什麼？', options: { credit: '合約要求導演掛他的名字，他改了片尾', money: '把原版賣給別的片商', revenge: '報復沈月白拒演', insure: '詐領膠卷的保險金' }, answer: 'credit', weight: 2 },
+  { id: 'how', q: '是怎麼做到的？', options: { steal: '趁停電把第七卷帶出戲院', force: '逼陸川交出片盒', swap: '用改過片尾的拷貝換走原版，再貼上紅封', edit: '直接剪掉原版的片尾' }, answer: 'swap', weight: 2 },
+  { id: 'why', q: '為了什麼？', options: { money: '把原版賣給別的片商', credit: '合約要求導演掛他的名字，他改了片尾', revenge: '報復沈月白拒演', insure: '詐領膠卷的保險金' }, answer: 'credit', weight: 2 },
   { id: 'when', q: '調包發生在什麼時候？', options: { a: '21:48 至 21:55', b: '21:58 至 22:02', c: '22:05 至 22:08', d: '22:10 至 22:12' }, answer: 'b', weight: 2 },
-  { id: 'where', q: '原版第七卷後來在哪裡？', options: { locker: '放映間的寄物櫃，之後被他移到車上', tower: '北塔的皮箱', lane: '東巷，被一個女人提走', sea: '已經沉進港裡' }, answer: 'locker', weight: 1 },
-  { id: 'moon', q: '沈月白為什麼消失？', options: { stop: '發現紅封後帶走假的第七卷，讓首映停下來', flee: '偷了膠卷畏罪逃走', kidnap: '被人帶走', stunt: '為了新聞版面演的一齣戲' }, answer: 'stop', weight: 2 },
+  { id: 'where', q: '原版第七卷後來在哪裡？', options: { tower: '北塔的皮箱', lane: '東巷，被一個女人提走', locker: '放映間的寄物櫃，之後被他移到車上', sea: '已經沉進港裡' }, answer: 'locker', weight: 1 },
+  { id: 'moon', q: '沈月白為什麼消失？', options: { flee: '偷了膠卷畏罪逃走', kidnap: '被人帶走', stunt: '為了新聞版面演的一齣戲', stop: '發現紅封後帶走假的第七卷，讓首映停下來' }, answer: 'stop', weight: 2 },
 ];
 /** 支撐指控的證物：每一類至少一件，證據鏈才完整 */
 export const PROOF = {

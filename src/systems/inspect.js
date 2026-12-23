@@ -16,6 +16,8 @@ export function makeInspect(renderer) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, .01, 10), pivot = new THREE.Group(); cam.position.z = 1; scene.add(pivot, cam);
   const key = new THREE.SpotLight('#ffe2b4', 9, 6, .6, .7, 1.6), rim = new THREE.DirectionalLight('#7fb0c4', 1.1), fill = new THREE.HemisphereLight('#cfd8d6', '#4b3a28', .75), uv = new THREE.SpotLight('#5a35ff', 0, 5, .35, .8, 1.2);
   key.position.set(-.6, .9, 1.1); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0005; key.shadow.normalBias = .006; key.shadow.camera.near = .2; rim.position.set(1, .5, -1); uv.position.set(.1, .1, 1); scene.add(key, key.target, rim, fill, uv, uv.target);
+  // 物品背後的暗幕：低畫質沒有景深模糊，全靠它把背景壓下去
+  const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 p; void main(){ p=position.xy; gl_Position=vec4(position.xy,.99999,1.); }', fragmentShader: 'varying vec2 p; uniform float k; void main(){ gl_FragColor=vec4(.016,.030,.034,k*(.62+.38*smoothstep(.2,1.25,length(p)))); }' })); veil.frustumCulled = false; veil.renderOrder = -1; scene.add(veil);
   const ray = new THREE.Raycaster(), m = new THREE.Vector2(), q = new THREE.Quaternion(), v = new THREE.Vector3(); let cur = null; const thumbs = new Map();
 
   const api = {
@@ -34,7 +36,7 @@ export function makeInspect(renderer) {
         animate: fn => { view.anims ||= new Set(); view.anims.add(fn); }, text: t => { L.el.querySelector('.i-title p').textContent = t; }, title: t => { L.el.querySelector('.i-title h2').textContent = t; }, rebuild: fn => { root.obj.traverse(x => { if (x.isMesh) x.geometry.dispose(); }); root.obj.clear(); fn(root); root.done(); fit(); },
         face: (x, y, z = 0) => { view.turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z)); }, close: () => L.close(), accept, addTrace,
       });
-      const fit = () => { const b = new THREE.Box3().setFromObject(root.obj), s = b.getSize(v).length() || .2, c = b.getCenter(new THREE.Vector3()); view.size = s; if (!view.fitted) { view.fitted = true; group.position.copy(c).negate(); } view.dist = s / (2 * Math.tan(cam.fov * Math.PI / 360)) * .92 + .02; };
+      const fit = () => { const b = new THREE.Box3().setFromObject(root.obj), s = b.getSize(v).length() || .2, c = b.getCenter(new THREE.Vector3()); view.size = s; if (!view.fitted) { view.fitted = true; group.position.copy(c).negate(); } view.dist = s / (2 * Math.tan(cam.fov * Math.PI / 360)) + .02; };
       fit();
       for (const s of o.parts || []) view.spot({ ...s });
       function addTrace(t) {
@@ -78,7 +80,7 @@ export function makeInspect(renderer) {
       if (!cur) return; const w = cur; w.t += dt; renderer.grade.blur = damp(renderer.grade.blur, 1, 9, dt);
       if (w.anims) for (const a of [...w.anims]) if (a(dt) === false) w.anims.delete(a);
       if (w.turn) { pivot.quaternion.slerp(w.turn, 1 - Math.exp(-9 * dt)); if (pivot.quaternion.angleTo(w.turn) < .01) w.turn = null; } else if (Math.abs(w.vx) + Math.abs(w.vy) > .0004) { w.vx *= Math.exp(-6 * dt); w.vy *= Math.exp(-6 * dt); }
-      w.zoom = damp(w.zoom, w.goal, 10, dt); const d = w.dist / w.zoom * (1 + .25 * Math.exp(-w.t * 7)); cam.position.set(-w.panX, -w.panY, d + w.size * .1); cam.aspect = innerWidth / innerHeight; cam.near = Math.max(.002, d * .05); cam.far = d * 6 + 2; cam.updateProjectionMatrix();
+      w.zoom = damp(w.zoom, w.goal, 10, dt); const d = w.dist / w.zoom * (1 + .25 * Math.exp(-w.t * 7)); veil.material.uniforms.k.value = (renderer.post ? .38 : .84) * (1 - Math.exp(-w.t * 9)); cam.position.set(-w.panX, -w.panY - w.size * .05 / w.zoom, d + w.size * .1); cam.aspect = innerWidth / innerHeight; cam.near = Math.max(.002, d * .05); cam.far = d * 6 + 2; cam.updateProjectionMatrix();
       const s = Math.max(.12, w.size), U = w.tool === 'uv'; key.position.set(-.8 * s, 1.2 * s, 1.6 * s); key.distance = s * 9; key.intensity = damp(key.intensity, (U ? .12 : 7.5) * Math.pow(s * 2.2, 1.6), 8, dt); fill.intensity = damp(fill.intensity, U ? .07 : .8, 8, dt); rim.intensity = damp(rim.intensity, U ? .1 : 1.2, 8, dt);
       ray.setFromCamera(m, cam); uv.position.copy(cam.position); uv.target.position.copy(cam.position).addScaledVector(ray.ray.direction, d); uv.target.updateMatrixWorld(); uv.distance = s * 9; uv.intensity = damp(uv.intensity, U ? 2.6 * Math.pow(s * 2.2, 1.4) : 0, 10, dt);
       const dir = ray.ray.direction; for (const T of w.traces) { const mt = T.mesh.material; if (T.t.kind === 'uv') { T.mesh.getWorldPosition(v); const n = v.clone().sub(cam.position).normalize(), a = n.angleTo(dir), face = T.mesh.getWorldDirection(new THREE.Vector3()).dot(n); const k = U && face < -.15 ? Math.exp(-Math.pow(a / .16, 2)) : 0; mt.opacity = damp(mt.opacity, k, 9, dt); if (k > .72) { T.k += dt; if (T.k > .55) w.reveal(T); } } else mt.opacity = damp(mt.opacity, T.k * (T.t.kind === 'blood' ? .95 : .85), 8, dt); }

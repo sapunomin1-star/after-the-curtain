@@ -49,7 +49,7 @@ const police = c => c.past(0, 30) && !c.past(1, 15) ? { key: 'police', name: '�
   { q: '銀星大戲院有人失蹤了。', once: true, when: c => !c.heard('zhou_norep'), then: ['我去過了。', { claim: 'zhou_norep' }, '失主高先生只說要找人，不肯在報案單上簽名。沒有簽名，就沒有案子。', '妳要是能找到那個肯簽的人，隨時過來。單子我留著。'] },
   { q: '我想請你幫我查一件事。', once: true, then: c => c.f('zhouTrust') ? ['鑰匙都給妳了，還要我查？', '*他好像笑了一下。', '人過來吧。電話裡看不到字。'] : ['電話裡說的，我只能寫「據聞」。', '帶東西過來。看得見的，我才寫得下去。'] },
   { q: '今晚港口有沒有船鳴笛？', once: true, when: c => c.heard('lu_horn') || c.ev('tape'), then: ['二十一點就起霧了，全港禁鳴。', '要看白紙黑字，去碼頭的港務小屋。老張的日誌放在桌上，門通常不鎖。', { note: '周維安說，二十一點起霧，全港禁鳴。港務小屋有日誌。', id: 'zhou-horn' }] },
-  { q: '我要指認一個人。', then: ['*電話那頭，椅子往後推了一下。', '我聽著。不過，話從電話線走過來，會變輕。妳想好了嗎？', { ask: [{ q: '想好了。請你到戲院來。', then: ['好。', '我十分鐘到。妳站在有燈的地方等我。', { do: c => { c.G.dialogue.current && c.later(() => c.G.finale?.accuse?.('phone')); c.leaveMenu = true; } }] }, { q: '讓我再想想。', then: ['想。電話又不會跑。'] }] }] }], exit: '（掛斷）', bye: ['路上小心。'] }] };
+  { q: '我要指認一個人。', when: c => !c.f('ended'), then: ['*電話那頭，椅子往後推了一下。', '我聽著。不過，話從電話線走過來，會變輕。妳想好了嗎？', { ask: [{ q: '想好了。請你到戲院來。', then: ['好。', '我十分鐘到。妳站在有燈的地方等我。', { do: c => { c.G.dialogue.current && c.later(() => c.G.finale?.accuse?.('phone')); c.leaveMenu = true; } }] }, { q: '讓我再想想。', then: ['想。電話又不會跑。'] }] }] }], exit: '（掛斷）', bye: ['路上小心。'] }] };
 
 /* ───────── 6062 高公館 ───────── */
 const gaohome = c => at(c, 'gao', 'gao1', 'gao2', 'gaogarden') ? { who: 'gao', name: '高公館', play: ['*響到第五聲，有人接了起來。', '……喂。', { ask: [

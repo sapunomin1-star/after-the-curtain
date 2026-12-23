@@ -116,7 +116,7 @@ export class Zone extends Builder {
     const dirName = (x, z) => Math.abs(x) > Math.abs(z) ? (x > 0 ? 'e' : 'w') : (z > 0 ? 's' : 'n');
     const fz = dirName(Math.sin(yaw), Math.cos(yaw)), bz = dirName(-Math.sin(yaw), -Math.cos(yaw));
     const F = { pz: faces[fz] ?? m, nz: faces[bz] ?? m, px: m, nx: m, py: m, ny: m };
-    const side = (e, f, y0, y1) => { const w = .02, c = e + (f === 'px' ? -w / 2 : w / 2); if (y1 - y0 > .002) this.box({ c: [from[0] + ux * c, (y0 + y1) / 2, from[1] + uz * c], size: [w, y1 - y0, t], rot: yaw, mat: m, uv: [0, (y0 + y1) / 2, 0], skip: FACE6.filter(k => k !== f) }); };
+    const side = (e, f, y0, y1) => { const w = .02, c = e + (f === 'px' ? -w / 2 : w / 2); if (y1 - y0 > .002) this.box({ c: [from[0] + ux * c, (y0 + y1) / 2, from[1] + uz * c], size: [w, y1 - y0, t - .001], rot: yaw, mat: m, uv: [0, (y0 + y1) / 2, 0], skip: FACE6.filter(k => k !== f) }); };
     const seg = (a, b, y0, y1) => { if (b - a < .002 || y1 - y0 < .002) return; const c = (a + b) / 2, cx = from[0] + ux * c, cz = from[1] + uz * c, my = (y0 + y1) / 2; if (solid) this.solid({ c: [cx, my, cz], size: [b - a, y1 - y0, t], rot: yaw, surface: surface || surfaceOf(M(m).name) });
       // 牆段彼此重疊 1.5 毫米（不留透光的接縫），花紋沿整面牆連續
       const g = .0015; this.box({ c: [cx, my, cz], size: [b - a + g * 2, y1 - y0 + g * 2, t], rot: yaw, mat: m, faces: F, uv: [c, my, 0], skip: ['px', 'nx'] }); if (a < .002) side(0, 'nx', y0, y1); if (b > L - .002) side(L, 'px', y0, y1);

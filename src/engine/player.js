@@ -4,6 +4,7 @@ import { G, clamp, damp, lerp, smooth } from '../core/g.js';
 import { STEP, GROUP } from './physics.js';
 
 const R = .27, STAND = 1.72, CROUCH = .92, EYE = 1.6, EYE_C = .7;
+const SNAP = .34;
 const SPEED = { walk: 2.5, run: 4.7, crouch: 1.25 };
 
 export function makePlayer(camera) {
@@ -105,13 +106,15 @@ export function makePlayer(camera) {
     if (p.give) { if (!len) { wx = p.give.x * .9; wz = p.give.z * .9; } p.give = null; }       // 站太近時，順著打開的門扇退一步
     const k = p.grounded ? (len ? 11 : 14) : 2.2;
     p.vel.x = damp(p.vel.x, wx, k, dt); p.vel.z = damp(p.vel.z, wz, k, dt);
-    p.vel.y = p.grounded && p.vel.y <= 0 ? -1.2 : p.vel.y - 9.81 * dt;
+    p.vel.y = p.grounded && p.vel.y <= 0 ? -.12 : p.vel.y - 9.81 * dt;       // 只輕輕貼地；壓太重會在斜坡上抵消前進（蹲著上樓像卡住），下樓靠 snapToGround
     if (p.vel.y > 0) kcc.disableSnapToGround(); else kcc.enableSnapToGround(.32);
     kcc.computeColliderMovement(collider, { x: p.vel.x * dt, y: p.vel.y * dt, z: p.vel.z * dt }, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, filter);
     const m = kcc.computedMovement(), was = p.grounded, fall = p.vel.y;
     p.grounded = kcc.computedGrounded();
     if (Math.abs(m.y) < 1e-5 && p.vel.y > .5 && !p.grounded) p.vel.y = 0;      // 頭頂撞到
     p.pos.x += m.x; p.pos.y += m.y; p.pos.z += m.z;
+    // 跑過樓梯頂端的稜線時會騰空一步，之後引擎就不再吸附地面：剛離地的這一步自己往下貼一次，底下沒有地面才算真的墜落
+    if (was && !p.grounded && p.vel.y <= 0) { collider.setTranslation({ x: p.pos.x, y: p.pos.y + p.height / 2, z: p.pos.z }); kcc.computeColliderMovement(collider, { x: 0, y: -SNAP, z: 0 }, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, filter); const dy = kcc.computedMovement().y; if (kcc.computedGrounded() && dy > -SNAP + .01) { p.pos.y += dy; p.grounded = true; p.vel.y = -.12; } }
     const realV = Math.hypot(m.x, m.z) / dt;
     p.speed = damp(p.speed, realV, 12, dt);
     body.setNextKinematicTranslation({ x: p.pos.x, y: p.pos.y + p.height / 2, z: p.pos.z });

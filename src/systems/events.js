@@ -144,7 +144,7 @@ export function makeEvents() {
       // 事件進行到一半時存檔：原版搬到一半的接著搬完，其他的當作已經結束
       const mv = S.events.movereel; if (mv?.fired && !mv.done && S.flags.reelMoved && !S.flags.gaoGone) run('movereel', [{ max: 240, enter(r) { G.npcs.hold?.('gao', 'reel_white'); G.npcs.override?.('gao', { at: 'lot.car', activity: '往停車場', until: now() + 3000, hold: 'reel_white' }); G.npcs.goto?.('gao', 'lot.car', { then: () => { r.data.car = 1; } }); }, tick: r => r.data.car }, { max: 6, enter() { G.audio.sfx?.('cardoor', { at: [48, 1, -20], vol: 1, range: 60 }); }, tick: r => r.t > 4 }], { tension: .3, onEnd() { mv.done = now(); G.npcs.hold?.('gao', null); G.npcs.release?.('gao'); } });
       for (const [id, who] of [['homecoming', 'gao'], ['intruder', 'gao'], ['tail', 'zhao']]) { const e = S.events[id]; if (e?.fired && !e.done && !running.has('movereel')) { e.done = now(); G.npcs.hold?.(who, null); G.npcs.release?.(who); } } if (S.events.tail?.fired) f('tailPhoto', true);
-      if (S.flags.gaoGone) G.npcs.override?.('gao', { at: 'quay.pier', activity: '等船', until: T(31), hold: 'suitcase' }); buildDynamic();
+      if (S.flags.gaoGone && !S.flags.ended) G.npcs.override?.('gao', { at: 'quay.pier', activity: '等船', until: T(31), hold: 'suitcase' }); buildDynamic();
     },
     update(dt) {
       if (!G.state.playing || G.state.flag('ended')) { G.audio.tension?.(0); return; }

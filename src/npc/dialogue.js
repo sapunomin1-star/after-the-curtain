@@ -18,6 +18,7 @@ import man from './scripts/man.js';
 import shen from './scripts/shen.js';
 import zhou from './scripts/zhou.js';
 import phone from './scripts/phone.js';
+import { morning } from './scripts/morning.js';
 
 export const SCRIPTS = { gao, lu, ye, zhao, man, shen, zhou };
 const FEMALE = new Set(['shen', 'ye', 'man']);
@@ -227,7 +228,7 @@ export function makeDialogue() {
     for (const m of c.s.memory.slice(c.t.told)) { const k = kindOf(m), x = X.mem?.[k]; if (x && !c.t.v['m:' + k]) { c.t.v['m:' + k] = 1; await play(c, x); break; } } c.t.told = c.s.memory.length;
   }
   async function loop(c) {
-    await opening(c); let tab = 'case';
+    if (c.f('ended')) return play(c, morning(c)); await opening(c); let tab = 'case';
     if (c.wasRec && !c.over && !c.dead) { await play(c, `*${FEMALE.has(c.id) ? '她' : '他'}看了一眼妳手上正在轉的帶盤。妳按下停止鍵，把錄音機放低。`); await play(c, '>介意我錄下來嗎？'); await consent(c); }
     while (!c.over && !c.dead && cur === c) {
       const cold = c.t.cold > S().time, tps = cold ? [] : topics(c), says = statements(c); const act = await c.ui.menu({ tab, cold, tabs: TABS.map(([id, name]) => ({ id, name, items: id === 'said' ? says.map(x => ({ q: `「${x.text}」`, seen: x.broken, off: x.broken, k: x.k })) : tps.filter(t => (t.group || 'case') === id).map(t => { const n = c.s.asked[vkey(c, t)] || 0; return { q: n && t.q2 ? t.q2 : t.q, seen: n > 0, tp: t }; }).sort((a, b) => a.seen - b.seen) })), canFollow: !!c.last, canShow: st.count() > 0, canRec: !!st.hasTool('recorder'), rec: !!c.rec });
