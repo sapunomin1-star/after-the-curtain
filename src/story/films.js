@@ -50,7 +50,7 @@ export function film(id, { charge = {} } = {}) {
     ],
     silence: [
       { zone: 'agency', time: later(30), cam: [-.4, 5.3, 9.7], look: [-2.2, 4.7, 11.6], to: { cam: [-.8, 5.2, 10] }, secs: 9, fov: 36, enter(c) { prop(c, g => { box(g, [.24, .012, .12], [-1.7, 4.63, 10.9], '#d8cba8', .9); }); }, leave: clean, cap: '偵探事務所', line: '信封放在桌上，沒有拆。一千五百元，比想像中薄。' },
-      { zone: 'terrace', time: later(60), cam: [-18.4, 11.3, -50], look: [-23, 11.4, -51.5], to: { cam: [-18.2, 11.4, -49.6] }, secs: 9, fov: 40, cap: '北塔', line: '塔上的燈又亮了一個鐘頭。然後熄了。沒有人來敲事務所的門。' },
+      { zone: 'terrace', time: later(60), cam: [-18.4, 11.3, -50], look: [-23, 11.4, -51.5], to: { cam: [-18.2, 11.4, -49.6] }, secs: 9, fov: 40, lights: [{ at: [-23.6, 11.5, -51.6], i: 26, d: 9, color: '#ffbf73' }, { at: [-20.6, 11.8, -50.8], i: 5, d: 5, color: '#ffc98a' }], cap: '北塔', line: '塔上的燈又亮了一個鐘頭。然後熄了。沒有人來敲事務所的門。' },
       { zone: 'street', time: DAWN, cam: [2.6, 1.5, -2], look: [-1.2, 1.4, -6.6], to: { cam: [1.9, 1.45, -2.4] }, secs: 9, fov: 40, enter(c) { prop(c, g => paper(g, ['女主角失蹤', '首映取消'], [.75, 1.42, -3.62], [-.08, .55, .02])); }, leave: clean, cap: '隔天　／　霧港早報', line: '報導只有三行。沒有提到膠卷，沒有提到葉晴，也沒有提到妳。' },
       { zone: 'agency', time: DAWN, cam: [-6.4, 5.4, 12.6], look: [-2, 5.3, 7.2], to: { cam: [-5.9, 5.4, 12] }, secs: 10, fov: 42, cap: '後來', line: '後來每逢下雨，妳會想起那封信。「請別相信我的聲音。」她沒有說錯。先不說話的人，是妳。' },
     ],
